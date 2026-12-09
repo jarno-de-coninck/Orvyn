@@ -751,6 +751,8 @@ fun HomeScreen(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
+                    onUseSystemWallpaper = viewModel::setUseSystemWallpaper,
+                    onUseStockWallpaper = viewModel::setUseStockWallpaper,
                     onOpenLookPreview = { isLookPreviewOpen = true },
                     onOpenWidgetManager = { isWidgetManagerOpen = true },
                     onRestoreFavorites = viewModel::restoreNiagaraFavorites,

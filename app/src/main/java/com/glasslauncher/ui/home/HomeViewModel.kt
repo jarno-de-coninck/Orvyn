@@ -436,6 +436,18 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun setUseSystemWallpaper() {
+        viewModelScope.launch {
+            settingsDataStore.updateWallpaper(null, com.glasslauncher.data.model.GlassPalette())
+        }
+    }
+
+    fun setUseStockWallpaper() {
+        viewModelScope.launch {
+            settingsDataStore.updateWallpaper("__STOCK__", com.glasslauncher.data.model.GlassPalette())
+        }
+    }
+
     fun setUseMostUsedApps(enabled: Boolean) {
         viewModelScope.launch {
             settingsDataStore.setUseMostUsedApps(enabled)

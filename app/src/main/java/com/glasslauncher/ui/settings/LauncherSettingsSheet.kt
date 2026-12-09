@@ -70,6 +70,8 @@ fun LauncherSettingsSheet(
     tiltXProvider: () -> Float,
     tiltYProvider: () -> Float,
     onPickWallpaper: () -> Unit,
+    onUseSystemWallpaper: () -> Unit,
+    onUseStockWallpaper: () -> Unit,
     onOpenLookPreview: () -> Unit,
     onOpenWidgetManager: () -> Unit,
     onRestoreFavorites: () -> Unit,
@@ -292,11 +294,30 @@ fun LauncherSettingsSheet(
                                 )
                             }
 
-                            SettingsActionCard(
-                                title = "Wallpaper",
-                                subtitle = "Pick from Gallery (Photo Picker)",
-                                onClick = onPickWallpaper
-                            )
+                            SettingsGroupCard {
+                                Text(
+                                    text = "Wallpaper",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.White.copy(alpha = 0.72f)
+                                )
+                                OptionRow(
+                                    label = "System Android Wallpaper (Default)",
+                                    selected = settings.wallpaperFilePath.isNullOrBlank(),
+                                    onClick = onUseSystemWallpaper
+                                )
+                                OptionRow(
+                                    label = "Custom Parallax Photo (Pick from Gallery)",
+                                    selected = !settings.wallpaperFilePath.isNullOrBlank() &&
+                                        settings.wallpaperFilePath != "__STOCK__",
+                                    onClick = onPickWallpaper
+                                )
+                                OptionRow(
+                                    label = "Built-In Dark Backdrop",
+                                    selected = settings.wallpaperFilePath == "__STOCK__",
+                                    onClick = onUseStockWallpaper
+                                )
+                            }
 
                             SettingsGroupCard {
                                 Text(

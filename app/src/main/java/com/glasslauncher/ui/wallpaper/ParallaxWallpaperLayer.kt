@@ -64,15 +64,19 @@ fun ParallaxWallpaperLayer(
         label = "extraDim"
     )
 
-    val cacheKey = wallpaperPath ?: "__DEFAULT__"
-    val initialCached = if (WallpaperMemoryCache.cachedKey == cacheKey) {
+    val useSystemWallpaper = wallpaperPath.isNullOrBlank()
+    val cacheKey = wallpaperPath ?: "__SYSTEM__"
+    val initialCached = if (!useSystemWallpaper && WallpaperMemoryCache.cachedKey == cacheKey) {
         WallpaperMemoryCache.cachedBitmaps
     } else null
 
     val bitmaps by produceState(initialValue = initialCached, key1 = cacheKey) {
-        if (value == null) {
+        if (useSystemWallpaper) {
+            value = null
+        } else if (value == null) {
+            val pathArg = if (wallpaperPath == "__STOCK__") null else wallpaperPath
             val loaded = withContext(Dispatchers.IO) {
-                loadWallpaperAndBlur(context, wallpaperPath)
+                loadWallpaperAndBlur(context, pathArg)
             }
             if (loaded != null) {
                 WallpaperMemoryCache.cachedKey = cacheKey
@@ -148,6 +152,16 @@ fun ParallaxWallpaperLayer(
                         alpha = drawerBlurProgressProvider().coerceIn(0f, 1f)
                     }
                     .background(Color.Black.copy(alpha = 0.28f))
+            )
+        } else {
+            // System Android wallpaper mode: sleek translucent dark veil for the App Drawer
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = drawerBlurProgressProvider().coerceIn(0f, 1f)
+                    }
+                    .background(Color(0xD90A0D14))
             )
         }
     }

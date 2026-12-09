@@ -92,9 +92,13 @@ class SettingsDataStore @Inject constructor(
         )
     }
 
-    suspend fun updateWallpaper(path: String, palette: GlassPalette) {
+    suspend fun updateWallpaper(path: String?, palette: GlassPalette) {
         context.settingsDataStore.edit { prefs ->
-            prefs[Keys.WALLPAPER_PATH] = path
+            if (path.isNullOrBlank()) {
+                prefs.remove(Keys.WALLPAPER_PATH)
+            } else {
+                prefs[Keys.WALLPAPER_PATH] = path
+            }
             prefs[Keys.PALETTE_TINT] = palette.tintArgb
             prefs[Keys.PALETTE_ACCENT] = palette.accentArgb
             prefs[Keys.PALETTE_IS_DARK] = palette.isDarkWallpaper
