@@ -3,10 +3,12 @@ package com.glasslauncher.system
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
@@ -14,9 +16,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.net.HttpURLConnection
+import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,6 +50,7 @@ class MediaSessionMonitor @Inject constructor(
         context.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
     private val listenerComponent =
         ComponentName(context, GlassNotificationListenerService::class.java)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _state = MutableStateFlow(MediaPlaybackState(hasNotificationAccess = hasNotificationAccess()))
     val state: StateFlow<MediaPlaybackState> = _state.asStateFlow()
@@ -49,6 +59,13 @@ class MediaSessionMonitor @Inject constructor(
     private var isListening = false
     private var lastArtKey: String? = null
     private var lastArtImage: ImageBitmap? = null
+    private var artLoadJob: Job? = null
+
+    // Short grace windows so Spotify's delayed/stale callbacks never snap UI backwards after tap/scrub
+    @Volatile private var pendingPlayState: Boolean? = null
+    @Volatile private var pendingPlayUntilMs: Long = 0L
+    @Volatile private var pendingSeekTargetMs: Long? = null
+    @Volatile private var pendingSeekUntilMs: Long = 0L
 
     private val controllerCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) {
@@ -152,23 +169,35 @@ class MediaSessionMonitor @Inject constructor(
             ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
             ?: ""
         val artKey = "$title|$artist|${controller.packageName}"
+
         val artImage: ImageBitmap? = if (artKey == lastArtKey && lastArtImage != null) {
             lastArtImage
         } else {
             val artBmp: Bitmap? = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
                 ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-            artBmp?.asImageBitmap().also {
-                if (it != null) {
+            if (artBmp != null) {
+                artLoadJob?.cancel()
+                artBmp.asImageBitmap().also {
                     lastArtKey = artKey
                     lastArtImage = it
                 }
+            } else {
+                // Spotify often provides an art URI before (or instead of) an inline Bitmap — fetch async!
+                val artUri = meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+                    ?: meta?.getString(MediaMetadata.METADATA_KEY_ART_URI)
+                    ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+                if (!artUri.isNullOrBlank()) {
+                    loadArtUriAsync(artKey, artUri)
+                }
+                // Keep previous art while fetching so the vinyl never flashes blank on Spotify
+                lastArtImage
             }
         }
 
         val duration = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0L) ?: 0L
         val pbState = pb?.state
-        val isPlaying = when (pbState) {
+        val rawIsPlaying = when (pbState) {
             PlaybackState.STATE_PLAYING,
             PlaybackState.STATE_BUFFERING,
             PlaybackState.STATE_SKIPPING_TO_NEXT,
@@ -177,12 +206,39 @@ class MediaSessionMonitor @Inject constructor(
             PlaybackState.STATE_REWINDING -> true
             else -> false
         }
+
+        val nowMs = SystemClock.elapsedRealtime()
+        val isPlaying = if (pendingPlayState != null && nowMs < pendingPlayUntilMs) {
+            if (rawIsPlaying == pendingPlayState) {
+                pendingPlayState = null
+                rawIsPlaying
+            } else {
+                pendingPlayState!!
+            }
+        } else {
+            pendingPlayState = null
+            rawIsPlaying
+        }
+
         val basePos = pb?.position?.coerceAtLeast(0L) ?: 0L
+        val speed = if (pb != null && pb.playbackSpeed > 0.1f) pb.playbackSpeed else 1f
         val elapsedSinceUpdate = if (pbState == PlaybackState.STATE_PLAYING && pb.lastPositionUpdateTime > 0L) {
-            ((SystemClock.elapsedRealtime() - pb.lastPositionUpdateTime) * pb.playbackSpeed).toLong()
-                .coerceAtLeast(0L)
+            ((nowMs - pb.lastPositionUpdateTime) * speed).toLong().coerceAtLeast(0L)
         } else 0L
-        val position = if (duration > 0L) (basePos + elapsedSinceUpdate).coerceAtMost(duration) else basePos
+        val rawPosition = if (duration > 0L) (basePos + elapsedSinceUpdate).coerceAtMost(duration) else basePos
+
+        val position = if (pendingSeekTargetMs != null && nowMs < pendingSeekUntilMs) {
+            val target = pendingSeekTargetMs!!
+            if (kotlin.math.abs(rawPosition - target) < 2500L) {
+                pendingSeekTargetMs = null
+                rawPosition
+            } else {
+                target
+            }
+        } else {
+            pendingSeekTargetMs = null
+            rawPosition
+        }
 
         _state.value = MediaPlaybackState(
             hasNotificationAccess = true,
@@ -197,39 +253,78 @@ class MediaSessionMonitor @Inject constructor(
         )
     }
 
+    private fun loadArtUriAsync(artKey: String, uriStr: String) {
+        artLoadJob?.cancel()
+        artLoadJob = scope.launch {
+            val bmp = runCatching {
+                if (uriStr.startsWith("http://") || uriStr.startsWith("https://")) {
+                    val conn = (URL(uriStr).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 2500
+                        readTimeout = 2500
+                        instanceFollowRedirects = true
+                    }
+                    try {
+                        if (conn.responseCode == 200) conn.inputStream.use { BitmapFactory.decodeStream(it) }
+                        else null
+                    } finally {
+                        conn.disconnect()
+                    }
+                } else {
+                    context.contentResolver.openInputStream(Uri.parse(uriStr))?.use {
+                        BitmapFactory.decodeStream(it)
+                    }
+                }
+            }.getOrNull() ?: return@launch
+
+            val img = bmp.asImageBitmap()
+            lastArtKey = artKey
+            lastArtImage = img
+            val cur = _state.value
+            if ("${cur.title}|${cur.artist}|${cur.packageName}" == artKey) {
+                _state.value = cur.copy(albumArt = img)
+            }
+        }
+    }
+
     fun seekTo(positionMs: Long) {
         val target = positionMs.coerceAtLeast(0L)
+        pendingSeekTargetMs = target
+        pendingSeekUntilMs = SystemClock.elapsedRealtime() + 650L
         _state.value = _state.value.copy(positionMs = target)
         activeController?.transportControls?.seekTo(target)
     }
 
     fun togglePlayPause() {
         val ctrl = activeController ?: return
-        val currentlyPlaying = _state.value.isPlaying
-        // Optimistic 0ms UI flip so Play/Pause responds on the very next 90Hz frame
-        _state.value = _state.value.copy(isPlaying = !currentlyPlaying)
-        if (currentlyPlaying) {
-            ctrl.transportControls.pause()
-        } else {
+        val nextPlaying = !_state.value.isPlaying
+        pendingPlayState = nextPlaying
+        pendingPlayUntilMs = SystemClock.elapsedRealtime() + 550L
+        _state.value = _state.value.copy(isPlaying = nextPlaying)
+        if (nextPlaying) {
             ctrl.transportControls.play()
+        } else {
+            ctrl.transportControls.pause()
         }
     }
 
     fun skipNext() {
+        pendingSeekTargetMs = 0L
+        pendingSeekUntilMs = SystemClock.elapsedRealtime() + 500L
         activeController?.transportControls?.skipToNext()
     }
 
     fun skipPrevious() {
         val ctrl = activeController ?: return
-        val pkg = ctrl.packageName
-        if (pkg == "com.spotify.music") {
-            // Spotify reliably honors hardware MediaButton KeyEvents for Previous track
+        pendingSeekTargetMs = 0L
+        pendingSeekUntilMs = SystemClock.elapsedRealtime() + 500L
+        val actions = ctrl.playbackState?.actions ?: 0L
+        if ((actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L) {
+            ctrl.transportControls.skipToPrevious()
+        } else {
             val down = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             val up = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             ctrl.dispatchMediaButtonEvent(down)
             ctrl.dispatchMediaButtonEvent(up)
-        } else {
-            ctrl.transportControls.skipToPrevious()
         }
     }
 
