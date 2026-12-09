@@ -3,6 +3,7 @@ package com.glasslauncher.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,27 +14,34 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.SwipeDown
 import androidx.compose.material.icons.rounded.SwipeRight
 import androidx.compose.material.icons.rounded.SwipeUp
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -43,29 +51,63 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.system.LoadedAppIcon
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 
 @Composable
 fun OnboardingOverlay(
     hazeState: HazeState,
     settings: LauncherSettings,
+    allApps: ImmutableList<AppInfo>,
+    favoriteKeys: ImmutableSet<String>,
     hasCalendarPermission: Boolean,
+    hasContactsPermission: Boolean,
+    hasNotificationAccess: Boolean,
+    hasAccessibilityEnabled: Boolean,
+    hasUsageStatsPermission: Boolean,
     tiltXProvider: () -> Float,
     tiltYProvider: () -> Float,
+    cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
+    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
+    onToggleFavorite: (AppInfo) -> Unit,
+    onSetUseMostUsedApps: (Boolean) -> Unit,
     onPickWallpaper: () -> Unit,
     onRequestCalendar: () -> Unit,
     onRequestContacts: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenAccessibility: () -> Unit,
+    onOpenUsageAccess: () -> Unit,
+    onRefreshPermissions: () -> Unit,
     onFinish: () -> Unit
 ) {
     var step by remember { mutableIntStateOf(0) }
-    val totalSteps = 3
+    val totalSteps = 4
+
+    // Never allow the soft keyboard to pop up during onboarding
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        onRefreshPermissions()
+    }
 
     BackHandler {
         if (step > 0) step-- else onFinish()
@@ -82,7 +124,7 @@ fun OnboardingOverlay(
             )
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 24.dp),
+            .padding(horizontal = 20.dp, vertical = 22.dp),
         contentAlignment = Alignment.Center
     ) {
         LiquidGlassSurface(
@@ -99,7 +141,7 @@ fun OnboardingOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 22.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
@@ -139,7 +181,7 @@ fun OnboardingOverlay(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "A minimal, one-handed Android launcher built around frosted glass surfaces, gyroscope parallax, and fast search. Everything stays on your device.",
+                                text = "A minimal, one-handed launcher built around frosted glass surfaces, gyroscope parallax, and instant search. Everything stays on your device.",
                                 color = Color.White.copy(alpha = 0.74f),
                                 fontSize = 13.5.sp,
                                 lineHeight = 19.sp
@@ -149,11 +191,113 @@ fun OnboardingOverlay(
                                 icon = Icons.Rounded.Image,
                                 title = "Pick your wallpaper",
                                 subtitle = "Glass tints and parallax adapt automatically",
+                                done = !settings.wallpaperFilePath.isNullOrBlank(),
                                 onClick = onPickWallpaper
                             )
                         }
 
                         1 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Choose Your Home Apps",
+                                color = Color.White,
+                                fontSize = 19.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            // Toggle between manual Favorites and dynamic Most Used Apps
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(Color.White.copy(alpha = 0.10f))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Use Most Used Apps",
+                                        color = Color.White,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "Automatically show your top 7 weekly apps",
+                                        color = Color.White.copy(alpha = 0.60f),
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                Switch(
+                                    checked = settings.useMostUsedApps,
+                                    onCheckedChange = { enabled ->
+                                        onSetUseMostUsedApps(enabled)
+                                        if (enabled && !hasUsageStatsPermission) {
+                                            onOpenUsageAccess()
+                                        }
+                                    }
+                                )
+                            }
+
+                            if (!settings.useMostUsedApps) {
+                                Text(
+                                    text = "Tap apps to pin on Home (${favoriteKeys.size} selected)",
+                                    color = Color.White.copy(alpha = 0.64f),
+                                    fontSize = 12.sp
+                                )
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 260.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    items(allApps, key = { it.componentKey }) { app ->
+                                        val selected = app.componentKey in favoriteKeys
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(
+                                                    Color.White.copy(alpha = if (selected) 0.16f else 0.05f)
+                                                )
+                                                .border(
+                                                    width = 1.dp,
+                                                    color = if (selected) Color(0xFF7DD3FC).copy(alpha = 0.5f) else Color.Transparent,
+                                                    shape = RoundedCornerShape(13.dp)
+                                                )
+                                                .clickable { onToggleFavorite(app) }
+                                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            SquircleAppIcon(
+                                                app = app,
+                                                iconPackKey = settings.iconPackPackage,
+                                                loadIcon = loadIcon,
+                                                size = 30.dp,
+                                                cachedIconProvider = cachedIconProvider
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(
+                                                text = app.label,
+                                                color = Color.White,
+                                                fontSize = 14.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (selected) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = "Selected",
+                                                    tint = Color(0xFF7DD3FC),
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        2 -> Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Text(
                                 text = "Quick Gestures",
                                 color = Color.White,
@@ -163,17 +307,22 @@ fun OnboardingOverlay(
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeUp,
                                 title = "Swipe up anywhere",
-                                subtitle = "Open App Drawer, instant math/units, contacts & search"
+                                subtitle = "App Drawer, instant math/units, contacts & quick toggles"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeRight,
                                 title = "Swipe right on an app",
-                                subtitle = "Open pop-up folders, app shortcuts & quick-reply"
+                                subtitle = "Pop-up folders, app shortcuts & inline quick-reply"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeDown,
                                 title = "Swipe down anywhere",
                                 subtitle = "Pull down the Android notification shade"
+                            )
+                            GestureTipRow(
+                                icon = Icons.Rounded.Lock,
+                                title = "Double-tap empty space",
+                                subtitle = "Lock screen instantly (and hold+drag vinyl to seek music)"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.TouchApp,
@@ -182,7 +331,7 @@ fun OnboardingOverlay(
                             )
                         }
 
-                        else -> Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Optional Permissions",
                                 color = Color.White,
@@ -190,40 +339,52 @@ fun OnboardingOverlay(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Grant only what you want — nothing is uploaded or tracked.",
-                                color = Color.White.copy(alpha = 0.65f),
-                                fontSize = 12.5.sp
+                                text = "Tap any item to enable it now — nothing is uploaded or tracked.",
+                                color = Color.White.copy(alpha = 0.64f),
+                                fontSize = 12.sp
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.CalendarMonth,
                                 title = if (hasCalendarPermission) "Calendar Connected" else "Calendar Access",
-                                subtitle = "Show upcoming meetings & room locations under the date",
+                                subtitle = "Upcoming classes/meetings & room locations under the date",
                                 done = hasCalendarPermission,
                                 onClick = onRequestCalendar
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Contacts,
-                                title = "Contacts Access",
-                                subtitle = "Search contacts directly in the App Drawer",
+                                title = if (hasContactsPermission) "Contacts Connected" else "Contacts Access",
+                                subtitle = "1-tap Call & WhatsApp search inside the App Drawer",
+                                done = hasContactsPermission,
                                 onClick = onRequestContacts
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.NotificationsActive,
-                                title = "Notification Access",
-                                subtitle = "Powers live media controls & inline quick-reply",
+                                title = if (hasNotificationAccess) "Notification Access On" else "Notification Access",
+                                subtitle = "Live vinyl media controls & inline quick-reply",
+                                done = hasNotificationAccess,
                                 onClick = onOpenNotificationAccess
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.AccessibilityNew,
-                                title = "Accessibility Service",
-                                subtitle = "Used strictly for the swipe-down notification shade gesture",
+                                title = if (hasAccessibilityEnabled) "Accessibility On" else "Accessibility Service",
+                                subtitle = "Swipe-down notification shade & double-tap to lock",
+                                done = hasAccessibilityEnabled,
                                 onClick = onOpenAccessibility
                             )
+                            if (settings.useMostUsedApps) {
+                                OnboardingActionTile(
+                                    icon = Icons.Rounded.AutoGraph,
+                                    title = if (hasUsageStatsPermission) "Usage Access On" else "Usage Access",
+                                    subtitle = "Powers Most Used Apps home screen mode",
+                                    done = hasUsageStatsPermission,
+                                    onClick = onOpenUsageAccess
+                                )
+                            }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -271,16 +432,16 @@ private fun GestureTipRow(icon: ImageVector, title: String, subtitle: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(Color.White.copy(alpha = 0.08f))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = Color(0xFF7DD3FC), modifier = Modifier.size(20.dp))
+        Icon(imageVector = icon, contentDescription = null, tint = Color(0xFF7DD3FC), modifier = Modifier.size(19.dp))
         Column {
-            Text(title, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = Color.White.copy(alpha = 0.64f), fontSize = 11.5.sp)
+            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = Color.White.copy(alpha = 0.64f), fontSize = 11.sp)
         }
     }
 }
@@ -296,10 +457,15 @@ private fun OnboardingActionTile(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(Color.White.copy(alpha = if (done) 0.14f else 0.09f))
+            .border(
+                width = 1.dp,
+                color = if (done) Color(0xFF86EFAC).copy(alpha = 0.42f) else Color.Transparent,
+                shape = RoundedCornerShape(14.dp)
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -307,11 +473,11 @@ private fun OnboardingActionTile(
             imageVector = if (done) Icons.Rounded.Check else icon,
             contentDescription = null,
             tint = if (done) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.90f),
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = Color.White.copy(alpha = 0.62f), fontSize = 11.5.sp)
+            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = Color.White.copy(alpha = 0.62f), fontSize = 11.sp)
         }
     }
 }

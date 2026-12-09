@@ -1,5 +1,7 @@
 package com.glasslauncher.data.repository
 
+import android.app.AppOpsManager
+import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -23,6 +25,7 @@ import com.glasslauncher.system.LoadedAppIcon
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -151,6 +154,31 @@ class AppRepository @Inject constructor(
         val current = favoriteAppDao.getAll().firstOrNull { it.componentKey == app.componentKey } ?: return
         val cleaned = newLabel?.trim()?.takeIf { it.isNotBlank() }
         favoriteAppDao.upsert(current.copy(customLabel = cleaned))
+    }
+
+    fun hasUsageStatsPermission(): Boolean {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
+        val mode = appOps.unsafeCheckOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            context.packageName
+        )
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    suspend fun getMostUsedPackages(): Map<String, Long> = withContext(Dispatchers.IO) {
+        if (!hasUsageStatsPermission()) return@withContext emptyMap()
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
+            ?: return@withContext emptyMap()
+        val end = System.currentTimeMillis()
+        val start = end - 7L * 24 * 60 * 60 * 1000
+        runCatching {
+            usm.queryUsageStats(UsageStatsManager.INTERVAL_WEEKLY, start, end)
+                .orEmpty()
+                .groupBy { it.packageName }
+                .mapValues { (_, stats) -> stats.sumOf { it.totalTimeInForeground } }
+                .filterValues { it > 0L }
+        }.getOrDefault(emptyMap())
     }
 
     suspend fun restoreNiagaraFavorites() {

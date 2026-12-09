@@ -30,6 +30,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -94,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.glasslauncher.BuildConfig
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.CalendarEventInfo
 import com.glasslauncher.data.model.LauncherSettings
@@ -139,6 +141,8 @@ fun HomeScreen(
     val ringerModeLabel by viewModel.ringerModeLabel.collectAsStateWithLifecycle()
     val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
     val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
+    val permissions by viewModel.permissions.collectAsStateWithLifecycle()
+    val mostUsedApps by viewModel.mostUsedApps.collectAsStateWithLifecycle()
 
     val hazeState = remember { HazeState() }
     val scope = rememberCoroutineScope()
@@ -154,6 +158,7 @@ fun HomeScreen(
     var isCalendarPopupOpen by remember { mutableStateOf(false) }
     var isWeatherPopupOpen by remember { mutableStateOf(false) }
     var forceShowOnboarding by remember { mutableStateOf(false) }
+    var forceShowWhatsNew by remember { mutableStateOf(false) }
     var popupFolderParent by remember { mutableStateOf<AppInfo?>(null) }
     var actionSheetApp by remember { mutableStateOf<AppInfo?>(null) }
     var overlayAnchorY by remember { mutableFloatStateOf(0f) }
@@ -248,7 +253,7 @@ fun HomeScreen(
 
     val contactsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { _ -> }
+    ) { _ -> viewModel.refreshPermissions() }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -285,6 +290,16 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .pointerInput(settings.doubleTapToLock, isHomeInteractive) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            if (settings.doubleTapToLock && isHomeInteractive) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                viewModel.triggerLockScreen()
+                            }
+                        }
+                    )
+                }
                 .pointerInput(isSettingsOpen, isLookPreviewOpen, isCalendarPopupOpen, popupFolderParent, swipeThresholdPx) {
                     var cumulativeDy = 0f
                     var crossedUp = false
@@ -446,9 +461,14 @@ fun HomeScreen(
 
                 Spacer(Modifier.height(18.dp))
 
-                val displayedApps = remember(activeScrubLetter, uiState.favorites, uiState.allApps) {
+                val homeBaseApps = if (settings.useMostUsedApps && mostUsedApps.isNotEmpty()) {
+                    mostUsedApps
+                } else {
+                    uiState.favorites
+                }
+                val displayedApps = remember(activeScrubLetter, homeBaseApps, uiState.allApps) {
                     when (val letter = activeScrubLetter) {
-                        null, '★' -> uiState.favorites
+                        null, '★' -> homeBaseApps
                         else -> {
                             val exact = uiState.allApps.filter { it.sortKey == letter }
                             if (exact.isNotEmpty()) exact.take(8)
@@ -740,6 +760,12 @@ fun HomeScreen(
                     onCheckUpdates = viewModel::checkForUpdates,
                     onDownloadUpdate = viewModel::openUrl,
                     onReplayIntro = { forceShowOnboarding = true },
+                    onOpenWhatsNew = { forceShowWhatsNew = true },
+                    onSetUseMostUsedApps = viewModel::setUseMostUsedApps,
+                    onSetDoubleTapToLock = viewModel::setDoubleTapToLock,
+                    onOpenUsageAccess = {
+                        if (!permissions.hasUsageStats) viewModel.openUsageAccessSettings()
+                    },
                     onUnhideApp = viewModel::unhideApp,
                     onApplyLookPreset = viewModel::applyLookPreset,
                     onUpdateGlassStyle = viewModel::updateGlassStyle,
@@ -779,9 +805,19 @@ fun HomeScreen(
                 OnboardingOverlay(
                     hazeState = hazeState,
                     settings = settings,
+                    allApps = uiState.allApps,
+                    favoriteKeys = uiState.favoriteKeys,
                     hasCalendarPermission = uiState.hasCalendarPermission,
+                    hasContactsPermission = permissions.hasContacts,
+                    hasNotificationAccess = permissions.hasNotificationAccess,
+                    hasAccessibilityEnabled = permissions.hasAccessibility,
+                    hasUsageStatsPermission = permissions.hasUsageStats,
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
+                    cachedIconProvider = viewModel::getCachedIcon,
+                    loadIcon = viewModel::loadIcon,
+                    onToggleFavorite = viewModel::toggleFavorite,
+                    onSetUseMostUsedApps = viewModel::setUseMostUsedApps,
                     onPickWallpaper = {
                         photoPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -795,9 +831,33 @@ fun HomeScreen(
                     },
                     onOpenNotificationAccess = viewModel::openNotificationAccessSettings,
                     onOpenAccessibility = viewModel::openAccessibilitySettings,
+                    onOpenUsageAccess = viewModel::openUsageAccessSettings,
+                    onRefreshPermissions = viewModel::refreshPermissions,
                     onFinish = {
                         forceShowOnboarding = false
                         viewModel.completeOnboarding()
+                    }
+                )
+            }
+
+            // 12. What's New / Changelog Dialog (auto-shown once after an update, or from Settings)
+            val showWhatsNew = !showOnboarding && (
+                forceShowWhatsNew ||
+                    (settings.onboardingCompleted && settings.lastSeenVersionCode in 1 until BuildConfig.VERSION_CODE)
+                )
+            AnimatedVisibility(
+                visible = showWhatsNew,
+                enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.95f, animationSpec = tween(220)),
+                exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.96f, animationSpec = tween(160))
+            ) {
+                WhatsNewOverlay(
+                    hazeState = hazeState,
+                    settings = settings,
+                    tiltXProvider = tiltXProvider,
+                    tiltYProvider = tiltYProvider,
+                    onDismiss = {
+                        forceShowWhatsNew = false
+                        viewModel.markWhatsNewSeen()
                     }
                 )
             }

@@ -79,6 +79,10 @@ fun LauncherSettingsSheet(
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: (String) -> Unit,
     onReplayIntro: () -> Unit,
+    onOpenWhatsNew: () -> Unit,
+    onSetUseMostUsedApps: (Boolean) -> Unit,
+    onSetDoubleTapToLock: (Boolean) -> Unit,
+    onOpenUsageAccess: () -> Unit,
     onUnhideApp: (AppInfo) -> Unit,
     onApplyLookPreset: (Float, Float, Float, Float, LauncherFont) -> Unit,
     onUpdateGlassStyle: (
@@ -391,6 +395,29 @@ fun LauncherSettingsSheet(
                         }
 
                         2 -> { // Apps & Icons
+                            SettingsGroupCard {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Most Used Apps on Home", fontSize = 14.sp, color = Color.White)
+                                        Text(
+                                            "Automatically surface your top 7 weekly apps instead of pinned favorites",
+                                            fontSize = 11.5.sp,
+                                            color = Color.White.copy(alpha = 0.55f)
+                                        )
+                                    }
+                                    Switch(
+                                        checked = settings.useMostUsedApps,
+                                        onCheckedChange = { enabled ->
+                                            onSetUseMostUsedApps(enabled)
+                                            if (enabled) onOpenUsageAccess()
+                                        }
+                                    )
+                                }
+                            }
                             SettingsActionCard(
                                 title = "Reset Default Favorites",
                                 subtitle = "Re-populate home favorites with your installed essentials",
@@ -479,6 +506,24 @@ fun LauncherSettingsSheet(
                                         onCheckedChange = onSetAutoHideAlphabet
                                     )
                                 }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Double-Tap to Lock Screen", fontSize = 14.sp, color = Color.White)
+                                        Text(
+                                            "Double-tap empty wallpaper space to lock (uses Accessibility)",
+                                            fontSize = 11.5.sp,
+                                            color = Color.White.copy(alpha = 0.55f)
+                                        )
+                                    }
+                                    Switch(
+                                        checked = settings.doubleTapToLock,
+                                        onCheckedChange = onSetDoubleTapToLock
+                                    )
+                                }
                             }
                             SettingsActionCard(
                                 title = "Swipe-Down Notification Shade",
@@ -519,6 +564,14 @@ fun LauncherSettingsSheet(
                                 onClick = {
                                     onDismiss()
                                     onReplayIntro()
+                                }
+                            )
+                            SettingsActionCard(
+                                title = "What's New / Changelog",
+                                subtitle = "See what changed in v${BuildConfig.VERSION_NAME}",
+                                onClick = {
+                                    onDismiss()
+                                    onOpenWhatsNew()
                                 }
                             )
                         }

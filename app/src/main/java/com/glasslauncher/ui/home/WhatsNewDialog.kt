@@ -1,0 +1,208 @@
+package com.glasslauncher.ui.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.glasslauncher.BuildConfig
+import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.ui.glass.LiquidGlassSurface
+import dev.chrisbanes.haze.HazeState
+
+private data class ChangelogEntry(
+    val version: String,
+    val highlights: List<String>
+)
+
+private val CHANGELOG_ENTRIES = listOf(
+    ChangelogEntry(
+        version = "v1.1.0",
+        highlights = listOf(
+            "Interactive intro with live permission checkmarks & home app picker",
+            "Most Used Apps mode (dynamically surfaces your top weekly apps)",
+            "Double-tap empty wallpaper space to lock screen",
+            "Hold & drag left/right on the floating vinyl player to seek",
+            "Split weather header with alternating rain timing & intensity + 6h rain chart",
+            "Inline Quick-Reply in swipe-right pop-ups, Quick Contacts, and Flashlight/Sound toggles"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.0.0",
+        highlights = listOf(
+            "Liquid Glass UI with Haze blur, gyroscope parallax, and AGSL specular borders",
+            "Floating spinning vinyl player with AGSL burn-dissolve transitions",
+            "App Drawer with instant math, units, currency, and Wikipedia/DuckDuckGo cards",
+            "Live-synced calendar locations, Look Presets studio, and JSON backup/restore"
+        )
+    )
+)
+
+@Composable
+fun WhatsNewOverlay(
+    hazeState: HazeState,
+    settings: LauncherSettings,
+    tiltXProvider: () -> Float,
+    tiltYProvider: () -> Float,
+    onDismiss: () -> Unit
+) {
+    BackHandler(onBack = onDismiss)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.48f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            )
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        LiquidGlassSurface(
+            hazeState = hazeState,
+            cornerRadius = 28.dp,
+            blurRadius = 22.dp,
+            tintColor = Color(settings.palette.tintArgb),
+            tintAlpha = 0.28f,
+            specularAlpha = settings.specularBorderAlpha,
+            tiltXProvider = tiltXProvider,
+            tiltYProvider = tiltYProvider,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color(0xFF7DD3FC),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "What's New · v${BuildConfig.VERSION_NAME}",
+                            color = Color.White,
+                            fontSize = 16.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = Color.White.copy(alpha = 0.80f),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    CHANGELOG_ENTRIES.forEach { entry ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color.White.copy(alpha = 0.07f))
+                                .padding(horizontal = 13.dp, vertical = 11.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = entry.version,
+                                color = Color(0xFF7DD3FC),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            entry.highlights.forEach { line ->
+                                Text(
+                                    text = "• $line",
+                                    color = Color.White.copy(alpha = 0.86f),
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 17.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(2.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.94f))
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Got it",
+                        color = Color(0xFF0A0C12),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}

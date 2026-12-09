@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.glasslauncher.BuildConfig
 import com.glasslauncher.data.local.SettingsDataStore
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.CalendarEventInfo
@@ -71,6 +72,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+@Immutable
+data class PermissionSnapshot(
+    val hasContacts: Boolean = false,
+    val hasNotificationAccess: Boolean = false,
+    val hasAccessibility: Boolean = false,
+    val hasUsageStats: Boolean = false
+)
 
 @Immutable
 data class HomeUiState(
@@ -193,6 +202,27 @@ class HomeViewModel @Inject constructor(
 
     private val _isCheckingUpdates = MutableStateFlow(false)
     val isCheckingUpdates: StateFlow<Boolean> = _isCheckingUpdates.asStateFlow()
+
+    private val _permissions = MutableStateFlow(PermissionSnapshot())
+    val permissions: StateFlow<PermissionSnapshot> = _permissions.asStateFlow()
+
+    private val _mostUsedPackages = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val mostUsedApps: StateFlow<ImmutableList<AppInfo>> = combine(
+        appRepository.installedApps,
+        _mostUsedPackages,
+        appRepository.recentApps
+    ) { installed, usageMap, recents ->
+        val byKey = installed.associateBy { it.componentKey }
+        if (usageMap.isNotEmpty()) {
+            installed
+                .filter { (usageMap[it.packageName] ?: 0L) > 0L }
+                .sortedByDescending { usageMap[it.packageName] ?: 0L }
+                .take(7)
+                .toImmutableList()
+        } else {
+            recents.mapNotNull { byKey[it.componentKey] }.take(7).toImmutableList()
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
 
     private fun currentRingerLabel(): String {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return "Sound"
@@ -347,8 +377,24 @@ class HomeViewModel @Inject constructor(
             _nextAlarm.value = calendarRepository.getNextAlarmLabel()
             _ringerModeLabel.value = currentRingerLabel()
             _weatherState.value = weatherRepository.fetchWeather(force = false)
+            _mostUsedPackages.value = appRepository.getMostUsedPackages()
+            refreshPermissions()
             mediaSessionMonitor.attach()
         }
+    }
+
+    fun refreshPermissions() {
+        val enabledListeners = Settings.Secure.getString(
+            context.contentResolver,
+            "enabled_notification_listeners"
+        ).orEmpty()
+        _hasCalendarPerm.value = calendarRepository.hasCalendarPermission()
+        _permissions.value = PermissionSnapshot(
+            hasContacts = contactRepository.hasContactsPermission(),
+            hasNotificationAccess = enabledListeners.contains(context.packageName),
+            hasAccessibility = LauncherAccessibilityService.isConnected(),
+            hasUsageStats = appRepository.hasUsageStatsPermission()
+        )
     }
 
     fun getCachedIcon(app: AppInfo): LoadedAppIcon? = appRepository.getCachedIcon(app)
@@ -378,7 +424,40 @@ class HomeViewModel @Inject constructor(
     }
 
     fun completeOnboarding() {
-        viewModelScope.launch { settingsDataStore.setOnboardingCompleted(true) }
+        viewModelScope.launch {
+            settingsDataStore.setOnboardingCompleted(true)
+            settingsDataStore.setLastSeenVersionCode(BuildConfig.VERSION_CODE)
+        }
+    }
+
+    fun markWhatsNewSeen() {
+        viewModelScope.launch {
+            settingsDataStore.setLastSeenVersionCode(BuildConfig.VERSION_CODE)
+        }
+    }
+
+    fun setUseMostUsedApps(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsDataStore.setUseMostUsedApps(enabled)
+            if (enabled) {
+                _mostUsedPackages.value = appRepository.getMostUsedPackages()
+            }
+        }
+    }
+
+    fun setDoubleTapToLock(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setDoubleTapToLock(enabled) }
+    }
+
+    fun triggerLockScreen() {
+        LauncherAccessibilityService.triggerLockScreen()
+    }
+
+    fun openUsageAccessSettings() {
+        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
     }
 
     fun openCalendarApp() {

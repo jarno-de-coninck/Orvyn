@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Needed for a home screen launcher to enumerate installed apps & icon packs -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -7,6 +8,10 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Optional: Quick Contacts search in App Drawer -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Optional: Most Used Apps home screen mode -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Optional: Google Suggest autocomplete in the Niagara-style app drawer -->
     <uses-permission android:name="android.permission.INTERNET" />
 

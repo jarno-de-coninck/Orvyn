@@ -91,7 +91,10 @@ data class LauncherSettings(
     val calendarPillEnabled: Boolean = true,
     val showNextAlarm: Boolean = true,
     val autoHideAlphabet: Boolean = true,
+    val useMostUsedApps: Boolean = false,
+    val doubleTapToLock: Boolean = true,
     val onboardingCompleted: Boolean = false,
+    val lastSeenVersionCode: Int = 0,
     val palette: GlassPalette = GlassPalette()
 )
 

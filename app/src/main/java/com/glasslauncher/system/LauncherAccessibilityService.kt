@@ -26,12 +26,20 @@ class LauncherAccessibilityService : AccessibilityService() {
     fun expandNotificationShade(): Boolean =
         performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
 
+    fun lockScreen(): Boolean =
+        performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+
     companion object {
         @Volatile
         var instance: LauncherAccessibilityService? = null
             private set
 
+        fun isConnected(): Boolean = instance != null
+
         fun triggerNotificationShade(): Boolean =
             instance?.expandNotificationShade() == true
+
+        fun triggerLockScreen(): Boolean =
+            instance?.lockScreen() == true
     }
 }

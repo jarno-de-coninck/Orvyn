@@ -44,7 +44,10 @@ class SettingsDataStore @Inject constructor(
         val CALENDAR_PILL_ENABLED = booleanPreferencesKey("calendar_pill_enabled")
         val SHOW_NEXT_ALARM = booleanPreferencesKey("show_next_alarm")
         val AUTO_HIDE_ALPHABET = booleanPreferencesKey("auto_hide_alphabet")
+        val USE_MOST_USED_APPS = booleanPreferencesKey("use_most_used_apps")
+        val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val PALETTE_TINT = longPreferencesKey("palette_tint")
         val PALETTE_ACCENT = longPreferencesKey("palette_accent")
         val PALETTE_IS_DARK = booleanPreferencesKey("palette_is_dark")
@@ -77,7 +80,10 @@ class SettingsDataStore @Inject constructor(
             calendarPillEnabled = prefs[Keys.CALENDAR_PILL_ENABLED] ?: defaults.calendarPillEnabled,
             showNextAlarm = prefs[Keys.SHOW_NEXT_ALARM] ?: defaults.showNextAlarm,
             autoHideAlphabet = prefs[Keys.AUTO_HIDE_ALPHABET] ?: defaults.autoHideAlphabet,
+            useMostUsedApps = prefs[Keys.USE_MOST_USED_APPS] ?: defaults.useMostUsedApps,
+            doubleTapToLock = prefs[Keys.DOUBLE_TAP_TO_LOCK] ?: defaults.doubleTapToLock,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
+            lastSeenVersionCode = prefs[Keys.LAST_SEEN_VERSION_CODE] ?: defaults.lastSeenVersionCode,
             palette = GlassPalette(
                 tintArgb = prefs[Keys.PALETTE_TINT] ?: defaults.palette.tintArgb,
                 accentArgb = prefs[Keys.PALETTE_ACCENT] ?: defaults.palette.accentArgb,
@@ -126,6 +132,24 @@ class SettingsDataStore @Inject constructor(
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_COMPLETED] = completed
+        }
+    }
+
+    suspend fun setUseMostUsedApps(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.USE_MOST_USED_APPS] = enabled
+        }
+    }
+
+    suspend fun setDoubleTapToLock(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.DOUBLE_TAP_TO_LOCK] = enabled
+        }
+    }
+
+    suspend fun setLastSeenVersionCode(versionCode: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.LAST_SEEN_VERSION_CODE] = versionCode
         }
     }
 
