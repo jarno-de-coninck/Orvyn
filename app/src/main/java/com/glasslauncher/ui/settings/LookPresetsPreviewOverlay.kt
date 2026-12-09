@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.glasslauncher.data.model.AppInfo
+import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.system.LoadedAppIcon
@@ -92,6 +93,7 @@ data class LookPreset(
     val clockSizeSp: Float,
     val accentColor: Color,
     val artwork: PresetArtwork,
+    val iconFilter: IconFilterStyle,
     val iconCornerDp: Int,
     val iconRimAlpha: Float
 )
@@ -99,83 +101,83 @@ data class LookPreset(
 val LOOK_PRESETS = listOf(
     LookPreset(
         name = "Synthwave 84",
-        tagline = "Retro neon horizon · Space Grotesk",
+        tagline = "Retro neon horizon · Cyber Neon icons",
         blurDp = 12f, tintAlpha = 0.16f, specularAlpha = 0.65f, dimAlpha = 0.12f,
         font = LauncherFont.SPACE_GROTESK, clockWeight = FontWeight.Bold, clockSizeSp = 32f,
         accentColor = Color(0xFFFF4D94), artwork = PresetArtwork.SYNTHWAVE_SUN,
-        iconCornerDp = 6, iconRimAlpha = 0.55f
+        iconFilter = IconFilterStyle.CYBER_NEON, iconCornerDp = 6, iconRimAlpha = 0.55f
     ),
     LookPreset(
         name = "Crimson Kyoto",
-        tagline = "Blood moon & ink mountains · Sora",
+        tagline = "Blood moon & ink · Monochrome circles",
         blurDp = 10f, tintAlpha = 0.14f, specularAlpha = 0.52f, dimAlpha = 0.14f,
         font = LauncherFont.SORA, clockWeight = FontWeight.Light, clockSizeSp = 34f,
         accentColor = Color(0xFFEF4444), artwork = PresetArtwork.CRIMSON_MOON,
-        iconCornerDp = 10, iconRimAlpha = 0.42f
+        iconFilter = IconFilterStyle.MONOCHROME, iconCornerDp = 10, iconRimAlpha = 0.42f
     ),
     LookPreset(
         name = "Arctic Aurora",
-        tagline = "Emerald northern lights · Outfit",
+        tagline = "Emerald northern lights · Liquid Glass",
         blurDp = 16f, tintAlpha = 0.12f, specularAlpha = 0.60f, dimAlpha = 0.10f,
         font = LauncherFont.OUTFIT, clockWeight = FontWeight.Light, clockSizeSp = 33f,
         accentColor = Color(0xFF34D399), artwork = PresetArtwork.NORTHERN_AURORA,
-        iconCornerDp = 8, iconRimAlpha = 0.46f
+        iconFilter = IconFilterStyle.GLASS, iconCornerDp = 8, iconRimAlpha = 0.46f
     ),
     LookPreset(
         name = "Topo Matte",
-        tagline = "Topographic elevation lines · Inter",
+        tagline = "Topographic lines · Hardware Keycaps",
         blurDp = 11f, tintAlpha = 0.11f, specularAlpha = 0.48f, dimAlpha = 0.14f,
         font = LauncherFont.INTER, clockWeight = FontWeight.Normal, clockSizeSp = 30f,
         accentColor = Color(0xFF7DD3FC), artwork = PresetArtwork.TOPO_CONTOURS,
-        iconCornerDp = 7, iconRimAlpha = 0.34f
+        iconFilter = IconFilterStyle.KEYCAP, iconCornerDp = 7, iconRimAlpha = 0.34f
     ),
     LookPreset(
         name = "Cyber Terminal",
-        tagline = "Phosphor dot-matrix · JetBrains Mono",
+        tagline = "Phosphor dot-matrix · CRT Green icons",
         blurDp = 6f, tintAlpha = 0.16f, specularAlpha = 0.72f, dimAlpha = 0.22f,
         font = LauncherFont.JETBRAINS_MONO, clockWeight = FontWeight.Medium, clockSizeSp = 26f,
         accentColor = Color(0xFF4ADE80), artwork = PresetArtwork.CYBER_MATRIX,
-        iconCornerDp = 4, iconRimAlpha = 0.60f
+        iconFilter = IconFilterStyle.PHOSPHOR_CRT, iconCornerDp = 4, iconRimAlpha = 0.60f
     ),
     LookPreset(
         name = "Sahara Dusk",
-        tagline = "Warm golden desert dunes · Plus Jakarta",
+        tagline = "Golden desert dunes · Original Color",
         blurDp = 14f, tintAlpha = 0.15f, specularAlpha = 0.50f, dimAlpha = 0.14f,
         font = LauncherFont.PLUS_JAKARTA, clockWeight = FontWeight.Normal, clockSizeSp = 31f,
         accentColor = Color(0xFFFBBF24), artwork = PresetArtwork.GOLDEN_DUNES,
-        iconCornerDp = 9, iconRimAlpha = 0.38f
+        iconFilter = IconFilterStyle.ORIGINAL, iconCornerDp = 9, iconRimAlpha = 0.38f
     ),
     LookPreset(
         name = "Swiss Bauhaus",
-        tagline = "Bold modernist geometry · Space Grotesk",
+        tagline = "Bold modernist · Hardware Keycaps",
         blurDp = 8f, tintAlpha = 0.14f, specularAlpha = 0.58f, dimAlpha = 0.16f,
         font = LauncherFont.SPACE_GROTESK, clockWeight = FontWeight.SemiBold, clockSizeSp = 33f,
         accentColor = Color(0xFFF97316), artwork = PresetArtwork.SWISS_BAUHAUS,
-        iconCornerDp = 5, iconRimAlpha = 0.48f
+        iconFilter = IconFilterStyle.KEYCAP, iconCornerDp = 5, iconRimAlpha = 0.48f
     ),
     LookPreset(
         name = "Deep Orbit",
-        tagline = "Ringed gas giant · Outfit",
+        tagline = "Ringed gas giant · Cyber Neon icons",
         blurDp = 18f, tintAlpha = 0.18f, specularAlpha = 0.54f, dimAlpha = 0.18f,
         font = LauncherFont.OUTFIT, clockWeight = FontWeight.ExtraLight, clockSizeSp = 35f,
         accentColor = Color(0xFFA78BFA), artwork = PresetArtwork.ORBITAL_PLANET,
-        iconCornerDp = 10, iconRimAlpha = 0.40f
+        iconFilter = IconFilterStyle.CYBER_NEON, iconCornerDp = 10, iconRimAlpha = 0.40f
     ),
     LookPreset(
         name = "Sakura Drift",
-        tagline = "Pastel rose sunset waves · Plus Jakarta",
+        tagline = "Pastel rose sunset · Original Color",
         blurDp = 22f, tintAlpha = 0.15f, specularAlpha = 0.46f, dimAlpha = 0.12f,
         font = LauncherFont.PLUS_JAKARTA, clockWeight = FontWeight.Light, clockSizeSp = 31f,
         accentColor = Color(0xFFF472B6), artwork = PresetArtwork.SAKURA_WAVES,
-        iconCornerDp = 10, iconRimAlpha = 0.42f
+        iconFilter = IconFilterStyle.ORIGINAL, iconCornerDp = 10, iconRimAlpha = 0.42f
     ),
     LookPreset(
-        name = "OLED Eclipse",
-        tagline = "True black minimal corona · System",
-        blurDp = 10f, tintAlpha = 0.28f, specularAlpha = 0.36f, dimAlpha = 0.32f,
-        font = LauncherFont.SYSTEM, clockWeight = FontWeight.Thin, clockSizeSp = 34f,
-        accentColor = Color(0xFFE5E7EB), artwork = PresetArtwork.OLED_ECLIPSE,
-        iconCornerDp = 8, iconRimAlpha = 0.28f
+        name = "Game Boy DMG",
+        tagline = "Retro 4-shade olive · Game Boy LCD icons",
+        blurDp = 10f, tintAlpha = 0.28f, specularAlpha = 0.36f, dimAlpha = 0.24f,
+        font = LauncherFont.JETBRAINS_MONO, clockWeight = FontWeight.Bold, clockSizeSp = 28f,
+        accentColor = Color(0xFF9BBC0F), artwork = PresetArtwork.OLED_ECLIPSE,
+        iconFilter = IconFilterStyle.GAMEBOY_LCD, iconCornerDp = 4, iconRimAlpha = 0.28f
     )
 )
 
@@ -185,7 +187,7 @@ fun LookPresetsPreviewOverlay(
     favorites: ImmutableList<AppInfo>,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
-    onApplyPreset: (Float, Float, Float, Float, LauncherFont) -> Unit,
+    onApplyPreset: (Float, Float, Float, Float, LauncherFont, IconFilterStyle) -> Unit,
     onDismiss: () -> Unit
 ) {
     BackHandler(onBack = onDismiss)
@@ -358,7 +360,8 @@ fun LookPresetsPreviewOverlay(
                             activePreset.tintAlpha,
                             activePreset.specularAlpha,
                             activePreset.dimAlpha,
-                            activePreset.font
+                            activePreset.font,
+                            activePreset.iconFilter
                         )
                     }
                     .padding(vertical = 14.dp),
@@ -569,6 +572,7 @@ private fun MiniHomeScreenPreview(
                                 iconPackKey = settings.iconPackPackage,
                                 loadIcon = loadIcon,
                                 size = 20.dp,
+                                iconFilter = preset.iconFilter,
                                 cachedIconProvider = cachedIconProvider
                             )
                         }

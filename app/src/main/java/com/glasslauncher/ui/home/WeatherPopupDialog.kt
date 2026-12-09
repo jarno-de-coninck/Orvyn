@@ -3,6 +3,7 @@ package com.glasslauncher.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -180,7 +182,7 @@ fun WeatherPopupOverlay(
                     }
                 }
 
-                // Segmented toggle: 6 Hours | 7 Days
+                // Segmented toggle: 24 Hours | 7 Days
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -189,7 +191,7 @@ fun WeatherPopupOverlay(
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf("6 Hours", "7 Days").forEachIndexed { idx, label ->
+                    listOf("24 Hours", "7 Days").forEachIndexed { idx, label ->
                         val active = selectedTab == idx
                         Box(
                             modifier = Modifier
@@ -211,15 +213,16 @@ fun WeatherPopupOverlay(
                 }
 
                 if (selectedTab == 0) {
-                    // 6-Hour Rain Bar Chart
+                    // Scrollable 24-Hour Rain & Temperature Bar Chart
                     if (w.hourly.isNotEmpty()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(Color.White.copy(alpha = 0.06f))
-                                .padding(horizontal = 12.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.Bottom
                         ) {
                             w.hourly.forEach { pt ->
@@ -227,7 +230,7 @@ fun WeatherPopupOverlay(
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(5.dp),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.width(38.dp)
                                 ) {
                                     Text(
                                         text = "${pt.rainChancePct}%",

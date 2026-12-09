@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.glasslauncher.data.model.GlassPalette
+import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.MediaPlayerStyle
@@ -41,6 +42,7 @@ class SettingsDataStore @Inject constructor(
         val FONT_FAMILY = stringPreferencesKey("launcher_font")
         val CLOCK_LAUNCH_PKG = stringPreferencesKey("clock_launch_pkg")
         val ICON_PACK_PKG = stringPreferencesKey("icon_pack_pkg")
+        val ICON_FILTER_STYLE = stringPreferencesKey("icon_filter_style")
         val CALENDAR_PILL_ENABLED = booleanPreferencesKey("calendar_pill_enabled")
         val SHOW_NEXT_ALARM = booleanPreferencesKey("show_next_alarm")
         val AUTO_HIDE_ALPHABET = booleanPreferencesKey("auto_hide_alphabet")
@@ -77,6 +79,9 @@ class SettingsDataStore @Inject constructor(
             } else {
                 defaults.iconPackPackage
             },
+            iconFilterStyle = prefs[Keys.ICON_FILTER_STYLE]?.let { name ->
+                runCatching { IconFilterStyle.valueOf(name) }.getOrNull()
+            } ?: defaults.iconFilterStyle,
             calendarPillEnabled = prefs[Keys.CALENDAR_PILL_ENABLED] ?: defaults.calendarPillEnabled,
             showNextAlarm = prefs[Keys.SHOW_NEXT_ALARM] ?: defaults.showNextAlarm,
             autoHideAlphabet = prefs[Keys.AUTO_HIDE_ALPHABET] ?: defaults.autoHideAlphabet,
@@ -130,6 +135,12 @@ class SettingsDataStore @Inject constructor(
     suspend fun updateIconPack(packageName: String?) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.ICON_PACK_PKG] = packageName.orEmpty()
+        }
+    }
+
+    suspend fun updateIconFilterStyle(style: IconFilterStyle) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.ICON_FILTER_STYLE] = style.name
         }
     }
 

@@ -92,7 +92,7 @@ class WeatherRepository @Inject constructor() {
         val fresh = runCatching {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,weather_code,is_day" +
-                "&hourly=temperature_2m,precipitation_probability,precipitation&forecast_hours=8" +
+                "&hourly=temperature_2m,precipitation_probability,precipitation&forecast_hours=24" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&forecast_days=7" +
                 "&timezone=auto"
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -143,7 +143,7 @@ class WeatherRepository @Inject constructor() {
 
             val points = mutableListOf<HourlyRainPoint>()
             var maxChance = 0
-            val count = minOf(times?.length() ?: 0, 6)
+            val count = minOf(times?.length() ?: 0, 24)
             for (i in 0 until count) {
                 val rawTime = times?.optString(i).orEmpty()
                 val label = runCatching {
@@ -152,7 +152,7 @@ class WeatherRepository @Inject constructor() {
                 val chance = probs?.optInt(i, 0) ?: 0
                 val mm = precips?.optDouble(i, 0.0) ?: 0.0
                 val hTemp = round(temps?.optDouble(i, temp.toDouble()) ?: temp.toDouble()).toInt()
-                if (chance > maxChance) maxChance = chance
+                if (i < 6 && chance > maxChance) maxChance = chance
                 points += HourlyRainPoint(
                     hourLabel = if (i == 0) "Now" else label,
                     rainChancePct = chance,

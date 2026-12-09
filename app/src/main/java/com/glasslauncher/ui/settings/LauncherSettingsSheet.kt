@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasslauncher.BuildConfig
 import com.glasslauncher.data.model.AppInfo
+import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconPackInfo
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
@@ -99,6 +100,7 @@ fun LauncherSettingsSheet(
     onSelectFont: (LauncherFont) -> Unit,
     onSelectMediaStyle: (MediaPlayerStyle) -> Unit,
     onSelectIconPack: (String?) -> Unit,
+    onSelectIconFilter: (IconFilterStyle) -> Unit,
     onDismiss: () -> Unit
 ) {
     BackHandler(onBack = onDismiss)
@@ -491,6 +493,21 @@ fun LauncherSettingsSheet(
                                     onDismiss()
                                 }
                             )
+                            SettingsGroupCard {
+                                Text(
+                                    text = "Icon Style Filter",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.White.copy(alpha = 0.72f)
+                                )
+                                IconFilterStyle.entries.forEach { style ->
+                                    OptionRow(
+                                        label = style.displayName,
+                                        selected = settings.iconFilterStyle == style,
+                                        onClick = { onSelectIconFilter(style) }
+                                    )
+                                }
+                            }
                             SettingsGroupCard {
                                 Text(
                                     text = "Icon Pack",

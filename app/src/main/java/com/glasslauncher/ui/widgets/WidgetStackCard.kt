@@ -278,12 +278,18 @@ private fun MediaWidgetHost(
 ) {
     val view = LocalView.current
 
-    // Accurate live 1-second timer ticker while playing
-    var livePositionMs by remember(mediaState.positionMs, mediaState.title) {
+    // Accurate live 1-second timer ticker while playing (never jumps backward on pause!)
+    var livePositionMs by remember(mediaState.title, mediaState.artist) {
         mutableLongStateOf(mediaState.positionMs)
     }
-    LaunchedEffect(mediaState.isPlaying, mediaState.positionMs, mediaState.durationMs) {
-        livePositionMs = mediaState.positionMs
+    LaunchedEffect(mediaState.positionMs) {
+        if (!mediaState.isPlaying || kotlin.math.abs(mediaState.positionMs - livePositionMs) > 2500L) {
+            if (mediaState.isPlaying || mediaState.positionMs > livePositionMs) {
+                livePositionMs = mediaState.positionMs
+            }
+        }
+    }
+    LaunchedEffect(mediaState.isPlaying, mediaState.durationMs) {
         while (mediaState.isPlaying && mediaState.durationMs > 0L) {
             delay(1000L)
             livePositionMs = (livePositionMs + 1000L).coerceAtMost(mediaState.durationMs)

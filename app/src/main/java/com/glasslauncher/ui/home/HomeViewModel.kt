@@ -16,6 +16,7 @@ import com.glasslauncher.BuildConfig
 import com.glasslauncher.data.local.SettingsDataStore
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.CalendarEventInfo
+import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconPackInfo
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
@@ -669,7 +670,8 @@ class HomeViewModel @Inject constructor(
         tintAlpha: Float,
         specularAlpha: Float,
         wallpaperDim: Float,
-        font: LauncherFont
+        font: LauncherFont,
+        iconFilter: IconFilterStyle? = null
     ) {
         viewModelScope.launch {
             settingsDataStore.updateGlassStyle(
@@ -679,7 +681,14 @@ class HomeViewModel @Inject constructor(
                 wallpaperDim = wallpaperDim
             )
             settingsDataStore.updateFont(font)
+            if (iconFilter != null) {
+                settingsDataStore.updateIconFilterStyle(iconFilter)
+            }
         }
+    }
+
+    fun setIconFilterStyle(style: IconFilterStyle) {
+        viewModelScope.launch { settingsDataStore.updateIconFilterStyle(style) }
     }
 
     fun setParallaxEnabled(enabled: Boolean) {

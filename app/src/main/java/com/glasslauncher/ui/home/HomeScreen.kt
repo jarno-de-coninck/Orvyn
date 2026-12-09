@@ -101,6 +101,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.glasslauncher.BuildConfig
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.CalendarEventInfo
+import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.WidgetType
 import com.glasslauncher.data.repository.InlineNotificationInfo
@@ -429,7 +430,9 @@ fun HomeScreen(
                 hazeState = hazeState
             )
 
-            // 2. Main Home Content — blurs smoothly when any pop-up/sheet is open!
+            // 2. Main Home Content — subtle 3D foreground gyroscope parallax (works even on System Wallpaper!) + overlay blur
+            val fgParallaxXPx = with(density) { (7.dp * settings.parallaxIntensity).toPx() }
+            val fgParallaxYPx = with(density) { (5.dp * settings.parallaxIntensity).toPx() }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -437,7 +440,10 @@ fun HomeScreen(
                     .graphicsLayer {
                         val p = drawerProgress.value
                         alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
-                        translationY = -p * 28f + swipeDownBobPx.value
+                        val px = if (settings.parallaxEnabled) tiltXProvider() * fgParallaxXPx * (1f - p) else 0f
+                        val py = if (settings.parallaxEnabled) tiltYProvider() * fgParallaxYPx * (1f - p) else 0f
+                        translationX = px
+                        translationY = -p * 28f + swipeDownBobPx.value + py
                     }
                     .statusBarsPadding()
                     .navigationBarsPadding()
@@ -539,6 +545,7 @@ fun HomeScreen(
                             hasFolderItems = hasFolder,
                             inlineNotification = inlineNotif,
                             iconPackKey = settings.iconPackPackage,
+                            iconFilter = settings.iconFilterStyle,
                             cachedIconProvider = viewModel::getCachedIcon,
                             loadIcon = viewModel::loadIcon,
                             onLaunch = { anchorY ->
@@ -810,6 +817,7 @@ fun HomeScreen(
                     onSelectFont = viewModel::setFont,
                     onSelectMediaStyle = viewModel::setMediaPlayerStyle,
                     onSelectIconPack = viewModel::selectIconPack,
+                    onSelectIconFilter = viewModel::setIconFilterStyle,
                     onDismiss = { isSettingsOpen = false }
                 )
             }
@@ -825,8 +833,8 @@ fun HomeScreen(
                     favorites = uiState.favorites,
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
-                    onApplyPreset = { blur, tint, spec, dim, font ->
-                        viewModel.applyLookPreset(blur, tint, spec, dim, font)
+                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter ->
+                        viewModel.applyLookPreset(blur, tint, spec, dim, font, iconFilter)
                     },
                     onDismiss = { isLookPreviewOpen = false }
                 )
@@ -1220,6 +1228,7 @@ private fun HomeAppRow(
     hasFolderItems: Boolean,
     inlineNotification: InlineNotificationInfo?,
     iconPackKey: String?,
+    iconFilter: IconFilterStyle,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     onLaunch: (Float) -> Unit,
@@ -1306,6 +1315,7 @@ private fun HomeAppRow(
             iconPackKey = iconPackKey,
             loadIcon = loadIcon,
             size = 36.dp,
+            iconFilter = iconFilter,
             cachedIconProvider = cachedIconProvider
         )
         Spacer(Modifier.width(16.dp))

@@ -64,6 +64,16 @@ enum class MediaPlayerStyle(val displayName: String) {
     ALBUM_BACKDROP("Full-Bleed Art")
 }
 
+enum class IconFilterStyle(val displayName: String) {
+    GLASS("Liquid Glass"),
+    ORIGINAL("Original Color"),
+    MONOCHROME("Monochrome Ink"),
+    KEYCAP("Hardware Keycap"),
+    CYBER_NEON("Cyber Neon"),
+    GAMEBOY_LCD("Game Boy LCD"),
+    PHOSPHOR_CRT("CRT Phosphor")
+}
+
 enum class LauncherFont(val displayName: String) {
     INTER("Inter (Niagara-like)"),
     OUTFIT("Outfit"),
@@ -88,6 +98,7 @@ data class LauncherSettings(
     val font: LauncherFont = LauncherFont.INTER,
     val clockLaunchPackage: String? = null,
     val iconPackPackage: String? = null,
+    val iconFilterStyle: IconFilterStyle = IconFilterStyle.GLASS,
     val calendarPillEnabled: Boolean = true,
     val showNextAlarm: Boolean = true,
     val autoHideAlphabet: Boolean = true,
