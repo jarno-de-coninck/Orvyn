@@ -331,7 +331,7 @@ fun HomeScreen(
                         }
                     )
                 }
-                .pointerInput(isSettingsOpen, isLookPreviewOpen, isCalendarPopupOpen, popupFolderParent, swipeThresholdPx) {
+                .pointerInput(isSettingsOpen, isLookPreviewOpen, isCalendarPopupOpen, isWeatherPopupOpen, popupFolderParent, actionSheetApp, swipeThresholdPx) {
                     var cumulativeDy = 0f
                     var crossedUp = false
                     var triggeredDown = false
@@ -342,7 +342,9 @@ fun HomeScreen(
                             triggeredDown = false
                         },
                         onVerticalDrag = { _, dragAmount ->
-                            if (isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen || popupFolderParent != null || drawerProgress.value > 0.05f) {
+                            if (isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen || isWeatherPopupOpen ||
+                                popupFolderParent != null || actionSheetApp != null || drawerProgress.value > 0.05f
+                            ) {
                                 return@detectVerticalDragGestures
                             }
                             cumulativeDy += dragAmount
@@ -563,7 +565,7 @@ fun HomeScreen(
             }
 
             // 3. Auto-Hiding Niagara Parabolic Alphabet Scrubber
-            if (isHomeInteractive && !isSettingsOpen && !isCalendarPopupOpen && popupFolderParent == null) {
+            if (isHomeInteractive && !anyOverlayOpen) {
                 AlphabetScrubberOverlay(
                     hazeState = hazeState,
                     settings = settings,

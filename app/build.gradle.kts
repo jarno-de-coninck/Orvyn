@@ -99,4 +99,6 @@ dependencies {
     implementation(libs.androidx.palette.ktx)
     implementation(libs.coil.compose)
     implementation(libs.haze)
+
+    testImplementation("junit:junit:4.13.2")
 }

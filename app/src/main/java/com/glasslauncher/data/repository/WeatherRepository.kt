@@ -24,10 +24,23 @@ data class HourlyRainPoint(
 )
 
 @Immutable
+data class DailyForecastPoint(
+    val dayLabel: String,
+    val weatherCode: Int,
+    val rainChancePct: Int,
+    val precipMm: Double,
+    val minTempC: Int,
+    val maxTempC: Int
+)
+
+@Immutable
 data class LiveWeatherInfo(
     val condition: String = "",
     val city: String = "",
     val tempC: Int? = null,
+    val feelsLikeC: Int? = null,
+    val windKmh: Int? = null,
+    val humidityPct: Int? = null,
     val weatherCode: Int = 2,
     val isDay: Boolean = true,
     val isRaining: Boolean = false,
@@ -36,7 +49,8 @@ data class LiveWeatherInfo(
     val rainSummary: String = "",
     val rainTimeLabel: String = "",
     val rainIntensityLabel: String = "",
-    val hourly: ImmutableList<HourlyRainPoint> = persistentListOf()
+    val hourly: ImmutableList<HourlyRainPoint> = persistentListOf(),
+    val daily: ImmutableList<DailyForecastPoint> = persistentListOf()
 )
 
 @Singleton
@@ -77,8 +91,10 @@ class WeatherRepository @Inject constructor() {
 
         val fresh = runCatching {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                "&current=temperature_2m,precipitation,weather_code,is_day" +
-                "&hourly=temperature_2m,precipitation_probability,precipitation&forecast_hours=8&timezone=auto"
+                "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,weather_code,is_day" +
+                "&hourly=temperature_2m,precipitation_probability,precipitation&forecast_hours=8" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&forecast_days=7" +
+                "&timezone=auto"
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 3500
             conn.readTimeout = 3500
@@ -88,9 +104,36 @@ class WeatherRepository @Inject constructor() {
             val root = JSONObject(body)
             val current = root.getJSONObject("current")
             val temp = round(current.optDouble("temperature_2m", 10.0)).toInt()
+            val feelsLike = round(current.optDouble("apparent_temperature", temp.toDouble())).toInt()
+            val windKmh = round(current.optDouble("wind_speed_10m", 0.0)).toInt()
+            val humidity = current.optInt("relative_humidity_2m", 0)
             val precipNow = current.optDouble("precipitation", 0.0)
             val code = current.optInt("weather_code", 0)
             val isDay = current.optInt("is_day", 1) == 1
+
+            val dailyObj = root.optJSONObject("daily")
+            val dTimes = dailyObj?.optJSONArray("time")
+            val dCodes = dailyObj?.optJSONArray("weather_code")
+            val dMaxs = dailyObj?.optJSONArray("temperature_2m_max")
+            val dMins = dailyObj?.optJSONArray("temperature_2m_min")
+            val dProbs = dailyObj?.optJSONArray("precipitation_probability_max")
+            val dSums = dailyObj?.optJSONArray("precipitation_sum")
+            val dailyPoints = mutableListOf<DailyForecastPoint>()
+            val dCount = minOf(dTimes?.length() ?: 0, 7)
+            for (i in 0 until dCount) {
+                val rawDate = dTimes?.optString(i).orEmpty()
+                val label = if (i == 0) "Today" else runCatching {
+                    java.time.LocalDate.parse(rawDate).format(DateTimeFormatter.ofPattern("EEE"))
+                }.getOrElse { rawDate.takeLast(5) }
+                dailyPoints += DailyForecastPoint(
+                    dayLabel = label,
+                    weatherCode = dCodes?.optInt(i, 0) ?: 0,
+                    rainChancePct = dProbs?.optInt(i, 0) ?: 0,
+                    precipMm = dSums?.optDouble(i, 0.0) ?: 0.0,
+                    minTempC = round(dMins?.optDouble(i, temp.toDouble()) ?: temp.toDouble()).toInt(),
+                    maxTempC = round(dMaxs?.optDouble(i, temp.toDouble()) ?: temp.toDouble()).toInt()
+                )
+            }
 
             val hourlyObj = root.optJSONObject("hourly")
             val times = hourlyObj?.optJSONArray("time")
@@ -165,6 +208,9 @@ class WeatherRepository @Inject constructor() {
                 condition = condition,
                 city = city,
                 tempC = temp,
+                feelsLikeC = feelsLike,
+                windKmh = windKmh,
+                humidityPct = humidity,
                 weatherCode = code,
                 isDay = isDay,
                 isRaining = raining,
@@ -173,7 +219,8 @@ class WeatherRepository @Inject constructor() {
                 rainSummary = summary,
                 rainTimeLabel = rainTimeLabel,
                 rainIntensityLabel = rainIntensityLabel,
-                hourly = points.toImmutableList()
+                hourly = points.toImmutableList(),
+                daily = dailyPoints.toImmutableList()
             )
         }.getOrElse {
             existing ?: LiveWeatherInfo(condition = "Offline", rainSummary = "No connection")

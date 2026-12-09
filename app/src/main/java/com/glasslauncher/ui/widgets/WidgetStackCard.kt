@@ -373,11 +373,13 @@ private fun MediaWidgetHost(
                     onScrubMove = { frac ->
                         scrubFraction = frac
                     },
-                    onScrubEnd = {
+                    onScrubEnd = { cancelled ->
                         val finalFrac = scrubFraction
                         isScrubbing = false
                         onScrubActiveChanged(false)
-                        handleSeekCommit(finalFrac)
+                        if (!cancelled) {
+                            handleSeekCommit(finalFrac)
+                        }
                     },
                     onTapSeek = handleSeekCommit
                 )
@@ -423,7 +425,7 @@ private fun VinylStripMediaLayout(
     onPrev: () -> Unit,
     onScrubStart: (Float) -> Unit,
     onScrubMove: (Float) -> Unit,
-    onScrubEnd: () -> Unit,
+    onScrubEnd: (Boolean) -> Unit,
     onTapSeek: (Float) -> Unit
 ) {
     // Continuous smooth vinyl rotation while playing, freezes gently when paused
@@ -500,12 +502,11 @@ private fun VinylStripMediaLayout(
                     },
                     onDragEnd = {
                         scrubOriginFrac = -1f
-                        latestOnScrubEnd()
+                        latestOnScrubEnd(snappedToOrigin)
                     },
                     onDragCancel = {
                         scrubOriginFrac = -1f
-                        latestOnScrubMove(originFrac)
-                        latestOnScrubEnd()
+                        latestOnScrubEnd(true)
                     }
                 )
             }
