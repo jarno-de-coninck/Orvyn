@@ -153,12 +153,6 @@ fun WidgetStackCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height((settings.widgetStackHeightDp - 14).coerceIn(72, 130).dp)
-                .combinedClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                    onLongClick = onOpenWidgetManager
-                )
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -318,16 +312,12 @@ private fun MediaWidgetHost(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .combinedClickable(
+            .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {
                     if (!mediaState.hasNotificationAccess) onEnableMediaAccess()
                     else onOpenMusic()
-                },
-                onLongClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    onCycleStyle()
                 }
             )
     ) {
@@ -462,22 +452,22 @@ private fun VinylStripMediaLayout(
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(mediaState.durationMs, progress) {
-                var startFrac = 0f
-                var totalDx = 0f
+                var currentFrac = 0f
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
                         if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
                         scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        startFrac = progress.coerceIn(0f, 1f)
-                        totalDx = 0f
-                        onScrubStart(startFrac)
+                        currentFrac = progress.coerceIn(0f, 1f)
+                        onScrubStart(currentFrac)
                     },
                     onDrag = { change, dragAmount ->
                         if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
                         change.consume()
-                        totalDx += dragAmount.x
-                        val deltaFrac = totalDx / (size.width.coerceAtLeast(1) * 0.85f)
-                        onScrubMove((startFrac + deltaFrac).coerceIn(0f, 1f))
+                        // Velocity-sensitive scrubbing: slow drag = pinpoint precision, fast drag = zips further
+                        val speedBoost = 1f + (kotlin.math.abs(dragAmount.x) / 12f).coerceAtMost(3.0f)
+                        val deltaFrac = (dragAmount.x * speedBoost) / (size.width.coerceAtLeast(1) * 0.9f)
+                        currentFrac = (currentFrac + deltaFrac).coerceIn(0f, 1f)
+                        onScrubMove(currentFrac)
                     },
                     onDragEnd = { onScrubEnd() },
                     onDragCancel = { onScrubEnd() }
