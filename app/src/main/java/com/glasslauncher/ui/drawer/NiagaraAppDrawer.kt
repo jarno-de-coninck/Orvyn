@@ -39,8 +39,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FlashlightOff
@@ -50,7 +51,6 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shop
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -360,7 +360,7 @@ fun NiagaraAppDrawer(
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                             Icon(
-                                                imageVector = Icons.Rounded.VolumeUp,
+                                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                                 contentDescription = null,
                                                 tint = Color.White,
                                                 modifier = Modifier.size(20.dp)
@@ -435,7 +435,7 @@ fun NiagaraAppDrawer(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Chat,
+                                            imageVector = Icons.AutoMirrored.Rounded.Chat,
                                             contentDescription = "WhatsApp",
                                             tint = Color(0xFF86EFAC),
                                             modifier = Modifier.size(16.dp)

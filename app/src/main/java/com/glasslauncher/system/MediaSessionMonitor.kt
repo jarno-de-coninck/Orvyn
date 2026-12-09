@@ -315,16 +315,31 @@ class MediaSessionMonitor @Inject constructor(
 
     fun skipPrevious() {
         val ctrl = activeController ?: return
+        val currentPos = _state.value.positionMs
         pendingSeekTargetMs = 0L
-        pendingSeekUntilMs = SystemClock.elapsedRealtime() + 500L
-        val actions = ctrl.playbackState?.actions ?: 0L
-        if ((actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L) {
-            ctrl.transportControls.skipToPrevious()
-        } else {
-            val down = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            val up = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            ctrl.dispatchMediaButtonEvent(down)
-            ctrl.dispatchMediaButtonEvent(up)
+        pendingSeekUntilMs = SystemClock.elapsedRealtime() + 650L
+        _state.value = _state.value.copy(positionMs = 0L)
+
+        fun dispatchPrevOnce() {
+            val actions = ctrl.playbackState?.actions ?: 0L
+            if ((actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L) {
+                ctrl.transportControls.skipToPrevious()
+            } else {
+                val down = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                val up = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                ctrl.dispatchMediaButtonEvent(down)
+                ctrl.dispatchMediaButtonEvent(up)
+            }
+        }
+
+        dispatchPrevOnce()
+        // If >3s into a track, Spotify & YT Music only restart the current track on the first skipToPrevious();
+        // fire a second skipToPrevious() 140ms later so tapping Previous reliably goes to the previous song!
+        if (currentPos > 3000L) {
+            scope.launch {
+                kotlinx.coroutines.delay(140L)
+                dispatchPrevOnce()
+            }
         }
     }
 

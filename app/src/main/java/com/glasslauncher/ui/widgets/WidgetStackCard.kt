@@ -69,6 +69,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -147,6 +148,8 @@ fun WidgetStackCard(
         }
     }
 
+    var isPagerLockedForScrub by remember { mutableStateOf(false) }
+
     Column(modifier = modifier.fillMaxWidth()) {
         // Borderless floating stack for built-in widgets (Concept A); only 3rd-party Android AppWidgets use a glass card
         Box(
@@ -156,6 +159,7 @@ fun WidgetStackCard(
         ) {
             HorizontalPager(
                 state = pagerState,
+                userScrollEnabled = !isPagerLockedForScrub,
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 val item = items.getOrNull(page) ?: return@HorizontalPager
@@ -180,6 +184,7 @@ fun WidgetStackCard(
                             onNext = onMediaNext,
                             onPrev = onMediaPrev,
                             onSeek = onMediaSeek,
+                            onScrubActiveChanged = { isPagerLockedForScrub = it },
                             onCycleStyle = onOpenWidgetManager,
                             onOpenMusic = onOpenMusic,
                             onEnableMediaAccess = onEnableMediaAccess
@@ -266,6 +271,7 @@ private fun MediaWidgetHost(
     onNext: () -> Unit,
     onPrev: () -> Unit,
     onSeek: (Long) -> Unit,
+    onScrubActiveChanged: (Boolean) -> Unit,
     onCycleStyle: () -> Unit,
     onOpenMusic: () -> Unit,
     onEnableMediaAccess: () -> Unit
@@ -361,6 +367,7 @@ private fun MediaWidgetHost(
                     onPrev = onPrev,
                     onScrubStart = { frac ->
                         isScrubbing = true
+                        onScrubActiveChanged(true)
                         scrubFraction = frac
                     },
                     onScrubMove = { frac ->
@@ -369,6 +376,7 @@ private fun MediaWidgetHost(
                     onScrubEnd = {
                         val finalFrac = scrubFraction
                         isScrubbing = false
+                        onScrubActiveChanged(false)
                         handleSeekCommit(finalFrac)
                     },
                     onTapSeek = handleSeekCommit
@@ -448,17 +456,22 @@ private fun VinylStripMediaLayout(
     val trackKey = "${mediaState.title}|${mediaState.artist}"
 
     val scrubView = LocalView.current
+    val latestProgress by rememberUpdatedState(progress)
+    val latestOnScrubStart by rememberUpdatedState(onScrubStart)
+    val latestOnScrubMove by rememberUpdatedState(onScrubMove)
+    val latestOnScrubEnd by rememberUpdatedState(onScrubEnd)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(mediaState.durationMs, progress) {
+            .pointerInput(mediaState.durationMs) {
                 var currentFrac = 0f
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
                         if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
                         scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        currentFrac = progress.coerceIn(0f, 1f)
-                        onScrubStart(currentFrac)
+                        currentFrac = latestProgress.coerceIn(0f, 1f)
+                        latestOnScrubStart(currentFrac)
                     },
                     onDrag = { change, dragAmount ->
                         if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
@@ -467,10 +480,10 @@ private fun VinylStripMediaLayout(
                         val speedBoost = 1f + (kotlin.math.abs(dragAmount.x) / 12f).coerceAtMost(3.0f)
                         val deltaFrac = (dragAmount.x * speedBoost) / (size.width.coerceAtLeast(1) * 0.9f)
                         currentFrac = (currentFrac + deltaFrac).coerceIn(0f, 1f)
-                        onScrubMove(currentFrac)
+                        latestOnScrubMove(currentFrac)
                     },
-                    onDragEnd = { onScrubEnd() },
-                    onDragCancel = { onScrubEnd() }
+                    onDragEnd = { latestOnScrubEnd() },
+                    onDragCancel = { latestOnScrubEnd() }
                 )
             }
     ) {

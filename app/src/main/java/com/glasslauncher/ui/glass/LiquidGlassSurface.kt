@@ -1,6 +1,7 @@
 package com.glasslauncher.ui.glass
 
 import android.graphics.RuntimeShader
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +13,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
@@ -64,13 +66,13 @@ fun LiquidGlassSurface(
 
     val hazeStyle = remember(blurRadius, tintColor, tintAlpha) {
         HazeStyle(
-            backgroundColor = tintColor.copy(alpha = (tintAlpha + 0.14f).coerceAtMost(0.65f)),
+            backgroundColor = tintColor.copy(alpha = (tintAlpha + 0.34f).coerceAtMost(0.76f)),
             tints = listOf(
-                HazeTint(tintColor.copy(alpha = (tintAlpha + 0.08f).coerceAtMost(0.5f))),
-                HazeTint(Color.White.copy(alpha = (tintAlpha * 0.45f).coerceAtMost(0.18f)))
+                HazeTint(tintColor.copy(alpha = (tintAlpha + 0.24f).coerceAtMost(0.66f))),
+                HazeTint(Color.White.copy(alpha = (tintAlpha * 0.40f).coerceAtMost(0.16f)))
             ),
             blurRadius = blurRadius,
-            noiseFactor = 0.03f
+            noiseFactor = 0.04f
         )
     }
 
@@ -80,6 +82,15 @@ fun LiquidGlassSurface(
             .hazeChild(
                 state = hazeState,
                 style = hazeStyle
+            )
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.09f),
+                        tintColor.copy(alpha = 0.22f),
+                        Color(0xFF0A0D14).copy(alpha = 0.34f)
+                    )
+                )
             )
             .drawWithContent {
                 drawContent()

@@ -45,6 +45,15 @@ private data class ChangelogEntry(
 
 private val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
+        version = "v1.2.0",
+        highlights = listOf(
+            "Restored frosted glass blur on pop-ups over live Android system wallpapers",
+            "Fixed hold-and-drag velocity scrubbing on the floating vinyl player",
+            "Fixed Previous Track skipping reliably on Spotify & YT Music",
+            "Upgraded Look Presets studio to 10 distinct themes with custom backdrops & clock styles"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.0",
         highlights = listOf(
             "Interactive intro with live permission checkmarks & home app picker",

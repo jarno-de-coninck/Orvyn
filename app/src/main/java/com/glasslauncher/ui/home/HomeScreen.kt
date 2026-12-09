@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -115,6 +116,7 @@ import com.glasslauncher.ui.wallpaper.ParallaxWallpaperLayer
 import com.glasslauncher.ui.widgets.WidgetManagerSheet
 import com.glasslauncher.ui.widgets.WidgetStackCard
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -146,6 +148,7 @@ fun HomeScreen(
 
     val hazeState = remember { HazeState() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val density = LocalDensity.current
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
@@ -280,6 +283,18 @@ fun HomeScreen(
     val tiltXProvider = { parallaxController.tiltX }
     val tiltYProvider = { parallaxController.tiltY }
 
+    // Blur the live Android system wallpaper behind the window whenever any pop-up, sheet, or drawer is open
+    val anyOverlayOpen = isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen ||
+        isWeatherPopupOpen || popupFolderParent != null || actionSheetApp != null ||
+        !settings.onboardingCompleted || forceShowOnboarding || forceShowWhatsNew || isDrawerFullyOpen
+    LaunchedEffect(anyOverlayOpen, settings.wallpaperFilePath) {
+        val window = (context as? Activity)?.window ?: return@LaunchedEffect
+        runCatching {
+            val blurPx = if (anyOverlayOpen && settings.wallpaperFilePath.isNullOrBlank()) 44 else 0
+            window.setBackgroundBlurRadius(blurPx)
+        }
+    }
+
     GlassLauncherTheme(font = settings.font) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
@@ -396,10 +411,11 @@ fun HomeScreen(
                 hazeState = hazeState
             )
 
-            // 2. Main Home Content — rock-steady (no zoom snap!), subtle downward bob, smoothly fades for drawer
+            // 2. Main Home Content — also registered as a Haze source so pop-ups blur icons/clock cleanly!
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .haze(state = hazeState)
                     .graphicsLayer {
                         val p = drawerProgress.value
                         alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))

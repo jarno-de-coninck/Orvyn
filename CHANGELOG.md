@@ -2,6 +2,13 @@
 
 All notable changes to GlassLauncher are documented here.
 
+## v1.2.0
+- **Restored Glass Blur on Pop-Ups**: Enabled Android 13/14 hardware window backdrop blur over live system wallpapers + Haze blurring of home icons behind every pop-up.
+- **Smooth Hold-and-Drag Media Seeking**: Fixed gesture cancellation while playing and locked pager swipes during scrubbing, with velocity-sensitive precision/fast-forward.
+- **Reliable Previous Song**: Automatically handles Spotify & YT Music's 3-second restart rule so tapping Previous actually goes to the previous track.
+- **10 Redesigned Look Presets**: Expanded the Live Preview Studio to 10 distinct styles with custom atmospheric backdrops, clock weights, accent hues, and icon rims.
+- **Zero-Warning Clean Build**: Cleaned up all deprecated Material icon imports and background edge cases.
+
 ## v1.1.0
 - **Interactive Setup Guide**: Pick your home apps directly in the intro, see live permission status checkmarks, and choose between Favorites or Most Used Apps.
 - **Most Used Apps Mode**: Optional Niagara-style smart home screen powered by Android Usage Stats that surfaces your top weekly apps automatically.
