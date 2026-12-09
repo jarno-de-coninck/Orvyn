@@ -1,15 +1,18 @@
 package com.glasslauncher.ui.home
 
 import android.content.pm.ShortcutInfo
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,14 +51,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -288,12 +296,51 @@ fun PopupFolderOverlay(
                         }
                     }
                 } else {
-                    // 0. Active Notification at the top (with inline Quick Reply when supported!)
+                    // 0. Active Notification at the top (swipe left/right to dismiss + inline Quick Reply!)
                     if (inlineNotification != null) {
                         var replyText by remember(inlineNotification.key) { mutableStateOf("") }
+                        val notifOffsetX = remember(inlineNotification.key) { Animatable(0f) }
+                        val notifScope = rememberCoroutineScope()
+                        val notifView = LocalView.current
+                        val dismissThresholdPx = with(density) { 88.dp.toPx() }
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .graphicsLayer {
+                                    translationX = notifOffsetX.value
+                                    alpha = (1f - (kotlin.math.abs(notifOffsetX.value) / (dismissThresholdPx * 2.2f)))
+                                        .coerceIn(0.15f, 1f)
+                                }
+                                .pointerInput(inlineNotification.key) {
+                                    detectHorizontalDragGestures(
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            notifScope.launch {
+                                                notifOffsetX.snapTo(notifOffsetX.value + dragAmount)
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            if (kotlin.math.abs(notifOffsetX.value) >= dismissThresholdPx) {
+                                                notifView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                                onDismissNotification(inlineNotification.key)
+                                            } else {
+                                                notifScope.launch {
+                                                    notifOffsetX.animateTo(
+                                                        0f,
+                                                        animationSpec = spring(
+                                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                            stiffness = Spring.StiffnessMedium
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        onDragCancel = {
+                                            notifScope.launch { notifOffsetX.animateTo(0f) }
+                                        }
+                                    )
+                                }
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color.White.copy(alpha = 0.10f))
                                 .clickable {

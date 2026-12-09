@@ -106,7 +106,9 @@ class NotificationRepository @Inject constructor() {
         // Optimistic instant removal
         val updated = _notificationsByPackage.value.filterValues { it.key != key }.toImmutableMap()
         _notificationsByPackage.value = updated
-        cancelCallback?.invoke(key)
+        if (!com.glasslauncher.system.GlassNotificationListenerService.cancelByKey(key)) {
+            cancelCallback?.invoke(key)
+        }
     }
 
     companion object {
