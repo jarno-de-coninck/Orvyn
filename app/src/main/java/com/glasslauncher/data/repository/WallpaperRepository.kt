@@ -34,7 +34,7 @@ class WallpaperRepository @Inject constructor(
     suspend fun tryImportCurrentSystemWallpaper(): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val wm = WallpaperManager.getInstance(context)
-            val drawable = wm.drawable ?: return@withContext false
+            val drawable = wm.peekDrawable() ?: wm.drawable ?: return@withContext false
             val rawW = drawable.intrinsicWidth.takeIf { it > 0 } ?: 1080
             val rawH = drawable.intrinsicHeight.takeIf { it > 0 } ?: 2400
             val scale = max(1f, max(rawW / 1200f, rawH / 2640f))

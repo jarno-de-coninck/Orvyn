@@ -286,6 +286,25 @@ fun HomeScreen(
     val tiltXProvider = { parallaxController.tiltX }
     val tiltYProvider = { parallaxController.tiltY }
 
+    // Drive native Android System Wallpaper parallax via WallpaperManager.setWallpaperOffsets
+    // (requires zero permissions and works directly on the user's current Android wallpaper)
+    LaunchedEffect(settings.wallpaperFilePath, settings.parallaxEnabled, settings.parallaxIntensity) {
+        if (!settings.wallpaperFilePath.isNullOrBlank() || !settings.parallaxEnabled) return@LaunchedEffect
+        val wm = android.app.WallpaperManager.getInstance(context)
+        val strength = (0.14f * settings.parallaxIntensity).coerceIn(0.05f, 0.25f)
+        while (true) {
+            val token = view.windowToken
+            if (token != null) {
+                runCatching {
+                    val xOff = (0.5f - parallaxController.tiltX * strength).coerceIn(0f, 1f)
+                    val yOff = (0.5f - parallaxController.tiltY * strength).coerceIn(0f, 1f)
+                    wm.setWallpaperOffsets(token, xOff, yOff)
+                }
+            }
+            delay(16L)
+        }
+    }
+
     // Blur the live Android system wallpaper behind the window whenever any pop-up, sheet, or drawer is open
     val anyOverlayOpen = isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen ||
         isWeatherPopupOpen || popupFolderParent != null || actionSheetApp != null ||

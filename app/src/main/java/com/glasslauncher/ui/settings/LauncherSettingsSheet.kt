@@ -347,15 +347,17 @@ fun LauncherSettingsSheet(
                                     fontWeight = FontWeight.Medium,
                                     color = Color.White.copy(alpha = 0.72f)
                                 )
+                                val isThemeWallpaper = settings.wallpaperFilePath?.startsWith("__THEME__:") == true
                                 OptionRow(
-                                    label = "System Android Wallpaper (Default)",
+                                    label = "System Android Wallpaper (3D Parallax)",
                                     selected = settings.wallpaperFilePath.isNullOrBlank(),
                                     onClick = onUseSystemWallpaper
                                 )
                                 OptionRow(
-                                    label = "Custom Parallax Photo (Pick from Gallery)",
+                                    label = "Custom Photo from Gallery",
                                     selected = !settings.wallpaperFilePath.isNullOrBlank() &&
-                                        settings.wallpaperFilePath != "__STOCK__",
+                                        settings.wallpaperFilePath != "__STOCK__" &&
+                                        !isThemeWallpaper,
                                     onClick = onPickWallpaper
                                 )
                                 OptionRow(

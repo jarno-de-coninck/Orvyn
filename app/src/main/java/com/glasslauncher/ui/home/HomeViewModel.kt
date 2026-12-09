@@ -68,6 +68,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -360,6 +361,15 @@ class HomeViewModel @Inject constructor(
         refreshContextSignals()
         _iconPacks.value = iconPackManager.discoverInstalledIconPacks()
         checkForUpdates()
+
+        // Ensure built-in IconFilterStyle always runs on real original app icons (not on top of a leftover icon pack)
+        viewModelScope.launch {
+            val s = settingsDataStore.settingsFlow.first()
+            if (!s.iconPackPackage.isNullOrBlank()) {
+                iconPackManager.loadIconPack(null)
+                settingsDataStore.updateIconPack(null)
+            }
+        }
 
         // Live sync: whenever Google Calendar updates (moved class, room change, etc.), refresh immediately
         calendarRepository.observeCalendarChanges()
@@ -693,6 +703,8 @@ class HomeViewModel @Inject constructor(
             )
             settingsDataStore.updateFont(font)
             if (iconFilter != null) {
+                iconPackManager.loadIconPack(null)
+                settingsDataStore.updateIconPack(null)
                 settingsDataStore.updateIconFilterStyle(iconFilter)
             }
             if (themeArtwork != null) {
@@ -709,7 +721,11 @@ class HomeViewModel @Inject constructor(
     }
 
     fun setIconFilterStyle(style: IconFilterStyle) {
-        viewModelScope.launch { settingsDataStore.updateIconFilterStyle(style) }
+        viewModelScope.launch {
+            iconPackManager.loadIconPack(null)
+            settingsDataStore.updateIconPack(null)
+            settingsDataStore.updateIconFilterStyle(style)
+        }
     }
 
     fun setParallaxEnabled(enabled: Boolean) {
