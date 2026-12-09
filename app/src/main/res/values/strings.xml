@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">GlassLauncher</string>
+    <string name="accessibility_service_description">Allows swiping down anywhere on GlassLauncher to expand the notification shade on Android 14.</string>
+</resources>

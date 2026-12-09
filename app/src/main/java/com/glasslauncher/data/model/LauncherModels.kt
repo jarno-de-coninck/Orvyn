@@ -1,0 +1,117 @@
+package com.glasslauncher.data.model
+
+import androidx.compose.runtime.Immutable
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Immutable
+data class AppInfo(
+    val componentKey: String,
+    val packageName: String,
+    val className: String,
+    val userSerial: Long,
+    val label: String,
+    val sortKey: Char
+)
+
+@Entity(tableName = "favorite_apps")
+data class FavoriteAppEntity(
+    @PrimaryKey val componentKey: String,
+    val position: Int,
+    val customLabel: String? = null,
+    val folderItemsJson: String = "[]"
+)
+
+@Entity(tableName = "hidden_apps")
+data class HiddenAppEntity(
+    @PrimaryKey val componentKey: String
+)
+
+@Entity(tableName = "recent_apps")
+data class RecentAppEntity(
+    @PrimaryKey val componentKey: String,
+    val lastLaunchedAt: Long
+)
+
+enum class WidgetType {
+    APP_WIDGET,
+    BUILT_IN_MEDIA,
+    BUILT_IN_WEATHER,
+    BUILT_IN_AGENDA
+}
+
+@Entity(tableName = "widget_stack")
+data class WidgetStackItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val type: WidgetType,
+    val appWidgetId: Int? = null,
+    val providerComponent: String? = null,
+    val position: Int,
+    val label: String
+)
+
+@Immutable
+data class GlassPalette(
+    val tintArgb: Long = 0xFF141820,
+    val borderHighlightArgb: Long = 0xFFFFFFFF,
+    val accentArgb: Long = 0xFF7DD3FC,
+    val isDarkWallpaper: Boolean = true
+)
+
+enum class MediaPlayerStyle(val displayName: String) {
+    VINYL_STRIP("Vinyl Strip"),
+    CLASSIC_GLASS("Liquid Control"),
+    ALBUM_BACKDROP("Full-Bleed Art")
+}
+
+enum class LauncherFont(val displayName: String) {
+    INTER("Inter (Niagara-like)"),
+    OUTFIT("Outfit"),
+    SPACE_GROTESK("Space Grotesk"),
+    PLUS_JAKARTA("Plus Jakarta Sans"),
+    SORA("Sora"),
+    JETBRAINS_MONO("JetBrains Mono"),
+    SYSTEM("System Default (OnePlus)")
+}
+
+@Immutable
+data class LauncherSettings(
+    val wallpaperFilePath: String? = null,
+    val wallpaperDimAlpha: Float = 0.14f,
+    val parallaxEnabled: Boolean = true,
+    val parallaxIntensity: Float = 1.0f,
+    val glassBlurRadiusDp: Float = 10f,
+    val glassTintAlpha: Float = 0.10f,
+    val specularBorderAlpha: Float = 0.52f,
+    val widgetStackHeightDp: Int = 92,
+    val mediaPlayerStyle: MediaPlayerStyle = MediaPlayerStyle.VINYL_STRIP,
+    val font: LauncherFont = LauncherFont.INTER,
+    val clockLaunchPackage: String? = null,
+    val iconPackPackage: String? = null,
+    val calendarPillEnabled: Boolean = true,
+    val showNextAlarm: Boolean = true,
+    val autoHideAlphabet: Boolean = true,
+    val onboardingCompleted: Boolean = false,
+    val palette: GlassPalette = GlassPalette()
+)
+
+@Immutable
+data class CalendarEventInfo(
+    val id: Long,
+    val title: String,
+    val startMillis: Long,
+    val endMillis: Long = startMillis,
+    val isToday: Boolean,
+    val dayLabel: String = if (isToday) "Today" else "Tomorrow",
+    val timeLabel: String,
+    val timeRangeLabel: String = timeLabel,
+    val metaLabel: String,
+    val location: String? = null,
+    val description: String? = null
+)
+
+@Immutable
+data class IconPackInfo(
+    val packageName: String,
+    val label: String
+)

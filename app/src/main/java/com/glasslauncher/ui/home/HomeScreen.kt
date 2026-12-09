@@ -1,0 +1,1267 @@
+package com.glasslauncher.ui.home
+
+import android.Manifest
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Thunderstorm
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.glasslauncher.data.model.AppInfo
+import com.glasslauncher.data.model.CalendarEventInfo
+import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.data.model.WidgetType
+import com.glasslauncher.data.repository.InlineNotificationInfo
+import com.glasslauncher.data.repository.LiveWeatherInfo
+import com.glasslauncher.system.AppWidgetHostManager
+import com.glasslauncher.system.AvailableWidgetInfo
+import com.glasslauncher.system.LoadedAppIcon
+import com.glasslauncher.system.ParallaxSensorController
+import com.glasslauncher.ui.drawer.NiagaraAppDrawer
+import com.glasslauncher.ui.glass.LiquidGlassSurface
+import com.glasslauncher.ui.settings.LauncherSettingsSheet
+import com.glasslauncher.ui.settings.LookPresetsPreviewOverlay
+import com.glasslauncher.ui.theme.GlassLauncherTheme
+import com.glasslauncher.ui.wallpaper.ParallaxWallpaperLayer
+import com.glasslauncher.ui.widgets.WidgetManagerSheet
+import com.glasslauncher.ui.widgets.WidgetStackCard
+import dev.chrisbanes.haze.HazeState
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    parallaxController: ParallaxSensorController,
+    appWidgetHostManager: AppWidgetHostManager
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
+    val stackedWidgets by viewModel.stackedWidgets.collectAsStateWithLifecycle()
+    val notifications by viewModel.notificationsByPackage.collectAsStateWithLifecycle()
+    val drawerQuery by viewModel.drawerSearchQuery.collectAsStateWithLifecycle()
+    val instantAnswer by viewModel.instantAnswer.collectAsStateWithLifecycle()
+    val googleSuggestions by viewModel.googleSuggestions.collectAsStateWithLifecycle()
+    val weatherState by viewModel.weatherState.collectAsStateWithLifecycle()
+    val matchingContacts by viewModel.matchingContacts.collectAsStateWithLifecycle()
+    val isFlashlightOn by viewModel.isFlashlightOn.collectAsStateWithLifecycle()
+    val ringerModeLabel by viewModel.ringerModeLabel.collectAsStateWithLifecycle()
+    val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
+    val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
+
+    val hazeState = remember { HazeState() }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    var activeScrubLetter by remember { mutableStateOf<Char?>(null) }
+    var isSettingsOpen by remember { mutableStateOf(false) }
+    var isLookPreviewOpen by remember { mutableStateOf(false) }
+    var isWidgetManagerOpen by remember { mutableStateOf(false) }
+    var isCalendarPopupOpen by remember { mutableStateOf(false) }
+    var isWeatherPopupOpen by remember { mutableStateOf(false) }
+    var forceShowOnboarding by remember { mutableStateOf(false) }
+    var popupFolderParent by remember { mutableStateOf<AppInfo?>(null) }
+    var actionSheetApp by remember { mutableStateOf<AppInfo?>(null) }
+    var overlayAnchorY by remember { mutableFloatStateOf(0f) }
+    var pendingBindWidget by remember { mutableStateOf<Pair<Int, AvailableWidgetInfo>?>(null) }
+
+    // Continuous 0f (closed) .. 1f (open) drawer progress
+    val drawerProgress = remember { Animatable(0f) }
+    // Niagara-style rubber-band bob when swiping down to pull the notification shade
+    val swipeDownBobPx = remember { Animatable(0f) }
+
+    val isHomeInteractive by remember { derivedStateOf { drawerProgress.value < 0.05f } }
+    val isDrawerFullyOpen by remember { derivedStateOf { drawerProgress.value > 0.92f } }
+
+    val drawerAnimSpec = remember {
+        tween<Float>(durationMillis = 280, easing = FastOutSlowInEasing)
+    }
+
+    fun animateDrawerTo(target: Float) {
+        scope.launch {
+            if (target == 0f) {
+                focusManager.clearFocus(force = true)
+                keyboardController?.hide()
+                viewModel.onSearchQueryChanged("")
+            }
+            drawerProgress.animateTo(target, animationSpec = drawerAnimSpec)
+        }
+    }
+
+    // Guarantee the keyboard can never stay open while on the Home Screen
+    LaunchedEffect(isHomeInteractive) {
+        if (isHomeInteractive) {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+        }
+    }
+
+    // Swiping up on Android Home gesture pill while in drawer, scrubber, or overlays returns cleanly to Favorites
+    LaunchedEffect(Unit) {
+        viewModel.homeGestureEvents.collect {
+            isSettingsOpen = false
+            isLookPreviewOpen = false
+            isWidgetManagerOpen = false
+            isCalendarPopupOpen = false
+            isWeatherPopupOpen = false
+            popupFolderParent = null
+            actionSheetApp = null
+            activeScrubLetter = null
+            if (drawerProgress.value > 0.01f) {
+                animateDrawerTo(0f)
+            }
+        }
+    }
+
+    val widgetBindLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val pending = pendingBindWidget
+        pendingBindWidget = null
+        if (pending != null) {
+            val (widgetId, info) = pending
+            if (result.resultCode == Activity.RESULT_OK) {
+                viewModel.addAppWidget(widgetId, info.provider, info.label)
+            } else {
+                appWidgetHostManager.deleteWidgetId(widgetId)
+            }
+        }
+    }
+
+    // Consume system Back on Home so Android NEVER finishes/reloads the launcher activity
+    BackHandler(
+        enabled = !isSettingsOpen && !isLookPreviewOpen && !isWidgetManagerOpen &&
+            !isCalendarPopupOpen && !isWeatherPopupOpen &&
+            popupFolderParent == null && actionSheetApp == null
+    ) {
+        when {
+            drawerProgress.value > 0.05f -> animateDrawerTo(0f)
+            activeScrubLetter != null -> activeScrubLetter = null
+        }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) viewModel.onWallpaperPicked(uri)
+    }
+
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) viewModel.refreshContextSignals()
+    }
+
+    val contactsPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) viewModel.exportBackup(uri)
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.importBackup(uri)
+    }
+
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalDateTime.now()
+            val msToNextMinute = (60 - now.second) * 1000L
+            delay(msToNextMinute.coerceAtLeast(1000L))
+        }
+    }
+
+    val settings = uiState.settings
+    val tiltXProvider = { parallaxController.tiltX }
+    val tiltYProvider = { parallaxController.tiltY }
+
+    GlassLauncherTheme(font = settings.font) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val screenHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
+        val dragRangePx = (screenHeightPx * 0.40f).coerceAtLeast(1f)
+        val swipeThresholdPx = with(density) { 52.dp.toPx() }
+        val maxBobPx = with(density) { 26.dp.toPx() }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(isSettingsOpen, isLookPreviewOpen, isCalendarPopupOpen, popupFolderParent, swipeThresholdPx) {
+                    var cumulativeDy = 0f
+                    var crossedUp = false
+                    var triggeredDown = false
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            cumulativeDy = 0f
+                            crossedUp = false
+                            triggeredDown = false
+                        },
+                        onVerticalDrag = { _, dragAmount ->
+                            if (isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen || popupFolderParent != null || drawerProgress.value > 0.05f) {
+                                return@detectVerticalDragGestures
+                            }
+                            cumulativeDy += dragAmount
+                            // Swipe up threshold haptic
+                            if (-cumulativeDy >= swipeThresholdPx && !crossedUp) {
+                                crossedUp = true
+                                view.performHapticFeedback(HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE)
+                            } else if (-cumulativeDy < swipeThresholdPx * 0.8f && crossedUp) {
+                                crossedUp = false
+                            }
+                            // Niagara-style rubber-band downward bob while dragging down
+                            if (cumulativeDy > 0f && !triggeredDown) {
+                                val damped = (cumulativeDy * 0.30f).coerceAtMost(maxBobPx)
+                                scope.launch { swipeDownBobPx.snapTo(damped) }
+                            } else if (cumulativeDy <= 0f && swipeDownBobPx.value > 0f) {
+                                scope.launch { swipeDownBobPx.snapTo(0f) }
+                            }
+                            // Swipe down anywhere -> Notification Shade + spring back bob
+                            if (cumulativeDy >= swipeThresholdPx * 1.15f && !triggeredDown) {
+                                triggeredDown = true
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                viewModel.expandNotificationShade()
+                                scope.launch {
+                                    swipeDownBobPx.animateTo(
+                                        0f,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMedium
+                                        )
+                                    )
+                                }
+                            }
+                        },
+                        onDragEnd = {
+                            if (-cumulativeDy >= swipeThresholdPx && drawerProgress.value < 0.05f && !triggeredDown) {
+                                animateDrawerTo(1f)
+                            }
+                            if (swipeDownBobPx.value > 0f) {
+                                scope.launch {
+                                    swipeDownBobPx.animateTo(
+                                        0f,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMedium
+                                        )
+                                    )
+                                }
+                            }
+                            cumulativeDy = 0f
+                            crossedUp = false
+                            triggeredDown = false
+                        },
+                        onDragCancel = {
+                            if (swipeDownBobPx.value > 0f) {
+                                scope.launch {
+                                    swipeDownBobPx.animateTo(
+                                        0f,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMedium
+                                        )
+                                    )
+                                }
+                            }
+                            cumulativeDy = 0f
+                            crossedUp = false
+                            triggeredDown = false
+                        }
+                    )
+                }
+        ) {
+            // 1. In-App Parallax Wallpaper Layer (Haze source + zero-cost pre-blurred drawer backdrop)
+            ParallaxWallpaperLayer(
+                wallpaperPath = settings.wallpaperFilePath,
+                dimAlpha = settings.wallpaperDimAlpha,
+                extraDimActive = activeScrubLetter != null,
+                drawerBlurProgressProvider = { drawerProgress.value },
+                parallaxEnabled = settings.parallaxEnabled,
+                parallaxIntensity = settings.parallaxIntensity,
+                tiltXProvider = tiltXProvider,
+                tiltYProvider = tiltYProvider,
+                hazeState = hazeState
+            )
+
+            // 2. Main Home Content — rock-steady (no zoom snap!), subtle downward bob, smoothly fades for drawer
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val p = drawerProgress.value
+                        alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
+                        translationY = -p * 28f + swipeDownBobPx.value
+                    }
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 34.dp, top = 38.dp, bottom = 18.dp)
+            ) {
+                ClockAndCalendarHeader(
+                    now = now,
+                    nextAlarmLabel = if (settings.showNextAlarm) uiState.nextAlarmLabel else null,
+                    nextEvent = uiState.nextEvent,
+                    weather = weatherState,
+                    hasCalendarPermission = uiState.hasCalendarPermission,
+                    calendarPillEnabled = settings.calendarPillEnabled,
+                    settings = settings,
+                    onClockClick = viewModel::launchClockApp,
+                    onWeatherClick = { isWeatherPopupOpen = true },
+                    onCalendarClick = {
+                        if (uiState.hasCalendarPermission) {
+                            isCalendarPopupOpen = true
+                        } else {
+                            calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                        }
+                    }
+                )
+
+                val hasNonMediaWidget = stackedWidgets.any { it.type != WidgetType.BUILT_IN_MEDIA }
+                val shouldShowWidgetStack = mediaState.title.isNotBlank() || hasNonMediaWidget
+
+                AnimatedVisibility(
+                    visible = shouldShowWidgetStack,
+                    enter = fadeIn(tween(220)) + expandVertically(tween(240)),
+                    exit = fadeOut(tween(180)) + shrinkVertically(tween(200))
+                ) {
+                    Column {
+                        Spacer(Modifier.height(14.dp))
+                        WidgetStackCard(
+                            hazeState = hazeState,
+                            settings = settings,
+                            stackedWidgets = stackedWidgets,
+                            appWidgetHostManager = appWidgetHostManager,
+                            mediaState = mediaState,
+                            nextEvent = uiState.nextEvent,
+                            tiltXProvider = tiltXProvider,
+                            tiltYProvider = tiltYProvider,
+                            onMediaPlayPause = viewModel::toggleMediaPlayPause,
+                            onMediaNext = viewModel::mediaSkipNext,
+                            onMediaPrev = viewModel::mediaSkipPrevious,
+                            onMediaSeek = viewModel::mediaSeekTo,
+                            onOpenWidgetManager = { isWidgetManagerOpen = true },
+                            onOpenMusic = viewModel::openMusicApp,
+                            onEnableMediaAccess = viewModel::openNotificationAccessSettings,
+                            onOpenCalendar = { isCalendarPopupOpen = true }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(18.dp))
+
+                val displayedApps = remember(activeScrubLetter, uiState.favorites, uiState.allApps) {
+                    when (val letter = activeScrubLetter) {
+                        null, '★' -> uiState.favorites
+                        else -> {
+                            val exact = uiState.allApps.filter { it.sortKey == letter }
+                            if (exact.isNotEmpty()) exact.take(8)
+                            else uiState.allApps.filter { it.sortKey >= letter }.take(8)
+                        }
+                    }
+                }
+
+                if (activeScrubLetter != null && activeScrubLetter != '★') {
+                    Row(
+                        modifier = Modifier
+                            .padding(start = 6.dp, bottom = 6.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .clickable { activeScrubLetter = null }
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "← Favorites · ${activeScrubLetter}",
+                            color = Color.White.copy(alpha = 0.90f),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    displayedApps.forEach { app ->
+                        val hasFolder = uiState.folderAppsByParent[app.componentKey]?.isNotEmpty() == true
+                        val inlineNotif = notifications[app.packageName]
+                        HomeAppRow(
+                            app = app,
+                            hasFolderItems = hasFolder,
+                            inlineNotification = inlineNotif,
+                            iconPackKey = settings.iconPackPackage,
+                            cachedIconProvider = viewModel::getCachedIcon,
+                            loadIcon = viewModel::loadIcon,
+                            onLaunch = { anchorY ->
+                                activeScrubLetter = null
+                                if (app.componentKey.startsWith("folder:")) {
+                                    overlayAnchorY = anchorY
+                                    popupFolderParent = app
+                                } else {
+                                    viewModel.launchApp(app)
+                                }
+                            },
+                            onLongPress = { anchorY ->
+                                overlayAnchorY = anchorY
+                                actionSheetApp = app
+                            },
+                            onOpenPopupFolder = { anchorY ->
+                                overlayAnchorY = anchorY
+                                popupFolderParent = app
+                            },
+                            onDismissNotification = { key -> viewModel.dismissNotification(key) }
+                        )
+                    }
+                }
+            }
+
+            // 3. Auto-Hiding Niagara Parabolic Alphabet Scrubber
+            if (isHomeInteractive && !isSettingsOpen && !isCalendarPopupOpen && popupFolderParent == null) {
+                AlphabetScrubberOverlay(
+                    hazeState = hazeState,
+                    settings = settings,
+                    tiltXProvider = tiltXProvider,
+                    tiltYProvider = tiltYProvider,
+                    onActiveLetterChanged = { activeScrubLetter = it }
+                )
+            }
+
+            // 4. Always-Warm Deeply Blurred & Opaque App Drawer — pure bottom-to-top 90Hz glide
+            NiagaraAppDrawer(
+                hazeState = hazeState,
+                settings = settings,
+                isDrawerOpen = isDrawerFullyOpen,
+                query = drawerQuery,
+                instantAnswer = instantAnswer,
+                matchingContacts = matchingContacts,
+                isFlashlightOn = isFlashlightOn,
+                ringerModeLabel = ringerModeLabel,
+                googleSuggestions = googleSuggestions,
+                recentApps = uiState.recentApps,
+                allApps = uiState.allApps,
+                favoriteKeys = uiState.favoriteKeys,
+                tiltXProvider = tiltXProvider,
+                tiltYProvider = tiltYProvider,
+                cachedIconProvider = viewModel::getCachedIcon,
+                loadIcon = viewModel::loadIcon,
+                onQueryChanged = viewModel::onSearchQueryChanged,
+                onLaunchApp = { app ->
+                    viewModel.launchApp(app)
+                    animateDrawerTo(0f)
+                },
+                onToggleFavorite = viewModel::toggleFavorite,
+                onDialContact = { phone ->
+                    viewModel.dialContact(phone)
+                    animateDrawerTo(0f)
+                },
+                onWhatsAppContact = { phone ->
+                    viewModel.openWhatsAppContact(phone)
+                    animateDrawerTo(0f)
+                },
+                onToggleFlashlight = viewModel::toggleFlashlight,
+                onCycleRingerMode = viewModel::cycleRingerMode,
+                onGoogleSearch = { q ->
+                    viewModel.openGoogleSearch(q)
+                    animateDrawerTo(0f)
+                },
+                onPlayStoreSearch = { q ->
+                    viewModel.openPlayStoreSearch(q)
+                    animateDrawerTo(0f)
+                },
+                onOpenUrl = { url ->
+                    viewModel.openUrl(url)
+                    animateDrawerTo(0f)
+                },
+                onDragDelta = { dragY ->
+                    val delta = -dragY / dragRangePx
+                    val next = (drawerProgress.value + delta).coerceIn(0f, 1f)
+                    scope.launch { drawerProgress.snapTo(next) }
+                },
+                onDragSettled = { velocityY ->
+                    val shouldClose = velocityY > 450f || drawerProgress.value < 0.72f
+                    animateDrawerTo(if (shouldClose) 0f else 1f)
+                },
+                onDismiss = { animateDrawerTo(0f) },
+                modifier = Modifier.graphicsLayer {
+                    val p = drawerProgress.value
+                    alpha = (p * 3f).coerceIn(0f, 1f)
+                    translationY = if (p <= 0.001f) screenHeightPx * 1.2f else (1f - p) * screenHeightPx
+                }
+            )
+
+            // 5. Liquid Glass Calendar Pop-Up
+            AnimatedVisibility(
+                visible = isCalendarPopupOpen,
+                enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
+                exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.94f, animationSpec = tween(150))
+            ) {
+                CalendarPopupOverlay(
+                    hazeState = hazeState,
+                    settings = settings,
+                    events = uiState.upcomingEvents,
+                    tiltXProvider = tiltXProvider,
+                    tiltYProvider = tiltYProvider,
+                    onRefreshCalendar = viewModel::refreshContextSignals,
+                    onOpenEvent = viewModel::openCalendarEvent,
+                    onOpenFullCalendar = viewModel::openCalendarApp,
+                    onDismiss = { isCalendarPopupOpen = false }
+                )
+            }
+
+            // 5b. Liquid Glass Hourly Rain & Weather Pop-Up
+            AnimatedVisibility(
+                visible = isWeatherPopupOpen,
+                enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
+                exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.94f, animationSpec = tween(150))
+            ) {
+                WeatherPopupOverlay(
+                    hazeState = hazeState,
+                    settings = settings,
+                    weather = weatherState,
+                    tiltXProvider = tiltXProvider,
+                    tiltYProvider = tiltYProvider,
+                    onRefresh = { viewModel.refreshWeather(force = true) },
+                    onDismiss = { isWeatherPopupOpen = false }
+                )
+            }
+
+            // 6. Liquid Glass Pop-Up Folder & App Shortcuts
+            val activeFolderApp = popupFolderParent
+            AnimatedVisibility(
+                visible = activeFolderApp != null,
+                enter = fadeIn(tween(170)) + scaleIn(initialScale = 0.92f, animationSpec = tween(210)),
+                exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.94f, animationSpec = tween(140))
+            ) {
+                if (activeFolderApp != null) {
+                    val shortcuts = remember(activeFolderApp.componentKey) {
+                        viewModel.getAppShortcuts(activeFolderApp)
+                    }
+                    PopupFolderOverlay(
+                        parentApp = activeFolderApp,
+                        anchorYPx = overlayAnchorY,
+                        inlineNotification = notifications[activeFolderApp.packageName],
+                        folderApps = uiState.folderAppsByParent[activeFolderApp.componentKey]
+                            ?: persistentListOf(),
+                        shortcuts = shortcuts,
+                        allApps = uiState.allApps,
+                        hazeState = hazeState,
+                        settings = settings,
+                        tiltXProvider = tiltXProvider,
+                        tiltYProvider = tiltYProvider,
+                        cachedIconProvider = viewModel::getCachedIcon,
+                        loadIcon = viewModel::loadIcon,
+                        onLaunchApp = viewModel::launchApp,
+                        onLaunchShortcut = viewModel::launchShortcut,
+                        onDismissNotification = viewModel::dismissNotification,
+                        onSendQuickReply = viewModel::sendQuickReply,
+                        onAddAppToFolder = { child -> viewModel.addAppToFolder(activeFolderApp, child) },
+                        onRemoveAppFromFolder = { child -> viewModel.removeAppFromFolder(activeFolderApp, child) },
+                        onDismiss = { popupFolderParent = null }
+                    )
+                }
+            }
+
+            // 7. Liquid Glass App Long-Press Action Sheet (with direct Launcher Settings button)
+            val sheetApp = actionSheetApp
+            AnimatedVisibility(
+                visible = sheetApp != null,
+                enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.92f, animationSpec = tween(200)),
+                exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.94f, animationSpec = tween(130))
+            ) {
+                if (sheetApp != null) {
+                    AppActionSheetOverlay(
+                        app = sheetApp,
+                        anchorYPx = overlayAnchorY,
+                        isFavorite = sheetApp.componentKey in uiState.favoriteKeys,
+                        hazeState = hazeState,
+                        settings = settings,
+                        tiltXProvider = tiltXProvider,
+                        tiltYProvider = tiltYProvider,
+                        cachedIconProvider = viewModel::getCachedIcon,
+                        loadIcon = viewModel::loadIcon,
+                        onOpenPopupFolder = { popupFolderParent = sheetApp },
+                        onMoveUp = { viewModel.moveFavorite(sheetApp, -1) },
+                        onMoveDown = { viewModel.moveFavorite(sheetApp, 1) },
+                        onToggleFavorite = { viewModel.toggleFavorite(sheetApp) },
+                        onRename = { newName -> viewModel.renameFavorite(sheetApp, newName) },
+                        onHide = { viewModel.hideApp(sheetApp) },
+                        onAppInfo = { viewModel.openAppInfo(sheetApp) },
+                        onOpenLauncherSettings = { isSettingsOpen = true },
+                        onDismiss = { actionSheetApp = null }
+                    )
+                }
+            }
+
+            // 8. Widget Stack Manager Sheet (layer third-party Android widgets + built-in cards)
+            if (isWidgetManagerOpen) {
+                val availableWidgets = remember { viewModel.listAvailableWidgets() }
+                WidgetManagerSheet(
+                    stackedWidgets = stackedWidgets,
+                    availableWidgets = availableWidgets,
+                    onMoveWidget = viewModel::moveWidget,
+                    onRemoveWidget = viewModel::removeWidget,
+                    onAddBuiltIn = viewModel::addBuiltInWidget,
+                    onPickAndroidWidget = { info ->
+                        val widgetId = appWidgetHostManager.allocateWidgetId()
+                        if (appWidgetHostManager.bindWidgetIfAllowed(widgetId, info.provider)) {
+                            viewModel.addAppWidget(widgetId, info.provider, info.label)
+                        } else {
+                            pendingBindWidget = widgetId to info
+                            widgetBindLauncher.launch(
+                                appWidgetHostManager.createBindIntent(widgetId, info.provider)
+                            )
+                        }
+                    },
+                    onDismiss = { isWidgetManagerOpen = false }
+                )
+            }
+
+            // 9. Liquid Glass Bottom-Docked Settings Sheet (slides up from bottom)
+            AnimatedVisibility(
+                visible = isSettingsOpen,
+                enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)),
+                exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(150))
+            ) {
+                LauncherSettingsSheet(
+                    hazeState = hazeState,
+                    settings = settings,
+                    installedIconPacks = uiState.installedIconPacks,
+                    hiddenApps = uiState.hiddenAppsList,
+                    updateInfo = updateInfo,
+                    isCheckingUpdates = isCheckingUpdates,
+                    tiltXProvider = tiltXProvider,
+                    tiltYProvider = tiltYProvider,
+                    onPickWallpaper = {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onOpenLookPreview = { isLookPreviewOpen = true },
+                    onOpenWidgetManager = { isWidgetManagerOpen = true },
+                    onRestoreFavorites = viewModel::restoreNiagaraFavorites,
+                    onExportBackup = { exportBackupLauncher.launch("glasslauncher-backup.json") },
+                    onImportBackup = { importBackupLauncher.launch(arrayOf("application/json")) },
+                    onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
+                    onCheckUpdates = viewModel::checkForUpdates,
+                    onDownloadUpdate = viewModel::openUrl,
+                    onReplayIntro = { forceShowOnboarding = true },
+                    onUnhideApp = viewModel::unhideApp,
+                    onApplyLookPreset = viewModel::applyLookPreset,
+                    onUpdateGlassStyle = viewModel::updateGlassStyle,
+                    onSetParallax = viewModel::setParallaxEnabled,
+                    onSetAutoHideAlphabet = viewModel::setAutoHideAlphabet,
+                    onSelectFont = viewModel::setFont,
+                    onSelectMediaStyle = viewModel::setMediaPlayerStyle,
+                    onSelectIconPack = viewModel::selectIconPack,
+                    onDismiss = { isSettingsOpen = false }
+                )
+            }
+
+            // 10. Dedicated Look Presets Live Home Screen Preview Studio
+            AnimatedVisibility(
+                visible = isLookPreviewOpen,
+                enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.96f, animationSpec = tween(220)),
+                exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.96f, animationSpec = tween(160))
+            ) {
+                LookPresetsPreviewOverlay(
+                    settings = settings,
+                    favorites = uiState.favorites,
+                    cachedIconProvider = viewModel::getCachedIcon,
+                    loadIcon = viewModel::loadIcon,
+                    onApplyPreset = { blur, tint, spec, dim, font ->
+                        viewModel.applyLookPreset(blur, tint, spec, dim, font)
+                    },
+                    onDismiss = { isLookPreviewOpen = false }
+                )
+            }
+            // 11. First-Run Intro & Permissions Guide
+            val showOnboarding = !settings.onboardingCompleted || forceShowOnboarding
+            AnimatedVisibility(
+                visible = showOnboarding,
+                enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.95f, animationSpec = tween(240)),
+                exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.96f, animationSpec = tween(180))
+            ) {
+                OnboardingOverlay(
+                    hazeState = hazeState,
+                    settings = settings,
+                    hasCalendarPermission = uiState.hasCalendarPermission,
+                    tiltXProvider = tiltXProvider,
+                    tiltYProvider = tiltYProvider,
+                    onPickWallpaper = {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onRequestCalendar = {
+                        calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                    },
+                    onRequestContacts = {
+                        contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                    },
+                    onOpenNotificationAccess = viewModel::openNotificationAccessSettings,
+                    onOpenAccessibility = viewModel::openAccessibilitySettings,
+                    onFinish = {
+                        forceShowOnboarding = false
+                        viewModel.completeOnboarding()
+                    }
+                )
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun ClockAndCalendarHeader(
+    now: LocalDateTime,
+    nextAlarmLabel: String?,
+    nextEvent: CalendarEventInfo?,
+    weather: LiveWeatherInfo?,
+    hasCalendarPermission: Boolean,
+    calendarPillEnabled: Boolean,
+    settings: LauncherSettings,
+    onClockClick: () -> Unit,
+    onWeatherClick: () -> Unit,
+    onCalendarClick: () -> Unit
+) {
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()) }
+
+    val clockInteraction = remember { MutableInteractionSource() }
+    val clockPressed by clockInteraction.collectIsPressedAsState()
+    val clockScale by animateFloatAsState(
+        targetValue = if (clockPressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "clockScale"
+    )
+
+    // Alternate rain subtitle between "when it'll rain" and "how hard" every 4.5s
+    var showRainIntensity by remember { mutableStateOf(false) }
+    LaunchedEffect(weather?.rainTimeLabel, weather?.rainIntensityLabel) {
+        val canAlternate = weather != null &&
+            weather.rainTimeLabel.isNotBlank() &&
+            weather.rainIntensityLabel.isNotBlank() &&
+            weather.rainTimeLabel != weather.rainIntensityLabel &&
+            (weather.isRaining || weather.maxRainChanceNext6h >= 20)
+        if (!canAlternate) {
+            showRainIntensity = false
+            return@LaunchedEffect
+        }
+        while (true) {
+            delay(4500L)
+            showRainIntensity = !showRainIntensity
+        }
+    }
+
+    Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+        // Concept #02 Split Header: Clock (left) + Weather & Alternating Rain Timing/Intensity (right)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Box(
+                modifier = Modifier
+                    .graphicsLayer {
+                        scaleX = clockScale
+                        scaleY = clockScale
+                    }
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(
+                        interactionSource = clockInteraction,
+                        indication = null,
+                        onClick = onClockClick
+                    )
+                    .padding(vertical = 2.dp, horizontal = 2.dp)
+            ) {
+                Text(
+                    text = now.format(timeFormatter),
+                    style = TextStyle(
+                        color = Color.White.copy(alpha = 0.98f),
+                        fontSize = 48.sp,
+                        fontWeight = FontWeight.Normal,
+                        letterSpacing = (-1).sp,
+                        lineHeight = 50.sp,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.45f),
+                            offset = Offset(0f, 3f),
+                            blurRadius = 10f
+                        )
+                    )
+                )
+            }
+
+            if (weather != null && weather.tempC != null) {
+                val wIcon = when {
+                    weather.weatherCode in listOf(95, 96, 99) -> Icons.Rounded.Thunderstorm
+                    weather.isRaining -> Icons.Rounded.WaterDrop
+                    weather.weatherCode in listOf(3, 45, 48) -> Icons.Rounded.Cloud
+                    weather.isDay -> Icons.Rounded.WbSunny
+                    else -> Icons.Rounded.NightsStay
+                }
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onWeatherClick
+                        )
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = wIcon,
+                            contentDescription = weather.condition,
+                            tint = if (weather.isRaining) Color(0xFF7DD3FC) else Color.White.copy(alpha = 0.90f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "${weather.tempC}°",
+                            style = TextStyle(
+                                color = Color.White.copy(alpha = 0.95f),
+                                fontSize = 21.sp,
+                                fontWeight = FontWeight.Light,
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.55f),
+                                    offset = Offset(0f, 2f),
+                                    blurRadius = 8f
+                                )
+                            )
+                        )
+                    }
+                    val subtitle = if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
+                    if (subtitle.isNotBlank()) {
+                        Spacer(Modifier.height(1.dp))
+                        AnimatedContent(
+                            targetState = subtitle,
+                            transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(250)) },
+                            label = "rainSubtitleCycle"
+                        ) { label ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.WaterDrop,
+                                    contentDescription = null,
+                                    tint = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
+                                        Color(0xFF7DD3FC)
+                                    } else {
+                                        Color.White.copy(alpha = 0.55f)
+                                    },
+                                    modifier = Modifier.size(10.dp)
+                                )
+                                Text(
+                                    text = label,
+                                    style = TextStyle(
+                                        color = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
+                                            Color(0xFFBAE6FD)
+                                        } else {
+                                            Color.White.copy(alpha = 0.72f)
+                                        },
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        shadow = Shadow(
+                                            color = Color.Black.copy(alpha = 0.6f),
+                                            offset = Offset(0f, 1.5f),
+                                            blurRadius = 5f
+                                        )
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Date + subtle tiny meeting line -> tapping either opens the Upcoming Calendar pop-up
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onCalendarClick
+                )
+                .padding(horizontal = 2.dp, vertical = 3.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = now.format(dateFormatter),
+                    style = TextStyle(
+                        color = Color.White.copy(alpha = 0.88f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Normal,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.5f),
+                            offset = Offset(0f, 2f),
+                            blurRadius = 6f
+                        )
+                    )
+                )
+                if (!nextAlarmLabel.isNullOrBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Alarm,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.65f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = nextAlarmLabel,
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            if (calendarPillEnabled && (nextEvent != null || !hasCalendarPermission)) {
+                Spacer(Modifier.height(3.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(Color(settings.palette.accentArgb).copy(alpha = 0.90f))
+                    )
+                    if (nextEvent != null) {
+                        Text(
+                            text = "${nextEvent.timeLabel} · ${nextEvent.title}",
+                            style = TextStyle(
+                                color = Color.White.copy(alpha = 0.80f),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Normal,
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.55f),
+                                    offset = Offset(0f, 1.5f),
+                                    blurRadius = 5f
+                                )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (!nextEvent.location.isNullOrBlank()) {
+                            val shortLocation = remember(nextEvent.location) {
+                                nextEvent.location.substringBefore(",").trim()
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocationOn,
+                                    contentDescription = null,
+                                    tint = Color(settings.palette.accentArgb).copy(alpha = 0.90f),
+                                    modifier = Modifier.size(11.dp)
+                                )
+                                Text(
+                                    text = shortLocation,
+                                    style = TextStyle(
+                                        color = Color.White.copy(alpha = 0.86f),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        shadow = Shadow(
+                                            color = Color.Black.copy(alpha = 0.55f),
+                                            offset = Offset(0f, 1f),
+                                            blurRadius = 4f
+                                        )
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 96.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = nextEvent.metaLabel,
+                            style = TextStyle(
+                                color = Color.White.copy(alpha = 0.55f),
+                                fontSize = 11.sp,
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.5f),
+                                    offset = Offset(0f, 1f),
+                                    blurRadius = 4f
+                                )
+                            )
+                        )
+                    } else {
+                        Text(
+                            text = "Connect Google Calendar",
+                            style = TextStyle(
+                                color = Color.White.copy(alpha = 0.72f),
+                                fontSize = 11.5.sp,
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.5f),
+                                    offset = Offset(0f, 1f),
+                                    blurRadius = 4f
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeAppRow(
+    app: AppInfo,
+    hasFolderItems: Boolean,
+    inlineNotification: InlineNotificationInfo?,
+    iconPackKey: String?,
+    cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
+    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
+    onLaunch: (Float) -> Unit,
+    onLongPress: (Float) -> Unit,
+    onOpenPopupFolder: (Float) -> Unit,
+    onDismissNotification: (String) -> Unit
+) {
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    var rowCenterY by remember { mutableFloatStateOf(0f) }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "homeRowScale"
+    )
+    val swipeOffsetX = remember { Animatable(0f) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coords ->
+                rowCenterY = coords.positionInRoot().y + coords.size.height * 0.5f
+            }
+            .pointerInput(app.componentKey, inlineNotification?.key) {
+                var totalDx = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { totalDx = 0f },
+                    onHorizontalDrag = { _, dragAmount ->
+                        totalDx += dragAmount
+                        val clamped = totalDx.coerceIn(-90f, 110f)
+                        scope.launch { swipeOffsetX.snapTo(clamped) }
+                    },
+                    onDragEnd = {
+                        if (totalDx > 68f) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onOpenPopupFolder(rowCenterY)
+                        } else if (totalDx < -68f && inlineNotification != null) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onDismissNotification(inlineNotification.key)
+                        }
+                        scope.launch {
+                            swipeOffsetX.animateTo(
+                                0f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                )
+                            )
+                        }
+                        totalDx = 0f
+                    },
+                    onDragCancel = {
+                        scope.launch { swipeOffsetX.animateTo(0f) }
+                        totalDx = 0f
+                    }
+                )
+            }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationX = swipeOffsetX.value * 0.45f
+            }
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = { onLaunch(rowCenterY) },
+                onLongClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onLongPress(rowCenterY)
+                }
+            )
+            .padding(horizontal = 6.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SquircleAppIcon(
+            app = app,
+            iconPackKey = iconPackKey,
+            loadIcon = loadIcon,
+            size = 36.dp,
+            cachedIconProvider = cachedIconProvider
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = app.label,
+                style = TextStyle(
+                    color = Color.White.copy(alpha = 0.96f),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Normal,
+                    shadow = Shadow(
+                        color = Color.Black.copy(alpha = 0.55f),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 6f
+                    )
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (inlineNotification != null) {
+                val snippet = buildString {
+                    if (inlineNotification.title.isNotBlank()) append(inlineNotification.title)
+                    if (inlineNotification.text.isNotBlank()) {
+                        if (isNotEmpty()) append(" · ")
+                        append(inlineNotification.text)
+                    }
+                }
+                Text(
+                    text = snippet,
+                    style = TextStyle(
+                        color = Color.White.copy(alpha = 0.68f),
+                        fontSize = 12.sp,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.6f),
+                            offset = Offset(0f, 1f),
+                            blurRadius = 4f
+                        )
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (hasFolderItems) {
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = "Pop-up folder",
+                tint = Color.White.copy(alpha = 0.48f),
+                modifier = Modifier
+                    .size(18.dp)
+                    .clickable { onOpenPopupFolder(rowCenterY) }
+            )
+        }
+    }
+}

@@ -1,0 +1,625 @@
+package com.glasslauncher.ui.home
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
+import android.net.Uri
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import android.provider.Settings
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.glasslauncher.data.local.SettingsDataStore
+import com.glasslauncher.data.model.AppInfo
+import com.glasslauncher.data.model.CalendarEventInfo
+import com.glasslauncher.data.model.IconPackInfo
+import com.glasslauncher.data.model.LauncherFont
+import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.data.model.MediaPlayerStyle
+import com.glasslauncher.data.model.WidgetStackItemEntity
+import com.glasslauncher.data.model.WidgetType
+import com.glasslauncher.data.repository.AppRepository
+import com.glasslauncher.data.repository.BackupRepository
+import com.glasslauncher.data.repository.CalendarRepository
+import com.glasslauncher.data.repository.ContactRepository
+import com.glasslauncher.data.repository.GoogleSuggestRepository
+import com.glasslauncher.data.repository.InlineNotificationInfo
+import com.glasslauncher.data.repository.InstantAnswer
+import com.glasslauncher.data.repository.InstantAnswerRepository
+import com.glasslauncher.data.repository.LiveWeatherInfo
+import com.glasslauncher.data.repository.NotificationRepository
+import com.glasslauncher.data.repository.QuickContactInfo
+import com.glasslauncher.data.repository.UpdateInfo
+import com.glasslauncher.data.repository.UpdateRepository
+import com.glasslauncher.data.repository.WallpaperRepository
+import com.glasslauncher.data.repository.WeatherRepository
+import com.glasslauncher.data.repository.WidgetRepository
+import com.glasslauncher.system.AppWidgetHostManager
+import com.glasslauncher.system.AvailableWidgetInfo
+import com.glasslauncher.system.IconPackManager
+import com.glasslauncher.system.LauncherAccessibilityService
+import com.glasslauncher.system.LoadedAppIcon
+import com.glasslauncher.system.MediaPlaybackState
+import com.glasslauncher.system.MediaSessionMonitor
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@Immutable
+data class HomeUiState(
+    val settings: LauncherSettings = LauncherSettings(),
+    val favorites: ImmutableList<AppInfo> = persistentListOf(),
+    val folderAppsByParent: ImmutableMap<String, ImmutableList<AppInfo>> = persistentMapOf(),
+    val allApps: ImmutableList<AppInfo> = persistentListOf(),
+    val hiddenAppsList: ImmutableList<AppInfo> = persistentListOf(),
+    val recentApps: ImmutableList<AppInfo> = persistentListOf(),
+    val hiddenKeys: ImmutableSet<String> = persistentSetOf(),
+    val favoriteKeys: ImmutableSet<String> = persistentSetOf(),
+    val installedIconPacks: ImmutableList<IconPackInfo> = persistentListOf(),
+    val upcomingEvents: ImmutableList<CalendarEventInfo> = persistentListOf(),
+    val nextEvent: CalendarEventInfo? = null,
+    val hasCalendarPermission: Boolean = false,
+    val nextAlarmLabel: String? = null
+)
+
+@OptIn(FlowPreview::class)
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val appRepository: AppRepository,
+    private val wallpaperRepository: WallpaperRepository,
+    private val calendarRepository: CalendarRepository,
+    private val weatherRepository: WeatherRepository,
+    private val contactRepository: ContactRepository,
+    private val updateRepository: UpdateRepository,
+    private val googleSuggestRepository: GoogleSuggestRepository,
+    private val instantAnswerRepository: InstantAnswerRepository,
+    private val notificationRepository: NotificationRepository,
+    private val widgetRepository: WidgetRepository,
+    private val backupRepository: BackupRepository,
+    private val appWidgetHostManager: AppWidgetHostManager,
+    private val settingsDataStore: SettingsDataStore,
+    private val iconPackManager: IconPackManager,
+    private val mediaSessionMonitor: MediaSessionMonitor
+) : ViewModel() {
+
+    val mediaState: StateFlow<MediaPlaybackState> = mediaSessionMonitor.state
+    val notificationsByPackage: StateFlow<ImmutableMap<String, InlineNotificationInfo>> =
+        notificationRepository.notificationsByPackage
+    val stackedWidgets: StateFlow<ImmutableList<WidgetStackItemEntity>> = widgetRepository.widgetStack
+        .combine(MutableStateFlow(Unit)) { list, _ -> list.toImmutableList() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
+
+    private val _homeGestureEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val homeGestureEvents: SharedFlow<Unit> = _homeGestureEvents.asSharedFlow()
+
+    fun onHomeGestureTriggered() {
+        _homeGestureEvents.tryEmit(Unit)
+    }
+
+    fun listAvailableWidgets(): List<AvailableWidgetInfo> = appWidgetHostManager.listInstalledWidgets()
+
+    fun addAppWidget(appWidgetId: Int, provider: android.content.ComponentName, label: String) {
+        viewModelScope.launch { widgetRepository.addAppWidget(appWidgetId, provider, label) }
+    }
+
+    fun addBuiltInWidget(type: WidgetType, label: String) {
+        viewModelScope.launch { widgetRepository.addBuiltInWidget(type, label) }
+    }
+
+    fun removeWidget(item: WidgetStackItemEntity) {
+        viewModelScope.launch { widgetRepository.removeWidget(item) }
+    }
+
+    fun moveWidget(id: Long, delta: Int) {
+        viewModelScope.launch { widgetRepository.moveWidget(id, delta) }
+    }
+
+    fun restoreNiagaraFavorites() {
+        viewModelScope.launch { appRepository.restoreNiagaraFavorites() }
+    }
+
+    fun exportBackup(uri: Uri) {
+        viewModelScope.launch { backupRepository.exportToUri(uri) }
+    }
+
+    fun importBackup(uri: Uri) {
+        viewModelScope.launch { backupRepository.importFromUri(uri) }
+    }
+
+    fun openAppInfo(app: AppInfo) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", app.packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    private val _upcomingEvents = MutableStateFlow<List<CalendarEventInfo>>(emptyList())
+    private val _nextAlarm = MutableStateFlow<String?>(null)
+    private val _hasCalendarPerm = MutableStateFlow(calendarRepository.hasCalendarPermission())
+    private val _iconPacks = MutableStateFlow<List<IconPackInfo>>(emptyList())
+
+    private val _drawerSearchQuery = MutableStateFlow("")
+    val drawerSearchQuery: StateFlow<String> = _drawerSearchQuery.asStateFlow()
+
+    private val _googleSuggestions = MutableStateFlow<ImmutableList<String>>(persistentListOf())
+    val googleSuggestions: StateFlow<ImmutableList<String>> = _googleSuggestions.asStateFlow()
+
+    private val _instantAnswer = MutableStateFlow<InstantAnswer?>(null)
+    val instantAnswer: StateFlow<InstantAnswer?> = _instantAnswer.asStateFlow()
+
+    private val _weatherState = MutableStateFlow<LiveWeatherInfo?>(weatherRepository.getCached())
+    val weatherState: StateFlow<LiveWeatherInfo?> = _weatherState.asStateFlow()
+
+    private val _matchingContacts = MutableStateFlow<ImmutableList<QuickContactInfo>>(persistentListOf())
+    val matchingContacts: StateFlow<ImmutableList<QuickContactInfo>> = _matchingContacts.asStateFlow()
+
+    private val _isFlashlightOn = MutableStateFlow(false)
+    val isFlashlightOn: StateFlow<Boolean> = _isFlashlightOn.asStateFlow()
+
+    private val _ringerModeLabel = MutableStateFlow(currentRingerLabel())
+    val ringerModeLabel: StateFlow<String> = _ringerModeLabel.asStateFlow()
+
+    private val _updateInfo = MutableStateFlow<UpdateInfo?>(null)
+    val updateInfo: StateFlow<UpdateInfo?> = _updateInfo.asStateFlow()
+
+    private val _isCheckingUpdates = MutableStateFlow(false)
+    val isCheckingUpdates: StateFlow<Boolean> = _isCheckingUpdates.asStateFlow()
+
+    private fun currentRingerLabel(): String {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return "Sound"
+        return when (am.ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> "Silent"
+            AudioManager.RINGER_MODE_VIBRATE -> "Vibrate"
+            else -> "Ring"
+        }
+    }
+
+    private val appsBundle = combine(
+        appRepository.installedApps,
+        appRepository.favorites,
+        appRepository.hiddenApps,
+        appRepository.recentApps
+    ) { installed, favEntities, hiddenEntities, recentEntities ->
+        val byKey = installed.associateBy { it.componentKey }
+        val hiddenSet = hiddenEntities.map { it.componentKey }.toSet()
+        val favKeys = favEntities.map { it.componentKey }.toSet()
+        val favList = favEntities.mapNotNull { entity ->
+            if (entity.componentKey.startsWith("folder:")) {
+                val label = entity.customLabel?.ifBlank { null }
+                    ?: entity.componentKey.removePrefix("folder:")
+                AppInfo(
+                    componentKey = entity.componentKey,
+                    packageName = "com.glasslauncher.folder",
+                    className = entity.componentKey,
+                    userSerial = 0L,
+                    label = label,
+                    sortKey = label.firstOrNull()?.uppercaseChar() ?: '#'
+                )
+            } else {
+                val base = byKey[entity.componentKey]
+                val custom = entity.customLabel?.trim()?.takeIf { it.isNotBlank() }
+                if (base != null && custom != null) base.copy(label = custom) else base
+            }
+        }
+        val folders = favEntities.associate { entity ->
+            val children = appRepository.parseFolderKeys(entity.folderItemsJson)
+                .mapNotNull { byKey[it] }
+                .toImmutableList()
+            entity.componentKey to children
+        }.toImmutableMap()
+        val visibleAll = installed.filter { it.componentKey !in hiddenSet }
+        val hiddenList = installed.filter { it.componentKey in hiddenSet }
+        val recents = recentEntities.mapNotNull { byKey[it.componentKey] }
+            .filter { it.componentKey !in hiddenSet }
+        AppsBundle(favList, folders, visibleAll, hiddenList, recents, hiddenSet, favKeys)
+    }
+
+    private val contextBundle = combine(
+        _upcomingEvents,
+        _hasCalendarPerm,
+        _nextAlarm,
+        _iconPacks
+    ) { events, hasPerm, alarm, packs ->
+        ContextBundle(events, hasPerm, alarm, packs)
+    }
+
+    val uiState: StateFlow<HomeUiState> = combine(
+        settingsDataStore.settingsFlow,
+        appsBundle,
+        contextBundle
+    ) { settings, apps, ctx ->
+        HomeUiState(
+            settings = settings,
+            favorites = apps.favorites.toImmutableList(),
+            folderAppsByParent = apps.folders,
+            allApps = apps.visibleAll.toImmutableList(),
+            hiddenAppsList = apps.hiddenList.toImmutableList(),
+            recentApps = apps.recents.toImmutableList(),
+            hiddenKeys = apps.hiddenKeys.toImmutableSet(),
+            favoriteKeys = apps.favoriteKeys.toImmutableSet(),
+            installedIconPacks = ctx.iconPacks.toImmutableList(),
+            upcomingEvents = ctx.events.toImmutableList(),
+            nextEvent = ctx.events.firstOrNull(),
+            hasCalendarPermission = ctx.hasCalendarPerm,
+            nextAlarmLabel = ctx.nextAlarm
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = HomeUiState()
+    )
+
+    init {
+        // Keep active icon pack loaded and pre-warm top icons so drawer opens with 0ms icon lag
+        combine(
+            settingsDataStore.settingsFlow,
+            appRepository.installedApps
+        ) { settings, installed ->
+            settings.iconPackPackage to installed
+        }
+            .onEach { (packPkg, installed) ->
+                iconPackManager.loadIconPack(packPkg)
+                if (installed.isNotEmpty()) {
+                    appRepository.prewarmIcons(installed)
+                }
+            }
+            .launchIn(viewModelScope)
+
+        // Debounced Google Suggest + Online Instant Answers (promotes "= ..." Google answers + currency + Wikipedia)
+        _drawerSearchQuery
+            .debounce(240)
+            .distinctUntilChanged()
+            .onEach { q ->
+                _matchingContacts.value = contactRepository.searchContacts(q).toImmutableList()
+
+                val rawSuggestions = googleSuggestRepository.fetchSuggestions(q)
+                val googleAnswer = rawSuggestions.firstOrNull { it.trimStart().startsWith("= ") }
+                val filteredSuggestions = rawSuggestions.filterNot { it.trimStart().startsWith("= ") }
+                _googleSuggestions.value = filteredSuggestions.toImmutableList()
+
+                val localAnswer = instantAnswerRepository.computeLocalAnswer(q)
+                if (localAnswer != null) {
+                    _instantAnswer.value = localAnswer
+                } else if (googleAnswer != null && _drawerSearchQuery.value == q) {
+                    val cleanValue = googleAnswer.trimStart().removePrefix("= ").trim()
+                    _instantAnswer.value = InstantAnswer(
+                        title = cleanValue,
+                        subtitle = q.trim(),
+                        copyText = cleanValue,
+                        badge = "Answer"
+                    )
+                } else if (q.trim().length >= 3) {
+                    val online = instantAnswerRepository.fetchOnlineAnswer(q)
+                    if (_drawerSearchQuery.value == q) {
+                        _instantAnswer.value = online
+                    }
+                }
+            }
+            .launchIn(viewModelScope)
+
+        refreshContextSignals()
+        _iconPacks.value = iconPackManager.discoverInstalledIconPacks()
+        checkForUpdates()
+
+        // Live sync: whenever Google Calendar updates (moved class, room change, etc.), refresh immediately
+        calendarRepository.observeCalendarChanges()
+            .debounce(400)
+            .onEach {
+                _hasCalendarPerm.value = calendarRepository.hasCalendarPermission()
+                _upcomingEvents.value = calendarRepository.getUpcomingEvents(limit = 8)
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun refreshContextSignals() {
+        viewModelScope.launch {
+            _hasCalendarPerm.value = calendarRepository.hasCalendarPermission()
+            _upcomingEvents.value = calendarRepository.getUpcomingEvents(limit = 8)
+            _nextAlarm.value = calendarRepository.getNextAlarmLabel()
+            _ringerModeLabel.value = currentRingerLabel()
+            _weatherState.value = weatherRepository.fetchWeather(force = false)
+            mediaSessionMonitor.attach()
+        }
+    }
+
+    fun getCachedIcon(app: AppInfo): LoadedAppIcon? = appRepository.getCachedIcon(app)
+
+    suspend fun loadIcon(app: AppInfo): LoadedAppIcon? = appRepository.loadIcon(app)
+
+    fun launchApp(app: AppInfo) = appRepository.launchApp(app)
+
+    fun launchClockApp() {
+        val target = uiState.value.settings.clockLaunchPackage
+        if (!target.isNullOrBlank() && appRepository.launchPackage(target)) return
+        val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(showAlarms) }.onFailure {
+            appRepository.launchPackage("com.google.android.deskclock")
+        }
+    }
+
+    fun checkForUpdates() {
+        if (_isCheckingUpdates.value) return
+        viewModelScope.launch {
+            _isCheckingUpdates.value = true
+            _updateInfo.value = updateRepository.checkForUpdates()
+            _isCheckingUpdates.value = false
+        }
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch { settingsDataStore.setOnboardingCompleted(true) }
+    }
+
+    fun openCalendarApp() {
+        val builder = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
+        val intent = Intent(Intent.ACTION_VIEW, builder.build()).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun openCalendarEvent(eventId: Long) {
+        val uri = android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun openMusicApp() {
+        val activePkg = mediaState.value.packageName
+        if (!activePkg.isNullOrBlank() && appRepository.launchPackage(activePkg)) return
+        val preferred = listOf(
+            "app.morphe.android.apps.youtube.music",
+            "com.google.android.apps.youtube.music",
+            "com.spotify.music"
+        )
+        preferred.firstOrNull { appRepository.launchPackage(it) }
+    }
+
+    fun toggleMediaPlayPause() = mediaSessionMonitor.togglePlayPause()
+
+    fun mediaSkipNext() = mediaSessionMonitor.skipNext()
+
+    fun mediaSkipPrevious() = mediaSessionMonitor.skipPrevious()
+
+    fun mediaSeekTo(positionMs: Long) = mediaSessionMonitor.seekTo(positionMs)
+
+    fun setMediaPlayerStyle(style: MediaPlayerStyle) {
+        viewModelScope.launch { settingsDataStore.updateMediaPlayerStyle(style) }
+    }
+
+    fun setFont(font: LauncherFont) {
+        viewModelScope.launch { settingsDataStore.updateFont(font) }
+    }
+
+    fun cycleMediaPlayerStyle() {
+        val styles = MediaPlayerStyle.entries
+        val current = uiState.value.settings.mediaPlayerStyle
+        val next = styles[(styles.indexOf(current) + 1) % styles.size]
+        setMediaPlayerStyle(next)
+    }
+
+    fun openNotificationAccessSettings() {
+        val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun onSearchQueryChanged(query: String) {
+        _drawerSearchQuery.value = query
+        // 0ms instant offline check for unit conversions & math
+        val local = instantAnswerRepository.computeLocalAnswer(query)
+        _instantAnswer.value = local
+    }
+
+    fun openUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun openGoogleSearch(query: String) {
+        val encoded = Uri.encode(query.trim())
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$encoded")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun openPlayStoreSearch(query: String) {
+        val encoded = Uri.encode(query.trim())
+        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=$encoded&c=apps")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val launched = runCatching { context.startActivity(marketIntent); true }.getOrDefault(false)
+        if (!launched) {
+            val webIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://play.google.com/store/search?q=$encoded&c=apps")
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(webIntent) }
+        }
+    }
+
+    fun toggleFavorite(app: AppInfo) {
+        viewModelScope.launch { appRepository.toggleFavorite(app) }
+    }
+
+    fun renameFavorite(app: AppInfo, newLabel: String?) {
+        viewModelScope.launch { appRepository.renameFavorite(app, newLabel) }
+    }
+
+    fun refreshWeather(force: Boolean = false) {
+        viewModelScope.launch {
+            _weatherState.value = weatherRepository.fetchWeather(force = force)
+        }
+    }
+
+    fun sendQuickReply(notificationKey: String, message: String) {
+        notificationRepository.sendQuickReply(context, notificationKey, message)
+    }
+
+    fun dialContact(phoneNumber: String) = contactRepository.dialContact(phoneNumber)
+
+    fun openWhatsAppContact(phoneNumber: String) = contactRepository.openWhatsApp(phoneNumber)
+
+    fun toggleFlashlight() {
+        val cm = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
+        runCatching {
+            val camId = cm.cameraIdList.firstOrNull() ?: return
+            val next = !_isFlashlightOn.value
+            cm.setTorchMode(camId, next)
+            _isFlashlightOn.value = next
+        }
+    }
+
+    fun cycleRingerMode() {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        runCatching {
+            val next = when (am.ringerMode) {
+                AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
+                AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
+                else -> AudioManager.RINGER_MODE_NORMAL
+            }
+            am.ringerMode = next
+            _ringerModeLabel.value = currentRingerLabel()
+        }
+    }
+
+    fun hideApp(app: AppInfo) {
+        viewModelScope.launch { appRepository.setHidden(app.componentKey, true) }
+    }
+
+    fun unhideApp(app: AppInfo) {
+        viewModelScope.launch { appRepository.setHidden(app.componentKey, false) }
+    }
+
+    fun moveFavorite(app: AppInfo, delta: Int) {
+        viewModelScope.launch { appRepository.moveFavorite(app.componentKey, delta) }
+    }
+
+    fun addAppToFolder(parentApp: AppInfo, childApp: AppInfo) {
+        viewModelScope.launch { appRepository.addAppToFolder(parentApp.componentKey, childApp.componentKey) }
+    }
+
+    fun removeAppFromFolder(parentApp: AppInfo, childApp: AppInfo) {
+        viewModelScope.launch { appRepository.removeAppFromFolder(parentApp.componentKey, childApp.componentKey) }
+    }
+
+    fun getAppShortcuts(app: AppInfo): List<ShortcutInfo> = appRepository.getAppShortcuts(app)
+
+    fun launchShortcut(shortcut: ShortcutInfo) = appRepository.launchShortcut(shortcut)
+
+    fun dismissNotification(key: String) = notificationRepository.dismissNotification(key)
+
+    fun expandNotificationShade(): Boolean = LauncherAccessibilityService.triggerNotificationShade()
+
+    fun openAccessibilitySettings() {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun onWallpaperPicked(uri: Uri) {
+        viewModelScope.launch { wallpaperRepository.saveWallpaperFromUri(uri) }
+    }
+
+    fun updateGlassStyle(
+        blurDp: Float? = null,
+        tintAlpha: Float? = null,
+        specularAlpha: Float? = null,
+        wallpaperDim: Float? = null,
+        widgetHeightDp: Int? = null
+    ) {
+        viewModelScope.launch {
+            settingsDataStore.updateGlassStyle(blurDp, tintAlpha, specularAlpha, wallpaperDim, widgetHeightDp)
+        }
+    }
+
+    fun applyLookPreset(
+        blurDp: Float,
+        tintAlpha: Float,
+        specularAlpha: Float,
+        wallpaperDim: Float,
+        font: LauncherFont
+    ) {
+        viewModelScope.launch {
+            settingsDataStore.updateGlassStyle(
+                blurDp = blurDp,
+                tintAlpha = tintAlpha,
+                specularAlpha = specularAlpha,
+                wallpaperDim = wallpaperDim
+            )
+            settingsDataStore.updateFont(font)
+        }
+    }
+
+    fun setParallaxEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateParallax(enabled) }
+    }
+
+    fun setAutoHideAlphabet(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateAutoHideAlphabet(enabled) }
+    }
+
+    fun selectIconPack(packageName: String?) {
+        viewModelScope.launch {
+            iconPackManager.loadIconPack(packageName)
+            settingsDataStore.updateIconPack(packageName)
+        }
+    }
+
+    private data class AppsBundle(
+        val favorites: List<AppInfo>,
+        val folders: ImmutableMap<String, ImmutableList<AppInfo>>,
+        val visibleAll: List<AppInfo>,
+        val hiddenList: List<AppInfo>,
+        val recents: List<AppInfo>,
+        val hiddenKeys: Set<String>,
+        val favoriteKeys: Set<String>
+    )
+
+    private data class ContextBundle(
+        val events: List<CalendarEventInfo>,
+        val hasCalendarPerm: Boolean,
+        val nextAlarm: String?,
+        val iconPacks: List<IconPackInfo>
+    )
+}
