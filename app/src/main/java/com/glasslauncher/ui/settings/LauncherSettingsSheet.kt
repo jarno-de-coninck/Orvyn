@@ -199,6 +199,50 @@ fun LauncherSettingsSheet(
                     }
                 }
 
+                // Subtle Update Available Banner (visible on any tab when a newer GitHub Release exists)
+                if (updateInfo?.isUpdateAvailable == true) {
+                    val downloadUrl = updateInfo.apkDownloadUrl ?: updateInfo.releasePageUrl
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF0284C7).copy(alpha = 0.28f))
+                            .border(
+                                width = 1.dp,
+                                color = Color(0xFF7DD3FC).copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .clickable { onDownloadUpdate(downloadUrl) }
+                            .padding(horizontal = 13.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Update available · v${updateInfo.latestVersion}",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "Tap to download the latest APK",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFFBAE6FD)
+                            )
+                        }
+                        Text(
+                            text = "Update",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF0A0C12),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.94f))
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
                 // Segmented Liquid Glass pill tabs
                 Row(
                     modifier = Modifier
