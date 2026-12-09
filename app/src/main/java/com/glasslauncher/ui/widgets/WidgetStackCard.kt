@@ -459,7 +459,7 @@ private fun VinylStripMediaLayout(
         label = "vinylScale"
     )
 
-    // Track skip direction (+1 = Next, -1 = Previous) for smooth Niagara-style directional song transitions
+    // Track skip direction (+1 = Next, -1 = Previous) for smooth directional song transitions
     var skipDirection by remember { mutableIntStateOf(1) }
     val trackKey = "${mediaState.title}|${mediaState.artist}"
 

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -22,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.glasslauncher.R
+import com.glasslauncher.ui.settings.PresetArtwork
+import com.glasslauncher.ui.settings.drawPresetWallpaper
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.Dispatchers
@@ -64,14 +68,18 @@ fun ParallaxWallpaperLayer(
         label = "extraDim"
     )
 
+    val themeArtwork = wallpaperPath
+        ?.takeIf { it.startsWith("__THEME__:") }
+        ?.removePrefix("__THEME__:")
+        ?.let { runCatching { PresetArtwork.valueOf(it) }.getOrNull() }
     val useSystemWallpaper = wallpaperPath.isNullOrBlank()
     val cacheKey = wallpaperPath ?: "__SYSTEM__"
-    val initialCached = if (!useSystemWallpaper && WallpaperMemoryCache.cachedKey == cacheKey) {
+    val initialCached = if (!useSystemWallpaper && themeArtwork == null && WallpaperMemoryCache.cachedKey == cacheKey) {
         WallpaperMemoryCache.cachedBitmaps
     } else null
 
     val bitmaps by produceState(initialValue = initialCached, key1 = cacheKey) {
-        if (useSystemWallpaper) {
+        if (useSystemWallpaper || themeArtwork != null) {
             value = null
         } else if (value == null) {
             val pathArg = if (wallpaperPath == "__STOCK__") null else wallpaperPath
@@ -111,7 +119,11 @@ fun ParallaxWallpaperLayer(
                     }
             ) {
                 val loaded = bitmaps
-                if (loaded != null) {
+                if (themeArtwork != null) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawPresetWallpaper(themeArtwork)
+                    }
+                } else if (loaded != null) {
                     Image(
                         bitmap = loaded.sharp,
                         contentDescription = null,
@@ -130,7 +142,30 @@ fun ParallaxWallpaperLayer(
 
         // Pre-blurred deep frosted backdrop for the App Drawer — draw-phase alpha only (0 recompositions!)
         val loaded = bitmaps
-        if (loaded != null) {
+        if (themeArtwork != null) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val p = drawerBlurProgressProvider().coerceIn(0f, 1f)
+                        alpha = p
+                        val s = 1.06f + (p * 0.04f)
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .blur(26.dp)
+            ) {
+                drawPresetWallpaper(themeArtwork)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = drawerBlurProgressProvider().coerceIn(0f, 1f)
+                    }
+                    .background(Color.Black.copy(alpha = 0.42f))
+            )
+        } else if (loaded != null) {
             Image(
                 bitmap = loaded.blurred,
                 contentDescription = null,

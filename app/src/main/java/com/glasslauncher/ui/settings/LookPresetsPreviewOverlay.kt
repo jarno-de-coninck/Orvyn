@@ -36,7 +36,10 @@ import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -187,20 +191,31 @@ fun LookPresetsPreviewOverlay(
     favorites: ImmutableList<AppInfo>,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
-    onApplyPreset: (Float, Float, Float, Float, LauncherFont, IconFilterStyle) -> Unit,
+    onApplyPreset: (Float, Float, Float, Float, LauncherFont, IconFilterStyle, PresetArtwork?, Long?) -> Unit,
     onDismiss: () -> Unit
 ) {
     BackHandler(onBack = onDismiss)
 
-    val initialIndex = remember(settings.font, settings.glassBlurRadiusDp) {
-        LOOK_PRESETS.indexOfFirst {
+    var includeWallpaper by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+
+    val initialIndex = remember(settings.font, settings.glassBlurRadiusDp, settings.wallpaperFilePath) {
+        val byWallpaper = settings.wallpaperFilePath
+            ?.takeIf { it.startsWith("__THEME__:") }
+            ?.removePrefix("__THEME__:")
+            ?.let { artName -> LOOK_PRESETS.indexOfFirst { it.artwork.name == artName } }
+            ?: -1
+        if (byWallpaper >= 0) byWallpaper
+        else LOOK_PRESETS.indexOfFirst {
             it.font == settings.font && abs(it.blurDp - settings.glassBlurRadiusDp) < 2f
         }.coerceAtLeast(0)
     }
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { LOOK_PRESETS.size })
     val activePreset = LOOK_PRESETS[pagerState.currentPage]
+    val expectedThemePath = "__THEME__:${activePreset.artwork.name}"
     val isCurrentlyActive = settings.font == activePreset.font &&
-        abs(settings.glassBlurRadiusDp - activePreset.blurDp) < 1.5f
+        settings.iconFilterStyle == activePreset.iconFilter &&
+        abs(settings.glassBlurRadiusDp - activePreset.blurDp) < 1.5f &&
+        (!includeWallpaper || settings.wallpaperFilePath == expectedThemePath)
 
     val previewApps = remember(favorites) { favorites.take(6) }
 
@@ -343,7 +358,52 @@ fun LookPresetsPreviewOverlay(
                 fontSize = 12.sp
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
+
+            // Toggle to apply full-screen theme artwork or keep current wallpaper
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .border(
+                        0.8.dp,
+                        if (includeWallpaper) activePreset.accentColor.copy(alpha = 0.55f)
+                        else Color.White.copy(alpha = 0.16f),
+                        RoundedCornerShape(14.dp)
+                    )
+                    .clickable { includeWallpaper = !includeWallpaper }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (includeWallpaper) activePreset.accentColor
+                            else Color.White.copy(alpha = 0.20f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (includeWallpaper) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Color(0xFF0A0C12),
+                            modifier = Modifier.size(10.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = if (includeWallpaper) "Include full-screen theme wallpaper" else "Keep my current wallpaper",
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
 
             Box(
                 modifier = Modifier
@@ -361,7 +421,9 @@ fun LookPresetsPreviewOverlay(
                             activePreset.specularAlpha,
                             activePreset.dimAlpha,
                             activePreset.font,
-                            activePreset.iconFilter
+                            activePreset.iconFilter,
+                            if (includeWallpaper) activePreset.artwork else null,
+                            activePreset.accentColor.toArgb().toLong() and 0xFFFFFFFFL
                         )
                     }
                     .padding(vertical = 14.dp),
@@ -591,7 +653,7 @@ private fun MiniHomeScreenPreview(
     }
 }
 
-private fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color) {
+fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(0xFF7DD3FC)) {
     val w = size.width
     val h = size.height
     when (artwork) {
@@ -742,14 +804,45 @@ private fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color)
         }
 
         PresetArtwork.OLED_ECLIPSE -> {
-            drawRect(Color(0xFF030305))
-            val ec = Offset(w * 0.72f, h * 0.52f)
-            drawCircle(
-                brush = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.38f), Color.Transparent), center = ec, radius = w * 0.42f),
-                radius = w * 0.42f, center = ec
+            // Game Boy DMG 4-shade retro olive dot-matrix LCD canvas
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF1A2914), Color(0xFF283D1B), Color(0xFF13200E))))
+            val pixelStep = 14.dp.toPx()
+            var py = pixelStep
+            while (py < h) {
+                drawLine(
+                    color = Color(0xFF9BBC0F).copy(alpha = 0.07f),
+                    start = Offset(0f, py),
+                    end = Offset(w, py),
+                    strokeWidth = 1f
+                )
+                py += pixelStep
+            }
+            var px = pixelStep
+            while (px < w) {
+                drawLine(
+                    color = Color(0xFF9BBC0F).copy(alpha = 0.05f),
+                    start = Offset(px, 0f),
+                    end = Offset(px, h),
+                    strokeWidth = 1f
+                )
+                px += pixelStep
+            }
+            // Retro stepped pixel hills & sun
+            drawRect(
+                color = Color(0xFF8BAC0F).copy(alpha = 0.32f),
+                topLeft = Offset(w * 0.68f, h * 0.34f),
+                size = Size(w * 0.16f, w * 0.16f)
             )
-            drawCircle(Color(0xFF030305), radius = w * 0.25f, center = ec)
-            drawCircle(Color.White.copy(alpha = 0.55f), radius = w * 0.25f, center = ec, style = Stroke(width = 1.5f))
+            val hill1 = Path().apply {
+                moveTo(0f, h * 0.72f); lineTo(w * 0.25f, h * 0.64f); lineTo(w * 0.55f, h * 0.70f)
+                lineTo(w * 0.80f, h * 0.60f); lineTo(w, h * 0.66f); lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(hill1, Color(0xFF306230).copy(alpha = 0.52f))
+            val hill2 = Path().apply {
+                moveTo(0f, h * 0.82f); lineTo(w * 0.40f, h * 0.76f); lineTo(w * 0.75f, h * 0.84f)
+                lineTo(w, h * 0.78f); lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(hill2, Color(0xFF0F380F).copy(alpha = 0.80f))
         }
     }
     // Subtle readability scrim on the left where apps sit

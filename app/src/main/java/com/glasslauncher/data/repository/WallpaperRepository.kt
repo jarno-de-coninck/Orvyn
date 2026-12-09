@@ -1,10 +1,13 @@
 package com.glasslauncher.data.repository
 
+import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
 import com.glasslauncher.data.local.SettingsDataStore
 import com.glasslauncher.data.model.GlassPalette
@@ -23,9 +26,30 @@ class WallpaperRepository @Inject constructor(
     private val settingsDataStore: SettingsDataStore
 ) {
     /**
-     * Decodes the Photo Picker image using Android 14's native ImageDecoder (which respects EXIF
-     * rotation and scales cleanly to Nord 2T dimensions + parallax overscan), caches it locally
-     * as WebP, and extracts a dynamic GlassPalette.
+     * Attempts to capture the device's currently active Android system wallpaper for full
+     * dual-layer parallax. On Android 13+ where the OS restricts WallpaperManager.getDrawable()
+     * for privacy, this safely returns false so the caller can open the system Photo Picker.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun tryImportCurrentSystemWallpaper(): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val wm = WallpaperManager.getInstance(context)
+            val drawable = wm.drawable ?: return@withContext false
+            val rawW = drawable.intrinsicWidth.takeIf { it > 0 } ?: 1080
+            val rawH = drawable.intrinsicHeight.takeIf { it > 0 } ?: 2400
+            val scale = max(1f, max(rawW / 1200f, rawH / 2640f))
+            val targetW = (rawW / scale).toInt().coerceAtLeast(1)
+            val targetH = (rawH / scale).toInt().coerceAtLeast(1)
+            val bitmap = drawable.toBitmap(width = targetW, height = targetH, config = Bitmap.Config.ARGB_8888)
+            saveBitmapAndActivate(bitmap)
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Decodes the Photo Picker image using Android's native ImageDecoder (which respects EXIF
+     * rotation and scales cleanly with parallax overscan), caches it locally as WebP, and
+     * extracts a dynamic GlassPalette.
      */
     suspend fun saveWallpaperFromUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         runCatching {
@@ -45,20 +69,24 @@ class WallpaperRepository @Inject constructor(
                 }
             }
 
-            val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
-            val outFile = File(dir, "active_${System.currentTimeMillis()}.webp")
-            dir.listFiles()?.forEach { if (it.name != outFile.name) it.delete() }
-
-            FileOutputStream(outFile).use { fos ->
-                bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 92, fos)
-            }
-
-            val palette = extractGlassPalette(bitmap)
-            bitmap.recycle()
-
-            settingsDataStore.updateWallpaper(outFile.absolutePath, palette)
+            saveBitmapAndActivate(bitmap)
             true
         }.getOrDefault(false)
+    }
+
+    private suspend fun saveBitmapAndActivate(bitmap: Bitmap) {
+        val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
+        val outFile = File(dir, "active_${System.currentTimeMillis()}.webp")
+        dir.listFiles()?.forEach { if (it.name != outFile.name) it.delete() }
+
+        FileOutputStream(outFile).use { fos ->
+            bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 92, fos)
+        }
+
+        val palette = extractGlassPalette(bitmap)
+        bitmap.recycle()
+
+        settingsDataStore.updateWallpaper(outFile.absolutePath, palette)
     }
 
     private fun extractGlassPalette(bitmap: Bitmap): GlassPalette {

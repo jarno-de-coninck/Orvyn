@@ -12,7 +12,7 @@
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Optional: Google Suggest autocomplete in the Niagara-style app drawer -->
+    <!-- Optional: Google Suggest autocomplete in the app drawer -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

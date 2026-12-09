@@ -97,7 +97,7 @@ class AppRepository @Inject constructor(
             // Seed sensible universal favorites on first install
             val existingFavs = favoriteAppDao.getAll()
             if (existingFavs.isEmpty() && sorted.isNotEmpty()) {
-                restoreNiagaraFavorites()
+                restoreDefaultFavorites()
             }
         }
     }
@@ -181,7 +181,7 @@ class AppRepository @Inject constructor(
         }.getOrDefault(emptyMap())
     }
 
-    suspend fun restoreNiagaraFavorites() {
+    suspend fun restoreDefaultFavorites() {
         val sorted = _installedApps.value
         if (sorted.isEmpty()) return
 

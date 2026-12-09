@@ -98,7 +98,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 
 @Composable
-fun NiagaraAppDrawer(
+fun AppDrawerOverlay(
     hazeState: HazeState,
     settings: LauncherSettings,
     isDrawerOpen: Boolean,

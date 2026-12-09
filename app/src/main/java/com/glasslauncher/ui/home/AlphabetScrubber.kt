@@ -64,7 +64,7 @@ fun AlphabetScrubberOverlay(
     var activeIndex by remember { mutableIntStateOf(-1) }
     var touchYFraction by remember { mutableFloatStateOf(0.5f) }
 
-    // Smooth Niagara-style reveal on drag, completely hidden at rest
+    // Smooth reveal on drag, completely hidden at rest
     val railAlpha by animateFloatAsState(
         targetValue = when {
             isScrubbing -> 1f
@@ -144,7 +144,7 @@ fun AlphabetScrubberOverlay(
             }
         }
 
-        // Right-edge touch zone + Niagara parabolic letter wave (no boxy border)
+        // Right-edge touch zone + parabolic letter wave (no boxy border)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -202,7 +202,7 @@ fun AlphabetScrubberOverlay(
                     val activeFloatIdx = smoothTouchY * ALPHABET_KEYS.lastIndex
                     ALPHABET_KEYS.forEachIndexed { idx, letter ->
                         val dist = if (isScrubbing) abs(idx - activeFloatIdx) else 99f
-                        // Smooth cosine parabolic arc (Niagara wave)
+                        // Smooth cosine parabolic wave arc
                         val wave = if (dist < 4.2f) {
                             cos((dist / 4.2f) * (PI / 2.0)).toFloat().coerceAtLeast(0f)
                         } else 0f

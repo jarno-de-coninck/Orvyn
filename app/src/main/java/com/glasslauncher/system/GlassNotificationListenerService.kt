@@ -7,7 +7,7 @@ import com.glasslauncher.data.repository.NotificationRepository
 /**
  * Lightweight NotificationListenerService powering:
  * 1. Live MediaSessionManager metadata & transport controls
- * 2. Niagara-style inline notification previews + swipe-to-dismiss
+ * 2. Inline notification previews + swipe-to-dismiss
  */
 class GlassNotificationListenerService : NotificationListenerService() {
     override fun onListenerConnected() {

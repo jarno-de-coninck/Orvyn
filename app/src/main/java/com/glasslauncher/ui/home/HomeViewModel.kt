@@ -152,8 +152,8 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { widgetRepository.moveWidget(id, delta) }
     }
 
-    fun restoreNiagaraFavorites() {
-        viewModelScope.launch { appRepository.restoreNiagaraFavorites() }
+    fun restoreDefaultFavorites() {
+        viewModelScope.launch { appRepository.restoreDefaultFavorites() }
     }
 
     fun exportBackup(uri: Uri) {
@@ -653,6 +653,15 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { wallpaperRepository.saveWallpaperFromUri(uri) }
     }
 
+    fun tryUseCurrentWallpaperOrPick(onFallbackToPicker: () -> Unit) {
+        viewModelScope.launch {
+            val imported = wallpaperRepository.tryImportCurrentSystemWallpaper()
+            if (!imported) {
+                onFallbackToPicker()
+            }
+        }
+    }
+
     fun updateGlassStyle(
         blurDp: Float? = null,
         tintAlpha: Float? = null,
@@ -671,7 +680,9 @@ class HomeViewModel @Inject constructor(
         specularAlpha: Float,
         wallpaperDim: Float,
         font: LauncherFont,
-        iconFilter: IconFilterStyle? = null
+        iconFilter: IconFilterStyle? = null,
+        themeArtwork: com.glasslauncher.ui.settings.PresetArtwork? = null,
+        accentArgb: Long? = null
     ) {
         viewModelScope.launch {
             settingsDataStore.updateGlassStyle(
@@ -683,6 +694,16 @@ class HomeViewModel @Inject constructor(
             settingsDataStore.updateFont(font)
             if (iconFilter != null) {
                 settingsDataStore.updateIconFilterStyle(iconFilter)
+            }
+            if (themeArtwork != null) {
+                val currentPalette = uiState.value.settings.palette
+                settingsDataStore.updateWallpaper(
+                    path = "__THEME__:${themeArtwork.name}",
+                    palette = currentPalette.copy(
+                        accentArgb = accentArgb ?: currentPalette.accentArgb,
+                        isDarkWallpaper = true
+                    )
+                )
             }
         }
     }

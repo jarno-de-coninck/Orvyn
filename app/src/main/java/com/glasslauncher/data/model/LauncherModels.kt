@@ -75,7 +75,7 @@ enum class IconFilterStyle(val displayName: String) {
 }
 
 enum class LauncherFont(val displayName: String) {
-    INTER("Inter (Niagara-like)"),
+    INTER("Inter"),
     OUTFIT("Outfit"),
     SPACE_GROTESK("Space Grotesk"),
     PLUS_JAKARTA("Plus Jakarta Sans"),

@@ -1,6 +1,6 @@
 # GlassLauncher
 
-A minimal, one-handed Android home screen launcher inspired by Niagara Launcher, built with Jetpack Compose, Haze blur, and custom AGSL shaders.
+A minimal, one-handed Android home screen launcher built with Jetpack Compose, Haze blur, and custom AGSL shaders.
 
 Runs on Android 13 and 14+ (API 33+).
 

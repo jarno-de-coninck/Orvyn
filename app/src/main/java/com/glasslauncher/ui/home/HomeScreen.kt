@@ -110,7 +110,7 @@ import com.glasslauncher.system.AppWidgetHostManager
 import com.glasslauncher.system.AvailableWidgetInfo
 import com.glasslauncher.system.LoadedAppIcon
 import com.glasslauncher.system.ParallaxSensorController
-import com.glasslauncher.ui.drawer.NiagaraAppDrawer
+import com.glasslauncher.ui.drawer.AppDrawerOverlay
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import com.glasslauncher.ui.settings.LauncherSettingsSheet
 import com.glasslauncher.ui.settings.LookPresetsPreviewOverlay
@@ -172,7 +172,7 @@ fun HomeScreen(
 
     // Continuous 0f (closed) .. 1f (open) drawer progress
     val drawerProgress = remember { Animatable(0f) }
-    // Niagara-style rubber-band bob when swiping down to pull the notification shade
+    // Rubber-band bob when swiping down to pull the notification shade
     val swipeDownBobPx = remember { Animatable(0f) }
 
     val isHomeInteractive by remember { derivedStateOf { drawerProgress.value < 0.05f } }
@@ -356,7 +356,7 @@ fun HomeScreen(
                             } else if (-cumulativeDy < swipeThresholdPx * 0.8f && crossedUp) {
                                 crossedUp = false
                             }
-                            // Niagara-style rubber-band downward bob while dragging down
+                            // Rubber-band downward bob while dragging down
                             if (cumulativeDy > 0f && !triggeredDown) {
                                 val damped = (cumulativeDy * 0.30f).coerceAtMost(maxBobPx)
                                 scope.launch { swipeDownBobPx.snapTo(damped) }
@@ -571,7 +571,7 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Auto-Hiding Niagara Parabolic Alphabet Scrubber
+            // 3. Auto-Hiding Parabolic Alphabet Scrubber
             if (isHomeInteractive && !anyOverlayOpen) {
                 AlphabetScrubberOverlay(
                     hazeState = hazeState,
@@ -583,7 +583,7 @@ fun HomeScreen(
             }
 
             // 4. Always-Warm Deeply Blurred & Opaque App Drawer — pure bottom-to-top 90Hz glide
-            NiagaraAppDrawer(
+            AppDrawerOverlay(
                 hazeState = hazeState,
                 settings = settings,
                 isDrawerOpen = isDrawerFullyOpen,
@@ -788,15 +788,17 @@ fun HomeScreen(
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
                     onPickWallpaper = {
-                        photoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
+                        viewModel.tryUseCurrentWallpaperOrPick {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
                     },
                     onUseSystemWallpaper = viewModel::setUseSystemWallpaper,
                     onUseStockWallpaper = viewModel::setUseStockWallpaper,
                     onOpenLookPreview = { isLookPreviewOpen = true },
                     onOpenWidgetManager = { isWidgetManagerOpen = true },
-                    onRestoreFavorites = viewModel::restoreNiagaraFavorites,
+                    onRestoreFavorites = viewModel::restoreDefaultFavorites,
                     onExportBackup = { exportBackupLauncher.launch("glasslauncher-backup.json") },
                     onImportBackup = { importBackupLauncher.launch(arrayOf("application/json")) },
                     onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
@@ -833,8 +835,10 @@ fun HomeScreen(
                     favorites = uiState.favorites,
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
-                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter ->
-                        viewModel.applyLookPreset(blur, tint, spec, dim, font, iconFilter)
+                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter, artwork, accentArgb ->
+                        viewModel.applyLookPreset(blur, tint, spec, dim, font, iconFilter, artwork, accentArgb)
+                        isLookPreviewOpen = false
+                        isSettingsOpen = false
                     },
                     onDismiss = { isLookPreviewOpen = false }
                 )
