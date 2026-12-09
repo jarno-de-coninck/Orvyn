@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.view.HapticFeedbackConstants
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -76,6 +77,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -290,10 +292,24 @@ fun HomeScreen(
     LaunchedEffect(anyOverlayOpen, settings.wallpaperFilePath) {
         val window = (context as? Activity)?.window ?: return@LaunchedEffect
         runCatching {
-            val blurPx = if (anyOverlayOpen && settings.wallpaperFilePath.isNullOrBlank()) 44 else 0
-            window.setBackgroundBlurRadius(blurPx)
+            val useSystemBlur = anyOverlayOpen && settings.wallpaperFilePath.isNullOrBlank()
+            if (useSystemBlur) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                window.attributes = window.attributes.apply { blurBehindRadius = 56 }
+                window.setBackgroundBlurRadius(56)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                window.attributes = window.attributes.apply { blurBehindRadius = 0 }
+                window.setBackgroundBlurRadius(0)
+            }
         }
     }
+
+    val homeContentBlurDp by animateFloatAsState(
+        targetValue = if (anyOverlayOpen && !isDrawerFullyOpen) 16f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "homeOverlayBlur"
+    )
 
     GlassLauncherTheme(font = settings.font) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -411,11 +427,11 @@ fun HomeScreen(
                 hazeState = hazeState
             )
 
-            // 2. Main Home Content — also registered as a Haze source so pop-ups blur icons/clock cleanly!
+            // 2. Main Home Content — blurs smoothly when any pop-up/sheet is open!
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .haze(state = hazeState)
+                    .then(if (homeContentBlurDp > 0.5f) Modifier.blur(homeContentBlurDp.dp) else Modifier)
                     .graphicsLayer {
                         val p = drawerProgress.value
                         alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
