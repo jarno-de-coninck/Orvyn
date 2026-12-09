@@ -460,18 +460,24 @@ private fun VinylStripMediaLayout(
     val latestOnScrubStart by rememberUpdatedState(onScrubStart)
     val latestOnScrubMove by rememberUpdatedState(onScrubMove)
     val latestOnScrubEnd by rememberUpdatedState(onScrubEnd)
+    var scrubOriginFrac by remember { mutableFloatStateOf(-1f) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(mediaState.durationMs) {
-                var currentFrac = 0f
+                var originFrac = 0f
+                var rawFrac = 0f
+                var snappedToOrigin = true
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
                         if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
                         scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        currentFrac = latestProgress.coerceIn(0f, 1f)
-                        latestOnScrubStart(currentFrac)
+                        originFrac = latestProgress.coerceIn(0f, 1f)
+                        rawFrac = originFrac
+                        snappedToOrigin = true
+                        scrubOriginFrac = originFrac
+                        latestOnScrubStart(originFrac)
                     },
                     onDrag = { change, dragAmount ->
                         if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
@@ -479,11 +485,28 @@ private fun VinylStripMediaLayout(
                         // Velocity-sensitive scrubbing: slow drag = pinpoint precision, fast drag = zips further
                         val speedBoost = 1f + (kotlin.math.abs(dragAmount.x) / 12f).coerceAtMost(3.0f)
                         val deltaFrac = (dragAmount.x * speedBoost) / (size.width.coerceAtLeast(1) * 0.9f)
-                        currentFrac = (currentFrac + deltaFrac).coerceIn(0f, 1f)
-                        latestOnScrubMove(currentFrac)
+                        rawFrac = (rawFrac + deltaFrac).coerceIn(0f, 1f)
+
+                        // Magnetic snap-back detent when dragging back near where you started
+                        val nearOrigin = kotlin.math.abs(rawFrac - originFrac) < 0.032f
+                        if (nearOrigin && !snappedToOrigin) {
+                            snappedToOrigin = true
+                            scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        } else if (!nearOrigin && snappedToOrigin) {
+                            snappedToOrigin = false
+                        }
+                        val effectiveFrac = if (nearOrigin) originFrac else rawFrac
+                        latestOnScrubMove(effectiveFrac)
                     },
-                    onDragEnd = { latestOnScrubEnd() },
-                    onDragCancel = { latestOnScrubEnd() }
+                    onDragEnd = {
+                        scrubOriginFrac = -1f
+                        latestOnScrubEnd()
+                    },
+                    onDragCancel = {
+                        scrubOriginFrac = -1f
+                        latestOnScrubMove(originFrac)
+                        latestOnScrubEnd()
+                    }
                 )
             }
     ) {
@@ -524,6 +547,18 @@ private fun VinylStripMediaLayout(
                             topLeft = Offset(inset, inset),
                             size = arcSize,
                             style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                        )
+                    }
+                    // Origin anchor dot on the vinyl rim while scrubbing so you can see & snap back to where you started
+                    if (isScrubbing && scrubOriginFrac >= 0f) {
+                        val angleRad = Math.toRadians((scrubOriginFrac * 360f - 90f).toDouble())
+                        val r = (size.width - strokePx) / 2f
+                        val cx = size.width / 2f + (r * kotlin.math.cos(angleRad)).toFloat()
+                        val cy = size.height / 2f + (r * kotlin.math.sin(angleRad)).toFloat()
+                        drawCircle(
+                            color = Color.White,
+                            radius = 3.2.dp.toPx(),
+                            center = Offset(cx, cy)
                         )
                     }
                 }
