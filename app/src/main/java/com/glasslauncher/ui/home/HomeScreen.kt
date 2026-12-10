@@ -519,16 +519,16 @@ fun HomeScreen(
                         }
                     )
             ) {
-                // Top Edge <-> Clock gap (live ruler in Edit Layout mode)
+                // Top Edge <-> Clock gap (exact 1:1 live ruler in Edit Layout mode)
                 if (isLayoutEditMode) {
                     LayoutRulerGap(
-                        heightDp = liveClockTopDp.coerceAtLeast(28f),
+                        heightDp = liveClockTopDp,
                         label = "${liveClockTopDp.toInt()}dp",
                         accent = editAccent,
                         highlighted = draggingSection == "clock",
                         onDragDeltaDp = { d ->
                             draggingSection = "clock"
-                            liveClockTopDp = (liveClockTopDp + d).coerceIn(6f, 140f)
+                            liveClockTopDp = (liveClockTopDp + d).coerceIn(0f, 140f)
                         },
                         onDragEnd = {
                             draggingSection = null
@@ -605,7 +605,7 @@ fun HomeScreen(
                     Column {
                         if (isLayoutEditMode) {
                             LayoutRulerGap(
-                                heightDp = liveWidgetGapDp.coerceAtLeast(28f),
+                                heightDp = liveWidgetGapDp,
                                 label = "${liveWidgetGapDp.toInt()}dp",
                                 accent = editAccent,
                                 highlighted = draggingSection == "widget",
@@ -677,24 +677,24 @@ fun HomeScreen(
                     }
                 }
 
-                // Widget <-> Apps gap (live ruler in Edit Layout mode)
+                // Widget <-> Apps gap (exact 1:1 live ruler in Edit Layout mode)
                 if (isLayoutEditMode) {
                     LayoutRulerGap(
-                        heightDp = liveAppsGapDp.coerceAtLeast(28f),
+                        heightDp = liveAppsGapDp,
                         label = "${liveAppsGapDp.toInt()}dp",
                         accent = editAccent,
                         highlighted = draggingSection == "apps",
                         onDragDeltaDp = { d ->
                             draggingSection = "apps"
-                            liveAppsGapDp = (liveAppsGapDp + d).coerceIn(4f, 158f)
+                            liveAppsGapDp = (liveAppsGapDp + d).coerceIn(0f, 158f)
                         },
                         onDragEnd = {
                             draggingSection = null
-                            viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(0, 140))
+                            viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(-18, 140))
                         }
                     )
                 } else {
-                    Spacer(Modifier.height(liveAppsGapDp.dp))
+                    Spacer(Modifier.height(liveAppsGapDp.coerceAtLeast(0f).dp))
                 }
 
                 val homeBaseApps = if (settings.useMostUsedApps && mostUsedApps.isNotEmpty()) {
@@ -1293,16 +1293,16 @@ fun HomeScreen(
                                     change.consume()
                                     val dDp = dy / density.density
                                     when (selectedEditZone) {
-                                        "clock" -> liveClockTopDp = (liveClockTopDp + dDp).coerceIn(6f, 140f)
+                                        "clock" -> liveClockTopDp = (liveClockTopDp + dDp).coerceIn(0f, 140f)
                                         "widget" -> liveWidgetGapDp = (liveWidgetGapDp + dDp).coerceIn(0f, 96f)
-                                        "apps" -> liveAppsGapDp = (liveAppsGapDp + dDp).coerceIn(4f, 158f)
+                                        "apps" -> liveAppsGapDp = (liveAppsGapDp + dDp).coerceIn(0f, 158f)
                                     }
                                 },
                                 onDragEnd = {
                                     draggingSection = null
                                     viewModel.setClockTopPaddingDp(liveClockTopDp.toInt())
                                     viewModel.setWidgetGapDp(liveWidgetGapDp.toInt())
-                                    viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(0, 140))
+                                    viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(-18, 140))
                                 },
                                 onDragCancel = { draggingSection = null }
                             )
@@ -1472,36 +1472,33 @@ private fun LayoutRulerGap(
     onDragDeltaDp: (Float) -> Unit,
     onDragEnd: () -> Unit
 ) {
-    val density = LocalDensity.current
+    val exactDp = heightDp.coerceAtLeast(0f)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(heightDp.dp)
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onVerticalDrag = { _, dy -> onDragDeltaDp(dy / density.density) },
-                    onDragEnd = onDragEnd,
-                    onDragCancel = onDragEnd
-                )
-            },
+            .height(exactDp.dp),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .width(if (highlighted) 2.dp else 1.2.dp)
-                .fillMaxSize()
-                .background(accent.copy(alpha = if (highlighted) 0.95f else 0.55f))
-        )
-        Text(
-            text = label,
-            color = Color(0xFF07101C),
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(if (highlighted) Color.White else accent)
-                .padding(horizontal = 7.dp, vertical = 1.dp)
-        )
+        if (exactDp >= 4f) {
+            Box(
+                modifier = Modifier
+                    .width(if (highlighted) 2.dp else 1.2.dp)
+                    .fillMaxSize()
+                    .background(accent.copy(alpha = if (highlighted) 0.95f else 0.55f))
+            )
+        }
+        if (exactDp >= 14f) {
+            Text(
+                text = label,
+                color = Color(0xFF07101C),
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (highlighted) Color.White else accent)
+                    .padding(horizontal = 7.dp, vertical = 1.dp)
+            )
+        }
     }
 }
 
