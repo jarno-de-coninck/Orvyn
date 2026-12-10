@@ -67,6 +67,10 @@ git tag v1.4.0
 git push origin v1.4.0
 ```
 
+## Notes
+
+Built as a personal project using Kotlin, Jetpack Compose, and AI-assisted development tools, with all design decisions, on-device testing, and releases managed directly on Android 14 hardware.
+
 ## License
 
 [MIT](LICENSE)
