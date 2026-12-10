@@ -133,6 +133,7 @@ fun LauncherSettingsSheet(
     onApplySavedTheme: (SavedTheme) -> Unit,
     onDeleteSavedTheme: (String) -> Unit,
     onOpenLookPreview: () -> Unit,
+    onOpenLayoutEditMode: () -> Unit,
     onOpenWidgetManager: () -> Unit,
     onRestoreFavorites: () -> Unit,
     onExportBackup: () -> Unit,
@@ -841,12 +842,16 @@ fun LauncherSettingsSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     IconFilterStyle.entries.forEach { style ->
                                         val selected = settings.iconPackPackage == null && settings.iconFilterStyle == style
                                         IconFilterPreviewTile(
                                             style = style,
+                                            iconShape = settings.iconShape,
+                                            previewApps = previewApps,
+                                            cachedIconProvider = cachedIconProvider,
+                                            loadIcon = loadIcon,
                                             selected = selected,
                                             accent = accent,
                                             onClick = { onSelectIconFilter(style) }
@@ -868,8 +873,34 @@ fun LauncherSettingsSheet(
                                 }
                             }
 
-                            // Home List Alignment, Reachability & Density
-                            SettingsSectionCard("Home List & Reachability") {
+                            // Home List Alignment, Direct Drag Spacing Editor & Density
+                            SettingsSectionCard("Home Spacing & Reachability") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(accent.copy(alpha = 0.16f))
+                                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                        .clickable(onClick = onOpenLayoutEditMode)
+                                        .padding(horizontal = 13.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Edit Home Spacing (Drag Live)",
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White
+                                        )
+                                        Text(
+                                            text = "Drag Clock, Widget & Apps directly with live rulers",
+                                            fontSize = 11.sp,
+                                            color = Color.White.copy(alpha = 0.70f)
+                                        )
+                                    }
+                                    Icon(Icons.Rounded.ChevronRight, null, tint = accent, modifier = Modifier.size(19.dp))
+                                }
                                 Text("Alignment", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1115,68 +1146,54 @@ private fun LiveSettingsPreviewCard(
 @Composable
 private fun IconFilterPreviewTile(
     style: IconFilterStyle,
+    iconShape: IconShapeStyle,
+    previewApps: List<AppInfo>,
+    cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
+    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     selected: Boolean,
     accent: Color,
     onClick: () -> Unit
 ) {
-    val tileBg = when (style) {
-        IconFilterStyle.GLASS -> Color.White.copy(alpha = 0.16f)
-        IconFilterStyle.ORIGINAL -> Color(0xFF3B82F6)
-        IconFilterStyle.MONOCHROME -> Color(0xFF14151A)
-        IconFilterStyle.KEYCAP -> Color(0xFFF3F1EA)
-        IconFilterStyle.CYBER_NEON -> Color(0xFF16082A)
-        IconFilterStyle.GAMEBOY_LCD -> Color(0xFF8BAC0F)
-        IconFilterStyle.PHOSPHOR_CRT -> Color(0xFF041408)
-    }
-    val tileBorder = when (style) {
-        IconFilterStyle.GLASS -> Color.White.copy(alpha = 0.50f)
-        IconFilterStyle.CYBER_NEON -> Color(0xFFFF2A85)
-        IconFilterStyle.GAMEBOY_LCD -> Color(0xFF0F380F)
-        IconFilterStyle.PHOSPHOR_CRT -> Color(0xFF4ADE80)
-        IconFilterStyle.KEYCAP -> Color(0xFFC0BAB0)
-        else -> Color.White.copy(alpha = 0.30f)
-    }
-    val glyphColor = when (style) {
-        IconFilterStyle.KEYCAP -> Color(0xFF181A1F)
-        IconFilterStyle.GAMEBOY_LCD -> Color(0xFF0F380F)
-        IconFilterStyle.PHOSPHOR_CRT -> Color(0xFF4ADE80)
-        IconFilterStyle.CYBER_NEON -> Color(0xFF67E8F9)
-        else -> Color.White
-    }
-
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
             .border(
                 1.dp,
-                if (selected) accent.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.12f),
-                RoundedCornerShape(14.dp)
+                if (selected) accent.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.13f),
+                RoundedCornerShape(16.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(26.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(tileBg)
-                .border(1.2.dp, tileBorder, RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center
+                .clip(RoundedCornerShape(11.dp))
+                .background(Color.Black.copy(alpha = 0.28f))
+                .padding(horizontal = 7.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(glyphColor)
-            )
+            previewApps.take(3).forEach { app ->
+                SquircleAppIcon(
+                    app = app,
+                    iconPackKey = null,
+                    loadIcon = loadIcon,
+                    size = 28.dp,
+                    iconFilter = style,
+                    iconShape = iconShape,
+                    cachedIconProvider = cachedIconProvider
+                )
+            }
         }
         Text(
-            text = style.displayName.substringBefore(" "),
-            fontSize = 10.sp,
-            color = Color.White.copy(alpha = if (selected) 0.98f else 0.72f)
+            text = style.displayName,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = Color.White.copy(alpha = if (selected) 0.98f else 0.78f),
+            maxLines = 1
         )
     }
 }

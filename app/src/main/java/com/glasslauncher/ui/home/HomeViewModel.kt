@@ -905,7 +905,19 @@ class HomeViewModel @Inject constructor(
     }
 
     fun setHomeTopSpacerDp(dp: Int) {
-        viewModelScope.launch { settingsDataStore.updateHomeTopSpacerDp(dp) }
+        viewModelScope.launch { settingsDataStore.updateHomeTopSpacerDp(dp.coerceIn(0, 140)) }
+    }
+
+    fun setClockTopPaddingDp(dp: Int) {
+        viewModelScope.launch { settingsDataStore.updateClockTopPaddingDp(dp.coerceIn(6, 140)) }
+    }
+
+    fun setWidgetGapDp(dp: Int) {
+        viewModelScope.launch { settingsDataStore.updateWidgetGapDp(dp.coerceIn(0, 96)) }
+    }
+
+    fun resetLayoutSpacing() {
+        viewModelScope.launch { settingsDataStore.resetLayoutSpacing() }
     }
 
     fun setSwipeDownAction(action: com.glasslauncher.data.model.SwipeDownAction) {

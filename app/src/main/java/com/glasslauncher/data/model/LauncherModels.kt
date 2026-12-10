@@ -141,6 +141,8 @@ data class LauncherSettings(
     val appLabelSizeSp: Int = 16,
     val appListSpacingDp: Int = 6,
     val homeAlignment: HomeAlignment = HomeAlignment.LEFT,
+    val clockTopPaddingDp: Int = 38,
+    val widgetGapDp: Int = 14,
     val homeTopSpacerDp: Int = 0,
     val showAppLabels: Boolean = true,
     val showNotificationPreviews: Boolean = true,

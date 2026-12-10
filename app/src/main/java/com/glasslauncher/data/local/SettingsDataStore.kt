@@ -58,6 +58,8 @@ class SettingsDataStore @Inject constructor(
         val APP_LABEL_SIZE_SP = intPreferencesKey("app_label_size_sp")
         val APP_LIST_SPACING_DP = intPreferencesKey("app_list_spacing_dp")
         val HOME_ALIGNMENT = stringPreferencesKey("home_alignment")
+        val CLOCK_TOP_PADDING_DP = intPreferencesKey("clock_top_padding_dp")
+        val WIDGET_GAP_DP = intPreferencesKey("widget_gap_dp")
         val HOME_TOP_SPACER_DP = intPreferencesKey("home_top_spacer_dp")
         val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
@@ -123,6 +125,8 @@ class SettingsDataStore @Inject constructor(
             homeAlignment = prefs[Keys.HOME_ALIGNMENT]?.let { name ->
                 runCatching { HomeAlignment.valueOf(name) }.getOrNull()
             } ?: defaults.homeAlignment,
+            clockTopPaddingDp = prefs[Keys.CLOCK_TOP_PADDING_DP] ?: defaults.clockTopPaddingDp,
+            widgetGapDp = prefs[Keys.WIDGET_GAP_DP] ?: defaults.widgetGapDp,
             homeTopSpacerDp = prefs[Keys.HOME_TOP_SPACER_DP] ?: defaults.homeTopSpacerDp,
             showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: defaults.showAppLabels,
             showNotificationPreviews = prefs[Keys.SHOW_NOTIFICATION_PREVIEWS] ?: defaults.showNotificationPreviews,
@@ -316,6 +320,24 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun updateHomeTopSpacerDp(dp: Int) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.HOME_TOP_SPACER_DP] = dp }
+    }
+
+    suspend fun updateClockTopPaddingDp(dp: Int) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.CLOCK_TOP_PADDING_DP] = dp }
+    }
+
+    suspend fun updateWidgetGapDp(dp: Int) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.WIDGET_GAP_DP] = dp }
+    }
+
+    suspend fun resetLayoutSpacing() {
+        val d = LauncherSettings()
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.CLOCK_TOP_PADDING_DP] = d.clockTopPaddingDp
+            prefs[Keys.WIDGET_GAP_DP] = d.widgetGapDp
+            prefs[Keys.HOME_TOP_SPACER_DP] = d.homeTopSpacerDp
+            prefs[Keys.APP_LIST_SPACING_DP] = d.appListSpacingDp
+        }
     }
 
     suspend fun updateSwipeDownAction(action: SwipeDownAction) {

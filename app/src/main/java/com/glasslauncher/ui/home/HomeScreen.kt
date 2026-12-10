@@ -165,6 +165,7 @@ fun HomeScreen(
     var activeScrubLetter by remember { mutableStateOf<Char?>(null) }
     var isSettingsOpen by remember { mutableStateOf(false) }
     var isLookPreviewOpen by remember { mutableStateOf(false) }
+    var isLayoutEditMode by remember { mutableStateOf(false) }
     var isWidgetManagerOpen by remember { mutableStateOf(false) }
     var isCalendarPopupOpen by remember { mutableStateOf(false) }
     var isWeatherPopupOpen by remember { mutableStateOf(false) }
@@ -211,6 +212,7 @@ fun HomeScreen(
         viewModel.homeGestureEvents.collect {
             isSettingsOpen = false
             isLookPreviewOpen = false
+            isLayoutEditMode = false
             isWidgetManagerOpen = false
             isCalendarPopupOpen = false
             isWeatherPopupOpen = false
@@ -245,6 +247,7 @@ fun HomeScreen(
             popupFolderParent == null && actionSheetApp == null
     ) {
         when {
+            isLayoutEditMode -> isLayoutEditMode = false
             drawerProgress.value > 0.05f -> animateDrawerTo(0f)
             activeScrubLetter != null -> activeScrubLetter = null
         }
@@ -359,17 +362,17 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(settings.doubleTapToLock, isHomeInteractive) {
+                .pointerInput(settings.doubleTapToLock, isHomeInteractive, isLayoutEditMode) {
                     detectTapGestures(
                         onDoubleTap = {
-                            if (settings.doubleTapToLock && isHomeInteractive) {
+                            if (settings.doubleTapToLock && isHomeInteractive && !isLayoutEditMode) {
                                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                 viewModel.triggerLockScreen()
                             }
                         }
                     )
                 }
-                .pointerInput(isSettingsOpen, isLookPreviewOpen, isCalendarPopupOpen, isWeatherPopupOpen, popupFolderParent, actionSheetApp, swipeThresholdPx, settings.swipeDownAction) {
+                .pointerInput(isSettingsOpen, isLookPreviewOpen, isLayoutEditMode, isCalendarPopupOpen, isWeatherPopupOpen, popupFolderParent, actionSheetApp, swipeThresholdPx, settings.swipeDownAction) {
                     var cumulativeDy = 0f
                     var crossedUp = false
                     var triggeredDown = false
@@ -380,7 +383,7 @@ fun HomeScreen(
                             triggeredDown = false
                         },
                         onVerticalDrag = { _, dragAmount ->
-                            if (isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen || isWeatherPopupOpen ||
+                            if (isSettingsOpen || isLookPreviewOpen || isLayoutEditMode || isCalendarPopupOpen || isWeatherPopupOpen ||
                                 popupFolderParent != null || actionSheetApp != null || drawerProgress.value > 0.05f
                             ) {
                                 return@detectVerticalDragGestures
@@ -476,7 +479,19 @@ fun HomeScreen(
                 hazeState = hazeState
             )
 
-            // 2. Main Home Content — rock-solid steady icons/clock while the wallpaper moves in 3D behind them
+            // 2. Main Home Content — rock-solid steady icons/clock + Concept A Figma Live Canvas Spacing Editor
+            var liveClockTopDp by remember(settings.clockTopPaddingDp) { mutableFloatStateOf(settings.clockTopPaddingDp.toFloat()) }
+            var liveWidgetGapDp by remember(settings.widgetGapDp) { mutableFloatStateOf(settings.widgetGapDp.toFloat()) }
+            var liveAppsGapDp by remember(settings.homeTopSpacerDp) { mutableFloatStateOf((18 + settings.homeTopSpacerDp).toFloat()) }
+            var draggingSection by remember { mutableStateOf<String?>(null) }
+
+            val editScale by animateFloatAsState(
+                targetValue = if (isLayoutEditMode) 0.93f else 1f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                label = "layoutEditScale"
+            )
+            val editAccent = Color(settings.palette.accentArgb)
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -484,63 +499,202 @@ fun HomeScreen(
                     .graphicsLayer {
                         val p = drawerProgress.value
                         alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
+                        scaleX = editScale
+                        scaleY = editScale
                         translationY = -p * 28f + swipeDownBobPx.value
                     }
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(start = 24.dp, end = 34.dp, top = 38.dp, bottom = 18.dp)
-            ) {
-                ClockAndCalendarHeader(
-                    now = now,
-                    nextAlarmLabel = if (settings.showNextAlarm) uiState.nextAlarmLabel else null,
-                    nextEvent = uiState.nextEvent,
-                    weather = weatherState,
-                    hasCalendarPermission = uiState.hasCalendarPermission,
-                    calendarPillEnabled = settings.calendarPillEnabled,
-                    settings = settings,
-                    onClockClick = viewModel::launchClockApp,
-                    onWeatherClick = { isWeatherPopupOpen = true },
-                    onCalendarClick = {
-                        if (uiState.hasCalendarPermission) {
-                            isCalendarPopupOpen = true
+                    .then(
+                        if (isLayoutEditMode) {
+                            Modifier
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(26.dp))
+                                .background(Color.Black.copy(alpha = 0.22f))
+                                .border(1.5.dp, editAccent.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
+                                .padding(start = 16.dp, end = 22.dp, bottom = 74.dp)
                         } else {
-                            calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                            Modifier.padding(start = 24.dp, end = 34.dp, bottom = 18.dp)
                         }
-                    }
-                )
+                    )
+            ) {
+                // Top Edge <-> Clock gap (live ruler in Edit Layout mode)
+                if (isLayoutEditMode) {
+                    LayoutRulerGap(
+                        heightDp = liveClockTopDp.coerceAtLeast(16f),
+                        label = "${liveClockTopDp.toInt()}dp",
+                        accent = editAccent,
+                        highlighted = draggingSection == "clock",
+                        onDragDeltaDp = { d ->
+                            draggingSection = "clock"
+                            liveClockTopDp = (liveClockTopDp + d).coerceIn(6f, 140f)
+                        },
+                        onDragEnd = {
+                            draggingSection = null
+                            viewModel.setClockTopPaddingDp(liveClockTopDp.toInt())
+                        }
+                    )
+                } else {
+                    Spacer(Modifier.height(liveClockTopDp.dp))
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (isLayoutEditMode) {
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        if (draggingSection == "clock") editAccent.copy(alpha = 0.14f)
+                                        else Color.White.copy(alpha = 0.04f)
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (draggingSection == "clock") editAccent else editAccent.copy(alpha = 0.35f),
+                                        RoundedCornerShape(16.dp)
+                                    )
+                                    .pointerInput(Unit) {
+                                        detectVerticalDragGestures(
+                                            onDragStart = { draggingSection = "clock" },
+                                            onVerticalDrag = { _, dy ->
+                                                liveClockTopDp = (liveClockTopDp + dy / density.density).coerceIn(6f, 140f)
+                                            },
+                                            onDragEnd = {
+                                                draggingSection = null
+                                                viewModel.setClockTopPaddingDp(liveClockTopDp.toInt())
+                                            },
+                                            onDragCancel = { draggingSection = null }
+                                        )
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            } else Modifier
+                        )
+                ) {
+                    ClockAndCalendarHeader(
+                        now = now,
+                        nextAlarmLabel = if (settings.showNextAlarm) uiState.nextAlarmLabel else null,
+                        nextEvent = uiState.nextEvent,
+                        weather = weatherState,
+                        hasCalendarPermission = uiState.hasCalendarPermission,
+                        calendarPillEnabled = settings.calendarPillEnabled,
+                        settings = settings,
+                        onClockClick = { if (!isLayoutEditMode) viewModel.launchClockApp() },
+                        onWeatherClick = { if (!isLayoutEditMode) isWeatherPopupOpen = true },
+                        onCalendarClick = {
+                            if (!isLayoutEditMode) {
+                                if (uiState.hasCalendarPermission) {
+                                    isCalendarPopupOpen = true
+                                } else {
+                                    calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                                }
+                            }
+                        }
+                    )
+                }
 
                 val hasNonMediaWidget = stackedWidgets.any { it.type != WidgetType.BUILT_IN_MEDIA }
                 val shouldShowWidgetStack = !settings.hideMediaWhenIdle || mediaState.title.isNotBlank() || hasNonMediaWidget
 
                 AnimatedVisibility(
-                    visible = shouldShowWidgetStack,
+                    visible = shouldShowWidgetStack || isLayoutEditMode,
                     enter = fadeIn(tween(220)) + expandVertically(tween(240)),
                     exit = fadeOut(tween(180)) + shrinkVertically(tween(200))
                 ) {
                     Column {
-                        Spacer(Modifier.height(14.dp))
-                        WidgetStackCard(
-                            hazeState = hazeState,
-                            settings = settings,
-                            stackedWidgets = stackedWidgets,
-                            appWidgetHostManager = appWidgetHostManager,
-                            mediaState = mediaState,
-                            nextEvent = uiState.nextEvent,
-                            tiltXProvider = tiltXProvider,
-                            tiltYProvider = tiltYProvider,
-                            onMediaPlayPause = viewModel::toggleMediaPlayPause,
-                            onMediaNext = viewModel::mediaSkipNext,
-                            onMediaPrev = viewModel::mediaSkipPrevious,
-                            onMediaSeek = viewModel::mediaSeekTo,
-                            onOpenWidgetManager = { isWidgetManagerOpen = true },
-                            onOpenMusic = viewModel::openMusicApp,
-                            onEnableMediaAccess = viewModel::openNotificationAccessSettings,
-                            onOpenCalendar = { isCalendarPopupOpen = true }
-                        )
+                        if (isLayoutEditMode) {
+                            LayoutRulerGap(
+                                heightDp = liveWidgetGapDp.coerceAtLeast(18f),
+                                label = "${liveWidgetGapDp.toInt()}dp",
+                                accent = editAccent,
+                                highlighted = draggingSection == "widget",
+                                onDragDeltaDp = { d ->
+                                    draggingSection = "widget"
+                                    liveWidgetGapDp = (liveWidgetGapDp + d).coerceIn(0f, 96f)
+                                },
+                                onDragEnd = {
+                                    draggingSection = null
+                                    viewModel.setWidgetGapDp(liveWidgetGapDp.toInt())
+                                }
+                            )
+                        } else {
+                            Spacer(Modifier.height(liveWidgetGapDp.dp))
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (isLayoutEditMode) {
+                                        Modifier
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(
+                                                if (draggingSection == "widget") editAccent.copy(alpha = 0.14f)
+                                                else Color.White.copy(alpha = 0.04f)
+                                            )
+                                            .border(
+                                                1.dp,
+                                                if (draggingSection == "widget") editAccent else editAccent.copy(alpha = 0.35f),
+                                                RoundedCornerShape(16.dp)
+                                            )
+                                            .pointerInput(Unit) {
+                                                detectVerticalDragGestures(
+                                                    onDragStart = { draggingSection = "widget" },
+                                                    onVerticalDrag = { _, dy ->
+                                                        liveWidgetGapDp = (liveWidgetGapDp + dy / density.density).coerceIn(0f, 96f)
+                                                    },
+                                                    onDragEnd = {
+                                                        draggingSection = null
+                                                        viewModel.setWidgetGapDp(liveWidgetGapDp.toInt())
+                                                    },
+                                                    onDragCancel = { draggingSection = null }
+                                                )
+                                            }
+                                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    } else Modifier
+                                )
+                        ) {
+                            WidgetStackCard(
+                                hazeState = hazeState,
+                                settings = settings,
+                                stackedWidgets = stackedWidgets,
+                                appWidgetHostManager = appWidgetHostManager,
+                                mediaState = mediaState,
+                                nextEvent = uiState.nextEvent,
+                                tiltXProvider = tiltXProvider,
+                                tiltYProvider = tiltYProvider,
+                                onMediaPlayPause = viewModel::toggleMediaPlayPause,
+                                onMediaNext = viewModel::mediaSkipNext,
+                                onMediaPrev = viewModel::mediaSkipPrevious,
+                                onMediaSeek = viewModel::mediaSeekTo,
+                                onOpenWidgetManager = { if (!isLayoutEditMode) isWidgetManagerOpen = true },
+                                onOpenMusic = viewModel::openMusicApp,
+                                onEnableMediaAccess = viewModel::openNotificationAccessSettings,
+                                onOpenCalendar = { if (!isLayoutEditMode) isCalendarPopupOpen = true }
+                            )
+                        }
                     }
                 }
 
-                Spacer(Modifier.height((18 + settings.homeTopSpacerDp).dp))
+                // Widget <-> Apps gap (live ruler in Edit Layout mode)
+                if (isLayoutEditMode) {
+                    LayoutRulerGap(
+                        heightDp = liveAppsGapDp.coerceAtLeast(18f),
+                        label = "${liveAppsGapDp.toInt()}dp",
+                        accent = editAccent,
+                        highlighted = draggingSection == "apps",
+                        onDragDeltaDp = { d ->
+                            draggingSection = "apps"
+                            liveAppsGapDp = (liveAppsGapDp + d).coerceIn(4f, 158f)
+                        },
+                        onDragEnd = {
+                            draggingSection = null
+                            viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(0, 140))
+                        }
+                    )
+                } else {
+                    Spacer(Modifier.height(liveAppsGapDp.dp))
+                }
 
                 val homeBaseApps = if (settings.useMostUsedApps && mostUsedApps.isNotEmpty()) {
                     mostUsedApps
@@ -577,7 +731,40 @@ fun HomeScreen(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(settings.appListSpacingDp.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(settings.appListSpacingDp.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (isLayoutEditMode) {
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        if (draggingSection == "apps") editAccent.copy(alpha = 0.14f)
+                                        else Color.White.copy(alpha = 0.04f)
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (draggingSection == "apps") editAccent else editAccent.copy(alpha = 0.35f),
+                                        RoundedCornerShape(16.dp)
+                                    )
+                                    .pointerInput(Unit) {
+                                        detectVerticalDragGestures(
+                                            onDragStart = { draggingSection = "apps" },
+                                            onVerticalDrag = { _, dy ->
+                                                liveAppsGapDp = (liveAppsGapDp + dy / density.density).coerceIn(4f, 158f)
+                                            },
+                                            onDragEnd = {
+                                                draggingSection = null
+                                                viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(0, 140))
+                                            },
+                                            onDragCancel = { draggingSection = null }
+                                        )
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                            } else Modifier
+                        )
+                ) {
                     displayedApps.forEach { app ->
                         val hasFolder = uiState.folderAppsByParent[app.componentKey]?.isNotEmpty() == true
                         val inlineNotif = if (settings.showNotificationPreviews) notifications[app.packageName] else null
@@ -619,7 +806,7 @@ fun HomeScreen(
             }
 
             // 3. Auto-Hiding Parabolic Alphabet Scrubber
-            if (isHomeInteractive && !anyOverlayOpen) {
+            if (isHomeInteractive && !anyOverlayOpen && !isLayoutEditMode) {
                 AlphabetScrubberOverlay(
                     hazeState = hazeState,
                     settings = settings,
@@ -851,6 +1038,10 @@ fun HomeScreen(
                     onApplySavedTheme = viewModel::applySavedTheme,
                     onDeleteSavedTheme = viewModel::deleteSavedTheme,
                     onOpenLookPreview = { isLookPreviewOpen = true },
+                    onOpenLayoutEditMode = {
+                        isSettingsOpen = false
+                        isLayoutEditMode = true
+                    },
                     onOpenWidgetManager = { isWidgetManagerOpen = true },
                     onRestoreFavorites = viewModel::restoreDefaultFavorites,
                     onExportBackup = { exportBackupLauncher.launch("glasslauncher-backup.json") },
@@ -1071,8 +1262,118 @@ fun HomeScreen(
                     }
                 }
             }
+            // 14. Concept A Figma Live Canvas Floating Control Bar
+            AnimatedVisibility(
+                visible = isLayoutEditMode,
+                enter = slideInVertically(tween(220)) { it } + fadeIn(tween(180)),
+                exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(150)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+            ) {
+                val accent = Color(settings.palette.accentArgb)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .background(Color(settings.palette.tintArgb).copy(alpha = 0.90f))
+                        .border(1.dp, accent.copy(alpha = 0.55f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Reset",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .clickable { viewModel.resetLayoutSpacing() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Rows", color = Color.White.copy(alpha = 0.65f), fontSize = 11.5.sp)
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .clickable { viewModel.setAppListSpacingDp((settings.appListSpacingDp - 2).coerceAtLeast(0)) },
+                            contentAlignment = Alignment.Center
+                        ) { Text("−", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        Text("${settings.appListSpacingDp}dp", color = accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .clickable { viewModel.setAppListSpacingDp((settings.appListSpacingDp + 2).coerceAtMost(18)) },
+                            contentAlignment = Alignment.Center
+                        ) { Text("+", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    Text(
+                        text = "Done",
+                        color = Color(0xFF0A0C12),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .clickable { isLayoutEditMode = false }
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+            }
         }
     }
+    }
+}
+
+@Composable
+private fun LayoutRulerGap(
+    heightDp: Float,
+    label: String,
+    accent: Color,
+    highlighted: Boolean,
+    onDragDeltaDp: (Float) -> Unit,
+    onDragEnd: () -> Unit
+) {
+    val density = LocalDensity.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(heightDp.dp)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { _, dy -> onDragDeltaDp(dy / density.density) },
+                    onDragEnd = onDragEnd,
+                    onDragCancel = onDragEnd
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(if (highlighted) 2.dp else 1.2.dp)
+                .fillMaxSize()
+                .background(accent.copy(alpha = if (highlighted) 0.95f else 0.55f))
+        )
+        Text(
+            text = label,
+            color = Color(0xFF07101C),
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (highlighted) Color.White else accent)
+                .padding(horizontal = 7.dp, vertical = 1.dp)
+        )
     }
 }
 
