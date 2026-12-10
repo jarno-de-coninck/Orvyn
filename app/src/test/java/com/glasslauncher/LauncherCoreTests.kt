@@ -5,6 +5,7 @@ import com.glasslauncher.data.model.SwipeDownAction
 import com.glasslauncher.data.model.WeatherPosition
 import com.glasslauncher.data.repository.InstantAnswerRepository
 import com.glasslauncher.data.repository.UpdateRepository
+import com.glasslauncher.ui.drawer.computeDrawerScrollEnabled
 import com.glasslauncher.ui.home.CHANGELOG_ENTRIES
 import com.glasslauncher.ui.home.cleanCalendarTitle
 import com.glasslauncher.ui.settings.LOOK_PRESETS
@@ -157,5 +158,22 @@ class LauncherCoreTests {
         val snappedFar = if (abs(far - origin) < 0.032f) origin else far
         assertEquals(origin, snappedNear, 0.0001f)
         assertEquals(far, snappedFar, 0.0001f)
+    }
+
+    // --- 9. App Drawer Scroll Hysteresis (No Scroll-On-Open, Smooth Drag-Down-To-Close) ---
+
+    @Test
+    fun `drawer scroll stays locked while opening and stays unlocked while dragging down to close`() {
+        var enabled = false
+        enabled = computeDrawerScrollEnabled(enabled, 0.0f)
+        assertFalse(enabled)
+        enabled = computeDrawerScrollEnabled(enabled, 0.55f)
+        assertFalse("Should stay locked while opening", enabled)
+        enabled = computeDrawerScrollEnabled(enabled, 0.99f)
+        assertTrue("Should unlock once settled open", enabled)
+        enabled = computeDrawerScrollEnabled(enabled, 0.65f)
+        assertTrue("Must remain unlocked while dragging down to close", enabled)
+        enabled = computeDrawerScrollEnabled(enabled, 0.01f)
+        assertFalse("Should lock again once fully closed", enabled)
     }
 }

@@ -866,6 +866,7 @@ fun HomeScreen(
                 hazeState = hazeState,
                 settings = settings,
                 isDrawerOpen = isDrawerFullyOpen,
+                drawerProgressProvider = { drawerProgress.value },
                 query = drawerQuery,
                 instantAnswer = instantAnswer,
                 matchingContacts = matchingContacts,

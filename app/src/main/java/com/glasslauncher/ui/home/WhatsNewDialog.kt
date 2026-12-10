@@ -45,6 +45,13 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
+        version = "v1.4.4",
+        highlights = listOf(
+            "Fixed dragging the App Drawer down to close smoothly while keeping accidental scroll-on-open locked",
+            "OTA updater now prefers Orvyn-*.apk release assets"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.4.3",
         highlights = listOf(
             "Smoother home-return spring settle when closing apps across Android 13, 14, 15, and 16+",

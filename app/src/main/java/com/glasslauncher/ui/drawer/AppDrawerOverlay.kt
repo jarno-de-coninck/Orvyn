@@ -56,7 +56,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,11 +99,18 @@ import dev.chrisbanes.haze.hazeChild
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 
+internal fun computeDrawerScrollEnabled(wasEnabled: Boolean, drawerProgress: Float): Boolean = when {
+    drawerProgress <= 0.02f -> false
+    drawerProgress >= 0.985f -> true
+    else -> wasEnabled
+}
+
 @Composable
 fun AppDrawerOverlay(
     hazeState: HazeState,
     settings: LauncherSettings,
     isDrawerOpen: Boolean,
+    drawerProgressProvider: () -> Float,
     query: String,
     instantAnswer: InstantAnswer?,
     matchingContacts: ImmutableList<QuickContactInfo>,
@@ -139,22 +148,34 @@ fun AppDrawerOverlay(
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    var isListScrollEnabled by remember { mutableStateOf(false) }
 
-    // Reset scroll position and respect auto-keyboard preference on drawer open/close
+    // Hysteresis lock: prevents accidental scroll while sliding open, stays unlocked while dragging down to close
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { drawerProgressProvider() }.collect { p ->
+            val next = computeDrawerScrollEnabled(isListScrollEnabled, p)
+            if (next != isListScrollEnabled) {
+                isListScrollEnabled = next
+                if (!next) {
+                    listState.scrollToItem(0)
+                }
+            }
+        }
+    }
+
+    // Respect auto-keyboard preference on drawer open/close
     LaunchedEffect(isDrawerOpen, settings.drawerAutoKeyboard) {
         if (isDrawerOpen) {
-            listState.scrollToItem(0)
             if (settings.drawerAutoKeyboard) {
                 runCatching { focusRequester.requestFocus() }
                 keyboardController?.show()
             }
         } else {
             keyboardController?.hide()
-            listState.scrollToItem(0)
         }
     }
 
-    // Allows pulling down smoothly when the list is already scrolled to the very top
+    // Allows pulling down smoothly when the list is at the very top, or pushing back up mid-close
     val pullDownConnection = remember(listState) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -164,17 +185,21 @@ fun AppDrawerOverlay(
                     onDragDelta(available.y)
                     return Offset(0f, available.y)
                 }
+                if (drawerProgressProvider() < 0.999f && available.y < 0f && source == NestedScrollSource.UserInput) {
+                    onDragDelta(available.y)
+                    return Offset(0f, available.y)
+                }
                 return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 val atTop = listState.firstVisibleItemIndex == 0 &&
                     listState.firstVisibleItemScrollOffset == 0
-                if (atTop && available.y > 400f) {
+                val pulledDown = drawerProgressProvider() < 0.995f
+                if ((atTop && available.y > 350f) || pulledDown) {
                     onDragSettled(available.y)
                     return available
                 }
-                onDragSettled(0f)
                 return Velocity.Zero
             }
         }
@@ -296,7 +321,7 @@ fun AppDrawerOverlay(
 
             LazyColumn(
                 state = listState,
-                userScrollEnabled = isDrawerOpen,
+                userScrollEnabled = isListScrollEnabled,
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(pullDownConnection),

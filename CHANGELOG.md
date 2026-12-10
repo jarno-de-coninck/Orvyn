@@ -2,6 +2,10 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.4
+- **Smooth App Drawer Drag-Down & Hysteresis**: Fixed dragging the App Drawer down to close by using a hysteresis scroll lock (stays locked while sliding open to prevent accidental scroll, stays unlocked while dragging down so the drawer follows your finger 1:1).
+- **OTA Updater & Release Workflow**: Updated OTA asset selection to always prefer `Orvyn-*.apk`.
+
 ## v1.4.3
 - **Smoother App-Exit & Launch Transitions**: Added GPU-accelerated home-return spring settle on `ON_RESUME`, smooth scale/fade app launch animations, Android 14/15/16+ `overrideActivityTransition`, and native predictive-back manifest support (`enableOnBackInvokedCallback`).
 
