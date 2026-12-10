@@ -364,4 +364,14 @@ class SettingsDataStore @Inject constructor(
     suspend fun updateWeatherPosition(position: WeatherPosition) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.WEATHER_POSITION] = position.name }
     }
+
+    suspend fun updateClockLaunchPackage(packageName: String?) {
+        context.settingsDataStore.edit { prefs ->
+            if (packageName.isNullOrBlank()) {
+                prefs.remove(Keys.CLOCK_LAUNCH_PKG)
+            } else {
+                prefs[Keys.CLOCK_LAUNCH_PKG] = packageName
+            }
+        }
+    }
 }

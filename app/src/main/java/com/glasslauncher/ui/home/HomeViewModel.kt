@@ -948,6 +948,10 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsDataStore.updateWeatherPosition(position) }
     }
 
+    fun setClockLaunchPackage(packageName: String?) {
+        viewModelScope.launch { settingsDataStore.updateClockLaunchPackage(packageName) }
+    }
+
     fun setAutoHideAlphabet(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.updateAutoHideAlphabet(enabled) }
     }

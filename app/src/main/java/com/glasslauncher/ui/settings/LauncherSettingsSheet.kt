@@ -114,6 +114,7 @@ fun LauncherSettingsSheet(
     hazeState: HazeState,
     settings: LauncherSettings,
     favorites: ImmutableList<AppInfo>,
+    allApps: ImmutableList<AppInfo>,
     installedIconPacks: ImmutableList<IconPackInfo>,
     hiddenApps: ImmutableList<AppInfo>,
     savedThemes: ImmutableList<SavedTheme>,
@@ -157,6 +158,7 @@ fun LauncherSettingsSheet(
     onSetUse24HourClock: (Boolean) -> Unit,
     onSetShowWeatherInHeader: (Boolean) -> Unit,
     onSetWeatherPosition: (com.glasslauncher.data.model.WeatherPosition) -> Unit,
+    onSetClockLaunchPackage: (String?) -> Unit,
     onSetCalendarPillEnabled: (Boolean) -> Unit,
     onSetShowNextAlarm: (Boolean) -> Unit,
     onSetIconShape: (IconShapeStyle) -> Unit,
@@ -187,6 +189,7 @@ fun LauncherSettingsSheet(
     var selectedTab by remember { mutableIntStateOf(0) }
     var isSavingTheme by remember { mutableStateOf(false) }
     var newThemeName by remember { mutableStateOf("") }
+    var isPickingClockApp by remember { mutableStateOf(false) }
 
     val tabs = remember {
         listOf(
@@ -980,6 +983,104 @@ fun LauncherSettingsSheet(
                                 SettingSwitchRow("Auto-Open Keyboard in Drawer", settings.drawerAutoKeyboard, accent, onSetDrawerAutoKeyboard)
                                 SettingSwitchRow("Show Recent Apps in Drawer", settings.drawerShowRecents, accent, onSetDrawerShowRecents)
                                 SettingSwitchRow("Online Suggestions & Knowledge Cards", settings.drawerOnlineSearch, accent, onSetDrawerOnlineSearch)
+
+                                val activeClockLabel = remember(settings.clockLaunchPackage, allApps) {
+                                    settings.clockLaunchPackage?.let { pkg ->
+                                        allApps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                                    } ?: "System Default Clock"
+                                }
+                                ActionLinkRow(
+                                    title = "Clock Tap App",
+                                    subtitle = activeClockLabel,
+                                    onClick = { isPickingClockApp = !isPickingClockApp }
+                                )
+                                if (isPickingClockApp) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color.Black.copy(alpha = 0.24f))
+                                            .padding(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(if (settings.clockLaunchPackage == null) accent.copy(alpha = 0.22f) else Color.Transparent)
+                                                .clickable {
+                                                    onSetClockLaunchPackage(null)
+                                                    isPickingClockApp = false
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("System Default Clock", fontSize = 12.5.sp, color = Color.White)
+                                            if (settings.clockLaunchPackage == null) {
+                                                Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(15.dp))
+                                            }
+                                        }
+                                        val sortedClockCandidates = remember(allApps) {
+                                            allApps.sortedByDescending { app ->
+                                                val l = app.label.lowercase()
+                                                val p = app.packageName.lowercase()
+                                                l.contains("clock") || l.contains("alarm") || l.contains("timer") || l.contains("sleep") ||
+                                                    p.contains("clock") || p.contains("alarm")
+                                            }
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(max = 220.dp)
+                                                .verticalScroll(rememberScrollState()),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                        sortedClockCandidates.forEach { app ->
+                                            val isSelected = settings.clockLaunchPackage == app.packageName
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(9.dp))
+                                                    .background(if (isSelected) accent.copy(alpha = 0.22f) else Color.Transparent)
+                                                    .clickable {
+                                                        onSetClockLaunchPackage(app.packageName)
+                                                        isPickingClockApp = false
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    SquircleAppIcon(
+                                                        app = app,
+                                                        iconPackKey = settings.iconPackPackage,
+                                                        loadIcon = loadIcon,
+                                                        size = 22.dp,
+                                                        iconFilter = settings.iconFilterStyle,
+                                                        iconShape = settings.iconShape,
+                                                        cachedIconProvider = cachedIconProvider
+                                                    )
+                                                    Text(
+                                                        text = app.label,
+                                                        fontSize = 12.5.sp,
+                                                        color = Color.White.copy(alpha = 0.92f),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                if (isSelected) {
+                                                    Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(15.dp))
+                                                }
+                                            }
+                                        }
+                                        }
+                                    }
+                                }
                             }
 
                             if (hiddenApps.isNotEmpty()) {
