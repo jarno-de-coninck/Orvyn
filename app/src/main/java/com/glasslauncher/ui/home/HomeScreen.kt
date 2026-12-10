@@ -99,6 +99,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.glasslauncher.BuildConfig
 import com.glasslauncher.data.model.AppInfo
@@ -507,6 +509,27 @@ fun HomeScreen(
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
                 label = "layoutEditScale"
             )
+            // Silky GPU-accelerated spring settle when returning to Home from another app (Android 13/14/15/16+)
+            val homeReturnScale = remember { Animatable(1f) }
+            var leftHome by remember { mutableStateOf(false) }
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+                leftHome = true
+            }
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (leftHome) {
+                    leftHome = false
+                    scope.launch {
+                        homeReturnScale.snapTo(0.955f)
+                        homeReturnScale.animateTo(
+                            1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        )
+                    }
+                }
+            }
             val editAccent = Color(settings.palette.accentArgb)
 
             Column(
@@ -515,9 +538,10 @@ fun HomeScreen(
                     .then(if (homeContentBlurDp > 0.5f) Modifier.blur(homeContentBlurDp.dp) else Modifier)
                     .graphicsLayer {
                         val p = drawerProgress.value
+                        val combinedScale = editScale * homeReturnScale.value
                         alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
-                        scaleX = editScale
-                        scaleY = editScale
+                        scaleX = combinedScale
+                        scaleY = combinedScale
                         translationY = -p * 28f + swipeDownBobPx.value
                     }
                     .statusBarsPadding()

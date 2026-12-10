@@ -2,6 +2,9 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.3
+- **Smoother App-Exit & Launch Transitions**: Added GPU-accelerated home-return spring settle on `ON_RESUME`, smooth scale/fade app launch animations, Android 14/15/16+ `overrideActivityTransition`, and native predictive-back manifest support (`enableOnBackInvokedCallback`).
+
 ## v1.4.2
 - **Fixed App Drawer Scroll-On-Open**: Locked list scrolling until the drawer finishes opening (`> 98.5%`) and reset scroll position cleanly to the top on open/close so upward swipe momentum never accidentally scrolls down the app list.
 - **Swipe-Down Notification Shade Fallback**: Added a `StatusBarManager` fallback when Accessibility Service is not yet bound so pulling down notifications is more resilient.

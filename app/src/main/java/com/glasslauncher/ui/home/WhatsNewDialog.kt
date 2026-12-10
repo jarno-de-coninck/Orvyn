@@ -45,6 +45,13 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
+        version = "v1.4.3",
+        highlights = listOf(
+            "Smoother home-return spring settle when closing apps across Android 13, 14, 15, and 16+",
+            "Added smooth scale/fade app launch transitions and Android 14+ native predictive back support"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.4.2",
         highlights = listOf(
             "Fixed App Drawer accidentally scrolling down while swiping up to open (locks list scroll until settled and always starts cleanly at the top)",

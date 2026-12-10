@@ -2,6 +2,7 @@ package com.glasslauncher
 
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -31,8 +32,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Never show Android 14's system splash screen logo on a home launcher
+        // Never show Android 14+ system splash screen logo on a home launcher
         splashScreen.setOnExitAnimationListener { it.remove() }
+        // Smooth home-return transition on Android 14/15/16+ (API 34+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(
+                OVERRIDE_TRANSITION_OPEN,
+                R.anim.home_enter,
+                android.R.anim.fade_out,
+                Color.TRANSPARENT
+            )
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
