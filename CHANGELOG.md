@@ -7,6 +7,7 @@ All notable changes to Orvyn Launcher are documented here.
 - **7-Category Drill-Down Settings**: Reorganized all settings into 7 clean, scannable categories with a live Home mini-preview and quick **Themes** & **Edit Spacing** hero buttons.
 - **Silky Live Spacing Editor**: 1-tap `↕ Spacing` from any app's long-press menu with smooth screen-space drag physics and exact 1:1 `0dp` rulers.
 - **Clock Tap App Picker**: Pick any alarm or clock app in Settings → Widgets, Gestures & Drawer → Clock Tap App.
+- **Refreshed Onboarding & In-App Changelog**: Updated the 4-step interactive intro tutorial and in-app What's New sheet to match v1.4, backed by expanded unit tests (including an automated changelog-version sync guard).
 
 ## v1.3.2
 - **Clean Smart-Shortener Header**: Automatically trims course-code prefixes/suffixes so your next class and classroom display cleanly (`13:00 IT studio · JRCZRC201`) with zero clutter.

@@ -38,12 +38,31 @@ import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 
-private data class ChangelogEntry(
+internal data class ChangelogEntry(
     val version: String,
     val highlights: List<String>
 )
 
-private val CHANGELOG_ENTRIES = listOf(
+internal val CHANGELOG_ENTRIES = listOf(
+    ChangelogEntry(
+        version = "v1.4.0",
+        highlights = listOf(
+            "Rebranded to Orvyn Launcher with bespoke orbital-ring adaptive & monochrome icons",
+            "Live Figma-style Spacing Editor (↕ Spacing) with exact 0dp rulers & smooth screen-space dragging",
+            "Reorganized 7-category Settings hub with live mini home preview & real-icon style cards",
+            "Smart-shortened calendar header, configurable Weather position, and custom Clock tap app picker",
+            "Automatic 30-minute background OTA update check with floating Liquid Glass update pill"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.3.0",
+        highlights = listOf(
+            "16 full-screen themes that apply native Android wallpapers, matching glass tints, clocks & icon styles",
+            "My Saved Themes: snapshot and restore custom wallpaper photos + full launcher setups in 1 tap",
+            "Studio Icon Engine: 6 icon shapes (including organic Pebble), 7 built-in filters, and third-party Icon Packs",
+            "Fixed 3D gyroscope parallax (wallpaper-only motion, steady icons) & swipe-to-dismiss inline notifications"
+        )
+    ),
     ChangelogEntry(
         version = "v1.2.0",
         highlights = listOf(

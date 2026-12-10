@@ -140,8 +140,15 @@ class HomeViewModel @Inject constructor(
     private val _homeGestureEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val homeGestureEvents: SharedFlow<Unit> = _homeGestureEvents.asSharedFlow()
 
+    private val _replayOnboardingEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val replayOnboardingEvents: SharedFlow<Unit> = _replayOnboardingEvents.asSharedFlow()
+
     fun onHomeGestureTriggered() {
         _homeGestureEvents.tryEmit(Unit)
+    }
+
+    fun requestOnboardingPreview() {
+        _replayOnboardingEvents.tryEmit(Unit)
     }
 
     fun listAvailableWidgets(): List<AvailableWidgetInfo> = appWidgetHostManager.listInstalledWidgets()

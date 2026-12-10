@@ -181,7 +181,7 @@ fun OnboardingOverlay(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "A minimal, one-handed launcher built around frosted glass surfaces, gyroscope parallax, and instant search. Everything stays on your device.",
+                                text = "A minimal, one-handed launcher built around frosted Liquid Glass, 16 full-screen themes, 3D parallax, live spacing controls, and instant search — 100% on-device.",
                                 color = Color.White.copy(alpha = 0.74f),
                                 fontSize = 13.5.sp,
                                 lineHeight = 19.sp
@@ -190,7 +190,7 @@ fun OnboardingOverlay(
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Image,
                                 title = "Pick your wallpaper",
-                                subtitle = "Glass tints and parallax adapt automatically",
+                                subtitle = "Optional — keep your current Android wallpaper or explore 16 themes in Settings",
                                 done = !settings.wallpaperFilePath.isNullOrBlank(),
                                 onClick = onPickWallpaper
                             )
@@ -301,7 +301,7 @@ fun OnboardingOverlay(
 
                         2 -> Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Text(
-                                text = "Quick Gestures",
+                                text = "Gestures & Studio Tools",
                                 color = Color.White,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -309,27 +309,27 @@ fun OnboardingOverlay(
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeUp,
                                 title = "Swipe up anywhere",
-                                subtitle = "App Drawer, instant math/units, contacts & quick toggles"
+                                subtitle = "App Drawer, instant math/units/currency, contacts & quick toggles"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeRight,
                                 title = "Swipe right on an app",
-                                subtitle = "Pop-up folders, app shortcuts & inline quick-reply"
+                                subtitle = "Pop-up folders, app shortcuts & swipeable inline notifications"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeDown,
                                 title = "Swipe down anywhere",
-                                subtitle = "Pull down the Android notification shade"
+                                subtitle = "Notification shade, Search, or Lock (customizable in Settings)"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.Lock,
-                                title = "Double-tap empty space",
-                                subtitle = "Lock screen instantly (and hold+drag vinyl to seek music)"
+                                title = "Hold & drag vinyl · Double-tap space",
+                                subtitle = "Scrub music timeline smoothly, or double-tap wallpaper to lock"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.TouchApp,
                                 title = "Long-press any app",
-                                subtitle = "Pin, rename, reorder, or open Orvyn Settings"
+                                subtitle = "Pin, rename, open Live Spacing Editor (↕ Spacing), or Orvyn Settings"
                             )
                         }
 

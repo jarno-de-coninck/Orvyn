@@ -37,6 +37,9 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
+        if (intent?.getBooleanExtra("replay_onboarding", false) == true) {
+            viewModel.requestOnboardingPreview()
+        }
         setContent {
             GlassLauncherTheme {
                 HomeScreen(
@@ -52,7 +55,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Swiping up on the Android Home gesture pill while inside the drawer closes it smoothly & hides IME
         hideKeyboard()
-        viewModel.onHomeGestureTriggered()
+        if (intent.getBooleanExtra("replay_onboarding", false)) {
+            viewModel.requestOnboardingPreview()
+        } else {
+            viewModel.onHomeGestureTriggered()
+        }
     }
 
     override fun onStart() {

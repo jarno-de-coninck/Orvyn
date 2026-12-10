@@ -208,6 +208,15 @@ fun HomeScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.replayOnboardingEvents.collect {
+            isSettingsOpen = false
+            isLookPreviewOpen = false
+            isLayoutEditMode = false
+            forceShowOnboarding = true
+        }
+    }
+
     // Swiping up on Android Home gesture pill while in drawer, scrubber, or overlays returns cleanly to Favorites
     LaunchedEffect(Unit) {
         viewModel.homeGestureEvents.collect {
@@ -1932,7 +1941,7 @@ private fun ClockAndCalendarHeader(
     }
 }
 
-private fun cleanCalendarTitle(raw: String): String {
+internal fun cleanCalendarTitle(raw: String): String {
     var s = raw.trim()
     // Strip boilerplate prefix like "HZ+ : ", "CS101 - ", "[ICT] "
     s = s.replace(Regex("^\\[[^\\]]+\\]\\s*"), "")

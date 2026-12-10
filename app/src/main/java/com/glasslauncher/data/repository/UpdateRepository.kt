@@ -146,15 +146,17 @@ class UpdateRepository @Inject constructor(
         }.getOrDefault(false)
     }
 
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        val lParts = latest.split('.').map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
-        val cParts = current.split('.').map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
-        val maxLen = maxOf(lParts.size, cParts.size)
-        for (i in 0 until maxLen) {
-            val l = lParts.getOrElse(i) { 0 }
-            val c = cParts.getOrElse(i) { 0 }
-            if (l != c) return l > c
+    companion object {
+        internal fun isNewerVersion(latest: String, current: String): Boolean {
+            val lParts = latest.split('.').map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+            val cParts = current.split('.').map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+            val maxLen = maxOf(lParts.size, cParts.size)
+            for (i in 0 until maxLen) {
+                val l = lParts.getOrElse(i) { 0 }
+                val c = cParts.getOrElse(i) { 0 }
+                if (l != c) return l > c
+            }
+            return false
         }
-        return false
     }
 }
