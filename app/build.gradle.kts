@@ -17,7 +17,7 @@ android {
         targetSdk = 34
         versionCode = 11
         versionName = "1.4.0"
-        buildConfigField("String", "GITHUB_REPO", "\"jarno-de-coninck/GlassLauncher\"")
+        buildConfigField("String", "GITHUB_REPO", "\"jarno-de-coninck/Orvyn\"")
     }
 
     signingConfigs {
