@@ -57,8 +57,13 @@ class UpdateRepository @Inject constructor(
                         val asset = assets.optJSONObject(i) ?: continue
                         val name = asset.optString("name")
                         if (name.endsWith(".apk", ignoreCase = true)) {
-                            apkUrl = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
-                            break
+                            val url = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+                            if (name.startsWith("Orvyn", ignoreCase = true)) {
+                                apkUrl = url
+                                break
+                            } else if (apkUrl == null) {
+                                apkUrl = url
+                            }
                         }
                     }
                 }

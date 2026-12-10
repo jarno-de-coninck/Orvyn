@@ -1,9 +1,6 @@
 name: Build & Publish APK Release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -48,18 +45,18 @@ jobs:
 
       - name: Rename release APK
         run: |
-          TAG="${GITHUB_REF_NAME:-v1.1.2}"
-          cp app/build/outputs/apk/release/app-release.apk "GlassLauncher-${TAG}.apk"
+          TAG="${GITHUB_REF_NAME:-v1.4.3}"
+          cp app/build/outputs/apk/release/app-release.apk "Orvyn-${TAG}.apk"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: GlassLauncher-*.apk
+          files: Orvyn-*.apk
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GlassLauncher-APK
-          path: GlassLauncher-*.apk
+          name: Orvyn-APK
+          path: Orvyn-*.apk
