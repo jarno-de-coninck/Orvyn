@@ -1713,7 +1713,7 @@ private fun ClockAndCalendarHeader(
                             )
                         )
                     }
-                    if (showInlineWeather && weather != null) {
+                    if (showInlineWeather) {
                         val wIcon = when {
                             weather.weatherCode in listOf(95, 96, 99) -> Icons.Rounded.Thunderstorm
                             weather.isRaining -> Icons.Rounded.WaterDrop

@@ -2,6 +2,11 @@
 
 All notable changes to GlassLauncher are documented here.
 
+## v1.3.2
+- **Clean Smart-Shortener Header**: Automatically trims course-code prefixes/suffixes so your next class and classroom display cleanly (`13:00 IT studio · JRCZRC201`) with zero clutter.
+- **Weather Position Setting**: Choose between **Top Right** or **With Date** in Settings → Layout → Clock & Header.
+- **Automatic Background Update Checks**: Checks GitHub Releases automatically every 30 minutes when returning to Home so users get prompted without ever having to check manually.
+
 ## v1.3.1
 - **Effortless Live Spacing Editor**: Added full-area touch-capture drag overlays (`↕ Drag Clock`, `↕ Drag Widget`, `↕ Drag Apps`) and taller `dp` ruler handles so dragging spacing works effortlessly with zero gesture conflict.
 - **Real-Icon Built-In Style Picker**: Built-in style cards now preview 3 of your actual favorite app icons live.
