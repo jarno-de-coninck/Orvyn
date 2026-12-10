@@ -2,6 +2,11 @@
 
 All notable changes to GlassLauncher are documented here.
 
+## v1.3.1
+- **Effortless Live Spacing Editor**: Added full-area touch-capture drag overlays (`↕ Drag Clock`, `↕ Drag Widget`, `↕ Drag Apps`) and taller `dp` ruler handles so dragging spacing works effortlessly with zero gesture conflict.
+- **Real-Icon Built-In Style Picker**: Built-in style cards now preview 3 of your actual favorite app icons live.
+- **Redesigned Launcher Studio Settings**: Live interactive Home mini-preview, 2×3 visual Clock cards, Typography cards, Home Alignment, Thumb Reach Offset, Immersive Status Bar toggle, and Customizable Swipe-Down Action.
+
 ## v1.3.0
 - **16 Radically Distinct Themes Studio**: Full-screen procedural themes that also set Android's real system wallpaper (`WallpaperManager`), harmonizing glass surface tint, accent color, clock style, icon shape, and icon filter.
 - **Redesigned 4-Tab Launcher Studio Settings**: Deep customization for Clock styles (6 styles + size + 12h/24h), Icon shapes (6 shapes), Icon size, Row spacing, Show/Hide app names, Accent swatches, Parallax depth, and third-party Icon Pack support.

@@ -38,6 +38,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -521,7 +522,7 @@ fun HomeScreen(
                 // Top Edge <-> Clock gap (live ruler in Edit Layout mode)
                 if (isLayoutEditMode) {
                     LayoutRulerGap(
-                        heightDp = liveClockTopDp.coerceAtLeast(16f),
+                        heightDp = liveClockTopDp.coerceAtLeast(28f),
                         label = "${liveClockTopDp.toInt()}dp",
                         accent = editAccent,
                         highlighted = draggingSection == "clock",
@@ -546,27 +547,14 @@ fun HomeScreen(
                                 Modifier
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(
-                                        if (draggingSection == "clock") editAccent.copy(alpha = 0.14f)
-                                        else Color.White.copy(alpha = 0.04f)
+                                        if (draggingSection == "clock") editAccent.copy(alpha = 0.18f)
+                                        else Color.White.copy(alpha = 0.05f)
                                     )
                                     .border(
-                                        1.dp,
-                                        if (draggingSection == "clock") editAccent else editAccent.copy(alpha = 0.35f),
+                                        1.2.dp,
+                                        if (draggingSection == "clock") editAccent else editAccent.copy(alpha = 0.45f),
                                         RoundedCornerShape(16.dp)
                                     )
-                                    .pointerInput(Unit) {
-                                        detectVerticalDragGestures(
-                                            onDragStart = { draggingSection = "clock" },
-                                            onVerticalDrag = { _, dy ->
-                                                liveClockTopDp = (liveClockTopDp + dy / density.density).coerceIn(6f, 140f)
-                                            },
-                                            onDragEnd = {
-                                                draggingSection = null
-                                                viewModel.setClockTopPaddingDp(liveClockTopDp.toInt())
-                                            },
-                                            onDragCancel = { draggingSection = null }
-                                        )
-                                    }
                                     .padding(horizontal = 6.dp, vertical = 4.dp)
                             } else Modifier
                         )
@@ -591,6 +579,19 @@ fun HomeScreen(
                             }
                         }
                     )
+                    if (isLayoutEditMode) {
+                        EditDragCaptureOverlay(
+                            badgeText = "↕ Drag Clock",
+                            accent = editAccent,
+                            active = draggingSection == "clock",
+                            onDragStart = { draggingSection = "clock" },
+                            onDragDeltaDp = { d -> liveClockTopDp = (liveClockTopDp + d).coerceIn(6f, 140f) },
+                            onDragEnd = {
+                                draggingSection = null
+                                viewModel.setClockTopPaddingDp(liveClockTopDp.toInt())
+                            }
+                        )
+                    }
                 }
 
                 val hasNonMediaWidget = stackedWidgets.any { it.type != WidgetType.BUILT_IN_MEDIA }
@@ -604,7 +605,7 @@ fun HomeScreen(
                     Column {
                         if (isLayoutEditMode) {
                             LayoutRulerGap(
-                                heightDp = liveWidgetGapDp.coerceAtLeast(18f),
+                                heightDp = liveWidgetGapDp.coerceAtLeast(28f),
                                 label = "${liveWidgetGapDp.toInt()}dp",
                                 accent = editAccent,
                                 highlighted = draggingSection == "widget",
@@ -629,27 +630,14 @@ fun HomeScreen(
                                         Modifier
                                             .clip(RoundedCornerShape(16.dp))
                                             .background(
-                                                if (draggingSection == "widget") editAccent.copy(alpha = 0.14f)
-                                                else Color.White.copy(alpha = 0.04f)
+                                                if (draggingSection == "widget") editAccent.copy(alpha = 0.18f)
+                                                else Color.White.copy(alpha = 0.05f)
                                             )
                                             .border(
-                                                1.dp,
-                                                if (draggingSection == "widget") editAccent else editAccent.copy(alpha = 0.35f),
+                                                1.2.dp,
+                                                if (draggingSection == "widget") editAccent else editAccent.copy(alpha = 0.45f),
                                                 RoundedCornerShape(16.dp)
                                             )
-                                            .pointerInput(Unit) {
-                                                detectVerticalDragGestures(
-                                                    onDragStart = { draggingSection = "widget" },
-                                                    onVerticalDrag = { _, dy ->
-                                                        liveWidgetGapDp = (liveWidgetGapDp + dy / density.density).coerceIn(0f, 96f)
-                                                    },
-                                                    onDragEnd = {
-                                                        draggingSection = null
-                                                        viewModel.setWidgetGapDp(liveWidgetGapDp.toInt())
-                                                    },
-                                                    onDragCancel = { draggingSection = null }
-                                                )
-                                            }
                                             .padding(horizontal = 4.dp, vertical = 2.dp)
                                     } else Modifier
                                 )
@@ -672,6 +660,19 @@ fun HomeScreen(
                                 onEnableMediaAccess = viewModel::openNotificationAccessSettings,
                                 onOpenCalendar = { if (!isLayoutEditMode) isCalendarPopupOpen = true }
                             )
+                            if (isLayoutEditMode) {
+                                EditDragCaptureOverlay(
+                                    badgeText = "↕ Drag Widget",
+                                    accent = editAccent,
+                                    active = draggingSection == "widget",
+                                    onDragStart = { draggingSection = "widget" },
+                                    onDragDeltaDp = { d -> liveWidgetGapDp = (liveWidgetGapDp + d).coerceIn(0f, 96f) },
+                                    onDragEnd = {
+                                        draggingSection = null
+                                        viewModel.setWidgetGapDp(liveWidgetGapDp.toInt())
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -679,7 +680,7 @@ fun HomeScreen(
                 // Widget <-> Apps gap (live ruler in Edit Layout mode)
                 if (isLayoutEditMode) {
                     LayoutRulerGap(
-                        heightDp = liveAppsGapDp.coerceAtLeast(18f),
+                        heightDp = liveAppsGapDp.coerceAtLeast(28f),
                         label = "${liveAppsGapDp.toInt()}dp",
                         accent = editAccent,
                         highlighted = draggingSection == "apps",
@@ -731,8 +732,7 @@ fun HomeScreen(
                     }
                 }
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(settings.appListSpacingDp.dp),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(
@@ -740,30 +740,21 @@ fun HomeScreen(
                                 Modifier
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(
-                                        if (draggingSection == "apps") editAccent.copy(alpha = 0.14f)
-                                        else Color.White.copy(alpha = 0.04f)
+                                        if (draggingSection == "apps") editAccent.copy(alpha = 0.18f)
+                                        else Color.White.copy(alpha = 0.05f)
                                     )
                                     .border(
-                                        1.dp,
-                                        if (draggingSection == "apps") editAccent else editAccent.copy(alpha = 0.35f),
+                                        1.2.dp,
+                                        if (draggingSection == "apps") editAccent else editAccent.copy(alpha = 0.45f),
                                         RoundedCornerShape(16.dp)
                                     )
-                                    .pointerInput(Unit) {
-                                        detectVerticalDragGestures(
-                                            onDragStart = { draggingSection = "apps" },
-                                            onVerticalDrag = { _, dy ->
-                                                liveAppsGapDp = (liveAppsGapDp + dy / density.density).coerceIn(4f, 158f)
-                                            },
-                                            onDragEnd = {
-                                                draggingSection = null
-                                                viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(0, 140))
-                                            },
-                                            onDragCancel = { draggingSection = null }
-                                        )
-                                    }
                                     .padding(horizontal = 4.dp, vertical = 4.dp)
                             } else Modifier
                         )
+                ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(settings.appListSpacingDp.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     displayedApps.forEach { app ->
                         val hasFolder = uiState.folderAppsByParent[app.componentKey]?.isNotEmpty() == true
@@ -800,6 +791,20 @@ fun HomeScreen(
                                 popupFolderParent = app
                             },
                             onDismissNotification = { key -> viewModel.dismissNotification(key) }
+                        )
+                    }
+                }
+                    if (isLayoutEditMode) {
+                        EditDragCaptureOverlay(
+                            badgeText = "↕ Drag Apps",
+                            accent = editAccent,
+                            active = draggingSection == "apps",
+                            onDragStart = { draggingSection = "apps" },
+                            onDragDeltaDp = { d -> liveAppsGapDp = (liveAppsGapDp + d).coerceIn(4f, 158f) },
+                            onDragEnd = {
+                                draggingSection = null
+                                viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(0, 140))
+                            }
                         )
                     }
                 }
@@ -1332,6 +1337,46 @@ fun HomeScreen(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun BoxScope.EditDragCaptureOverlay(
+    badgeText: String,
+    accent: Color,
+    active: Boolean,
+    onDragStart: () -> Unit,
+    onDragDeltaDp: (Float) -> Unit,
+    onDragEnd: () -> Unit
+) {
+    val density = LocalDensity.current
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { onDragStart() },
+                    onVerticalDrag = { change, dy ->
+                        change.consume()
+                        onDragDeltaDp(dy / density.density)
+                    },
+                    onDragEnd = onDragEnd,
+                    onDragCancel = onDragEnd
+                )
+            }
+    ) {
+        Text(
+            text = badgeText,
+            color = if (active) Color(0xFF07101C) else Color.White,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .clip(CircleShape)
+                .background(if (active) Color.White else accent.copy(alpha = 0.85f))
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        )
     }
 }
 
