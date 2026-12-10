@@ -36,23 +36,31 @@ import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.system.LoadedAppIcon
 
-// Multi-stop Liquid Glass specular catch-light rim (bright top-left reflection + crisp bottom-right bounce)
+// Clear crystal Liquid Glass specular catch-light rim (bright top-left & bottom-right refraction, zero black mud)
 private val LiquidGlassRimBrush = Brush.linearGradient(
     colors = listOf(
-        Color.White.copy(alpha = 0.62f),
+        Color.White.copy(alpha = 0.50f),
         Color.White.copy(alpha = 0.16f),
-        Color.White.copy(alpha = 0.04f),
-        Color.White.copy(alpha = 0.30f)
+        Color.White.copy(alpha = 0.08f),
+        Color.White.copy(alpha = 0.36f)
     )
 )
 
-// Smoked translucent Liquid Glass surface with subtle diagonal sheen
+// Airy clear-crystal translucent glass fill (lets wallpaper color shine through like a real frosted glass droplet)
 private val LiquidGlassFillBrush = Brush.linearGradient(
     colors = listOf(
         Color.White.copy(alpha = 0.18f),
-        Color(0xFF141A26).copy(alpha = 0.44f),
-        Color(0xFF0A0D14).copy(alpha = 0.56f)
+        Color.White.copy(alpha = 0.10f),
+        Color.White.copy(alpha = 0.14f)
     )
+)
+
+// Organic pebble / diagonal-rounded droplet shape (2 opposite corners extra rounded, matching classic clear glass icons)
+private val LiquidGlassPebbleShape = RoundedCornerShape(
+    topStartPercent = 34,
+    topEndPercent = 50,
+    bottomEndPercent = 34,
+    bottomStartPercent = 50
 )
 
 // Sculpted tactile Hardware Keycap (warm cream matte key with top bevel highlight + bottom shadow)
@@ -107,6 +115,7 @@ fun SquircleAppIcon(
     cachedIconProvider: ((AppInfo) -> LoadedAppIcon?)? = null
 ) {
     val shape = when (iconFilter) {
+        IconFilterStyle.GLASS -> LiquidGlassPebbleShape
         IconFilterStyle.MONOCHROME -> CircleShape
         IconFilterStyle.GAMEBOY_LCD -> RoundedCornerShape(5.dp)
         IconFilterStyle.PHOSPHOR_CRT -> RoundedCornerShape(7.dp)
@@ -116,7 +125,7 @@ fun SquircleAppIcon(
     }
 
     val glyphTint = when (iconFilter) {
-        IconFilterStyle.GLASS -> Color.White.copy(alpha = 0.94f)
+        IconFilterStyle.GLASS -> Color.White.copy(alpha = 0.86f)
         IconFilterStyle.MONOCHROME -> Color.White.copy(alpha = 0.96f)
         IconFilterStyle.KEYCAP -> Color(0xFF191B20)
         IconFilterStyle.CYBER_NEON -> Color(0xFF67E8F9)
@@ -128,21 +137,11 @@ fun SquircleAppIcon(
     // Virtual standalone Folder rendered in the exact active icon style
     if (app.componentKey.startsWith("folder:")) {
         StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
-            if (iconFilter == IconFilterStyle.GLASS) {
-                Icon(
-                    imageVector = Icons.Rounded.Folder,
-                    contentDescription = null,
-                    tint = Color.Black.copy(alpha = 0.35f),
-                    modifier = Modifier
-                        .size(size * 0.54f)
-                        .offset(y = 1.dp)
-                )
-            }
             Icon(
                 imageVector = Icons.Rounded.Folder,
                 contentDescription = app.label,
                 tint = glyphTint,
-                modifier = Modifier.size(size * 0.54f)
+                modifier = Modifier.size(size * 0.52f)
             )
         }
         return
@@ -192,6 +191,7 @@ fun SquircleAppIcon(
     StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
         if (icon != null) {
             val glyphPadding = when (iconFilter) {
+                IconFilterStyle.GLASS -> size * 0.14f
                 IconFilterStyle.KEYCAP -> size * 0.16f
                 IconFilterStyle.MONOCHROME -> size * 0.15f
                 IconFilterStyle.GAMEBOY_LCD -> size * 0.14f
@@ -205,11 +205,11 @@ fun SquircleAppIcon(
                         bitmap = icon.glyphBitmap,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.38f)),
+                        colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.14f)),
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(glyphPadding)
-                            .offset(y = 1.dp)
+                            .offset(y = 0.7.dp)
                     )
                 }
                 IconFilterStyle.CYBER_NEON -> {
@@ -303,7 +303,7 @@ private fun StyledIconFrame(
             .size(size)
             .clip(shape)
             .background(LiquidGlassFillBrush)
-            .border(1.dp, LiquidGlassRimBrush, shape)
+            .border(0.9.dp, LiquidGlassRimBrush, shape)
     }
 
     Box(
