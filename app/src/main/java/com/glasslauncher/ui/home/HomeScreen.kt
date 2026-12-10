@@ -28,6 +28,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -146,6 +147,8 @@ fun HomeScreen(
     val ringerModeLabel by viewModel.ringerModeLabel.collectAsStateWithLifecycle()
     val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
     val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
+    val updateDownloadProgress by viewModel.updateDownloadProgress.collectAsStateWithLifecycle()
+    var dismissedUpdateVersion by remember { mutableStateOf<String?>(null) }
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val mostUsedApps by viewModel.mostUsedApps.collectAsStateWithLifecycle()
 
@@ -826,7 +829,8 @@ fun HomeScreen(
                     onImportBackup = { importBackupLauncher.launch(arrayOf("application/json")) },
                     onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
                     onCheckUpdates = viewModel::checkForUpdates,
-                    onDownloadUpdate = viewModel::openUrl,
+                    onDownloadUpdate = { _ -> viewModel.installAvailableUpdate() },
+                    updateDownloadProgress = updateDownloadProgress,
                     onReplayIntro = { forceShowOnboarding = true },
                     onOpenWhatsNew = { forceShowWhatsNew = true },
                     onSetUseMostUsedApps = viewModel::setUseMostUsedApps,
@@ -873,7 +877,7 @@ fun HomeScreen(
                     favorites = uiState.favorites,
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
-                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter, artwork, accentArgb, iconShape, clockStyle, showLabels ->
+                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter, artwork, accentArgb, surfaceTintArgb, iconShape, clockStyle, showLabels ->
                         viewModel.applyLookPreset(
                             blurDp = blur,
                             tintAlpha = tint,
@@ -883,6 +887,7 @@ fun HomeScreen(
                             iconFilter = iconFilter,
                             themeArtwork = artwork,
                             accentArgb = accentArgb,
+                            surfaceTintArgb = surfaceTintArgb,
                             iconShape = iconShape,
                             clockStyle = clockStyle,
                             showAppLabels = showLabels
@@ -958,6 +963,76 @@ fun HomeScreen(
                         viewModel.markWhatsNewSeen()
                     }
                 )
+            }
+            // 13. Non-intrusive Update Prompt Pill on Home when a newer GitHub Release exists
+            val showUpdatePrompt = !showOnboarding && !showWhatsNew && !anyOverlayOpen &&
+                updateInfo?.isUpdateAvailable == true &&
+                dismissedUpdateVersion != updateInfo?.latestVersion
+            AnimatedVisibility(
+                visible = showUpdatePrompt,
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(160)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                val info = updateInfo
+                if (info != null) {
+                    val accent = Color(settings.palette.accentArgb)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(settings.palette.tintArgb).copy(alpha = 0.88f))
+                            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                            .clickable { viewModel.installAvailableUpdate() }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Update v${info.latestVersion} available",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (updateDownloadProgress != null) {
+                                    "Downloading… ${(updateDownloadProgress!! * 100).toInt()}%"
+                                } else {
+                                    "Tap to download & install directly"
+                                },
+                                color = accent.copy(alpha = 0.92f),
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = if (updateDownloadProgress != null) "${(updateDownloadProgress!! * 100).toInt()}%" else "Install",
+                                color = Color(0xFF0A0C12),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(accent)
+                                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
+                            Text(
+                                text = "✕",
+                                color = Color.White.copy(alpha = 0.60f),
+                                fontSize = 13.sp,
+                                modifier = Modifier
+                                    .clickable { dismissedUpdateVersion = info.latestVersion }
+                                    .padding(4.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -1157,7 +1232,7 @@ private fun ClockAndCalendarHeader(
                         Icon(
                             imageVector = wIcon,
                             contentDescription = weather.condition,
-                            tint = if (weather.isRaining) Color(0xFF7DD3FC) else Color.White.copy(alpha = 0.90f),
+                            tint = if (weather.isRaining) accentColor else Color.White.copy(alpha = 0.90f),
                             modifier = Modifier.size(18.dp)
                         )
                         Text(

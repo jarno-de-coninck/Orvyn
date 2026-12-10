@@ -236,7 +236,7 @@ fun AppActionSheetOverlay(
                 ) {
                     GlassActionPill(
                         icon = Icons.Rounded.FolderOpen,
-                        label = "Pop-up folder",
+                        label = "Folder",
                         onClick = { onDismiss(); onOpenPopupFolder() },
                         modifier = Modifier.weight(1f)
                     )
@@ -291,12 +291,13 @@ fun AppActionSheetOverlay(
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
-                // Direct entry to Launcher Settings
+                // Direct entry to Launcher Studio Settings (accent-tinted to match active theme)
+                val accent = Color(settings.palette.accentArgb)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .background(accent.copy(alpha = 0.16f))
                         .clickable {
                             onDismiss()
                             onOpenLauncherSettings()
@@ -308,15 +309,15 @@ fun AppActionSheetOverlay(
                     Icon(
                         imageVector = Icons.Rounded.Tune,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.90f),
+                        tint = accent,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "GlassLauncher Settings",
-                        color = Color.White.copy(alpha = 0.95f),
+                        text = "Launcher Settings",
+                        color = Color.White,
                         fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

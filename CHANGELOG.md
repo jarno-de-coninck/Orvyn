@@ -2,6 +2,13 @@
 
 All notable changes to GlassLauncher are documented here.
 
+## v1.3.0
+- **16 Radically Distinct Themes Studio**: Full-screen procedural themes that also set Android's real system wallpaper (`WallpaperManager`), harmonizing glass surface tint, accent color, clock style, icon shape, and icon filter.
+- **Redesigned 4-Tab Launcher Studio Settings**: Deep customization for Clock styles (6 styles + size + 12h/24h), Icon shapes (6 shapes), Icon size, Row spacing, Show/Hide app names, Accent swatches, Parallax depth, and third-party Icon Pack support.
+- **Studio-Grade Glyph Extraction Engine**: Android 13+ native monochrome/foreground glyph extraction for crisp, consistent Liquid Glass, Keycap, Cyber Neon, Monochrome, Game Boy, and CRT icons across Home, Drawer, and Folders.
+- **In-App APK Updater**: Home update prompt pill + live in-app APK downloader launching Android's native installer directly.
+- **Reliable Clock Launch**: Tapping the clock now works across OnePlus/OxygenOS, Samsung, Pixel, and Xiaomi clock apps.
+
 ## v1.2.0
 - **Restored Glass Blur on Pop-Ups**: Enabled Android 13/14 hardware window backdrop blur over live system wallpapers + Haze blurring of home icons behind every pop-up.
 - **Smooth Hold-and-Drag Media Seeking**: Fixed gesture cancellation while playing and locked pager swipes during scrubbing, with velocity-sensitive precision/fast-forward.

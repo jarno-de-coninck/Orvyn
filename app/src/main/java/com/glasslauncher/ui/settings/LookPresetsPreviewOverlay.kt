@@ -103,6 +103,7 @@ data class LookPreset(
     val font: LauncherFont,
     val clockStyle: ClockStyle,
     val accentColor: Color,
+    val surfaceTintColor: Color,
     val artwork: PresetArtwork,
     val iconFilter: IconFilterStyle,
     val iconShape: IconShapeStyle,
@@ -115,128 +116,144 @@ val LOOK_PRESETS = listOf(
         tagline = "Clear droplet glass · Minimal clock",
         blurDp = 12f, tintAlpha = 0.09f, specularAlpha = 0.56f, dimAlpha = 0.10f,
         font = LauncherFont.INTER, clockStyle = ClockStyle.MINIMAL_LIGHT,
-        accentColor = Color(0xFF7DD3FC), artwork = PresetArtwork.CRYSTAL_MIST,
+        accentColor = Color(0xFF7DD3FC), surfaceTintColor = Color(0xFF0E1B2B),
+        artwork = PresetArtwork.CRYSTAL_MIST,
         iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.PEBBLE
     ),
     LookPreset(
         name = "Synthwave 84",
         tagline = "Retro neon grid · Cyber Neon tiles",
-        blurDp = 12f, tintAlpha = 0.16f, specularAlpha = 0.68f, dimAlpha = 0.10f,
+        blurDp = 12f, tintAlpha = 0.18f, specularAlpha = 0.68f, dimAlpha = 0.10f,
         font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.BOLD_MODERN,
-        accentColor = Color(0xFFFF4D94), artwork = PresetArtwork.SYNTHWAVE_SUN,
+        accentColor = Color(0xFFFF4D94), surfaceTintColor = Color(0xFF1A092B),
+        artwork = PresetArtwork.SYNTHWAVE_SUN,
         iconFilter = IconFilterStyle.CYBER_NEON, iconShape = IconShapeStyle.ROUNDED_SQUARE
     ),
     LookPreset(
         name = "Crimson Kyoto",
         tagline = "Stacked clock · Monochrome circles",
-        blurDp = 10f, tintAlpha = 0.14f, specularAlpha = 0.50f, dimAlpha = 0.12f,
+        blurDp = 10f, tintAlpha = 0.16f, specularAlpha = 0.50f, dimAlpha = 0.12f,
         font = LauncherFont.SORA, clockStyle = ClockStyle.STACKED_VERTICAL,
-        accentColor = Color(0xFFEF4444), artwork = PresetArtwork.CRIMSON_MOON,
+        accentColor = Color(0xFFEF4444), surfaceTintColor = Color(0xFF1F0A0F),
+        artwork = PresetArtwork.CRIMSON_MOON,
         iconFilter = IconFilterStyle.MONOCHROME, iconShape = IconShapeStyle.CIRCLE
     ),
     LookPreset(
         name = "Arctic Aurora",
         tagline = "Northern lights · Pebble glass",
-        blurDp = 18f, tintAlpha = 0.11f, specularAlpha = 0.60f, dimAlpha = 0.08f,
+        blurDp = 18f, tintAlpha = 0.12f, specularAlpha = 0.60f, dimAlpha = 0.08f,
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.MINIMAL_LIGHT,
-        accentColor = Color(0xFF34D399), artwork = PresetArtwork.NORTHERN_AURORA,
+        accentColor = Color(0xFF34D399), surfaceTintColor = Color(0xFF061B20),
+        artwork = PresetArtwork.NORTHERN_AURORA,
         iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.PEBBLE
     ),
     LookPreset(
         name = "Topo Matte",
         tagline = "Contour map · Tactile Keycaps",
-        blurDp = 11f, tintAlpha = 0.11f, specularAlpha = 0.48f, dimAlpha = 0.12f,
+        blurDp = 11f, tintAlpha = 0.14f, specularAlpha = 0.48f, dimAlpha = 0.12f,
         font = LauncherFont.INTER, clockStyle = ClockStyle.BOLD_MODERN,
-        accentColor = Color(0xFF7DD3FC), artwork = PresetArtwork.TOPO_CONTOURS,
+        accentColor = Color(0xFF7DD3FC), surfaceTintColor = Color(0xFF101C28),
+        artwork = PresetArtwork.TOPO_CONTOURS,
         iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.ROUNDED_SQUARE
     ),
     LookPreset(
         name = "Cyber Terminal",
         tagline = "Mono clock · Phosphor CRT squares",
-        blurDp = 6f, tintAlpha = 0.16f, specularAlpha = 0.72f, dimAlpha = 0.18f,
+        blurDp = 6f, tintAlpha = 0.22f, specularAlpha = 0.72f, dimAlpha = 0.18f,
         font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
-        accentColor = Color(0xFF4ADE80), artwork = PresetArtwork.CYBER_MATRIX,
+        accentColor = Color(0xFF4ADE80), surfaceTintColor = Color(0xFF04140B),
+        artwork = PresetArtwork.CYBER_MATRIX,
         iconFilter = IconFilterStyle.PHOSPHOR_CRT, iconShape = IconShapeStyle.SHARP_SQUARE
     ),
     LookPreset(
         name = "Sahara Dusk",
         tagline = "Editorial serif · Teardrop original icons",
-        blurDp = 14f, tintAlpha = 0.14f, specularAlpha = 0.48f, dimAlpha = 0.12f,
+        blurDp = 14f, tintAlpha = 0.16f, specularAlpha = 0.48f, dimAlpha = 0.12f,
         font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
-        accentColor = Color(0xFFFBBF24), artwork = PresetArtwork.GOLDEN_DUNES,
+        accentColor = Color(0xFFFBBF24), surfaceTintColor = Color(0xFF26140C),
+        artwork = PresetArtwork.GOLDEN_DUNES,
         iconFilter = IconFilterStyle.ORIGINAL, iconShape = IconShapeStyle.TEARDROP
     ),
     LookPreset(
         name = "Swiss Bauhaus",
         tagline = "Modernist blocks · Square Keycaps",
-        blurDp = 8f, tintAlpha = 0.14f, specularAlpha = 0.58f, dimAlpha = 0.14f,
+        blurDp = 8f, tintAlpha = 0.16f, specularAlpha = 0.58f, dimAlpha = 0.14f,
         font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.BOLD_MODERN,
-        accentColor = Color(0xFFF97316), artwork = PresetArtwork.SWISS_BAUHAUS,
+        accentColor = Color(0xFFF97316), surfaceTintColor = Color(0xFF18181D),
+        artwork = PresetArtwork.SWISS_BAUHAUS,
         iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.SHARP_SQUARE
     ),
     LookPreset(
         name = "Deep Orbit",
         tagline = "Stacked clock · Circular Neon icons",
-        blurDp = 18f, tintAlpha = 0.18f, specularAlpha = 0.54f, dimAlpha = 0.14f,
+        blurDp = 18f, tintAlpha = 0.20f, specularAlpha = 0.54f, dimAlpha = 0.14f,
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.STACKED_VERTICAL,
-        accentColor = Color(0xFFA78BFA), artwork = PresetArtwork.ORBITAL_PLANET,
+        accentColor = Color(0xFFA78BFA), surfaceTintColor = Color(0xFF110B28),
+        artwork = PresetArtwork.ORBITAL_PLANET,
         iconFilter = IconFilterStyle.CYBER_NEON, iconShape = IconShapeStyle.CIRCLE
     ),
     LookPreset(
         name = "Sakura Drift",
         tagline = "Pastel rose waves · Teardrop icons",
-        blurDp = 22f, tintAlpha = 0.14f, specularAlpha = 0.46f, dimAlpha = 0.10f,
+        blurDp = 22f, tintAlpha = 0.16f, specularAlpha = 0.46f, dimAlpha = 0.10f,
         font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
-        accentColor = Color(0xFFF472B6), artwork = PresetArtwork.SAKURA_WAVES,
+        accentColor = Color(0xFFF472B6), surfaceTintColor = Color(0xFF281224),
+        artwork = PresetArtwork.SAKURA_WAVES,
         iconFilter = IconFilterStyle.ORIGINAL, iconShape = IconShapeStyle.TEARDROP
     ),
     LookPreset(
         name = "Game Boy DMG",
         tagline = "Olive LCD grid · Retro pixel squares",
-        blurDp = 8f, tintAlpha = 0.24f, specularAlpha = 0.36f, dimAlpha = 0.14f,
+        blurDp = 8f, tintAlpha = 0.26f, specularAlpha = 0.40f, dimAlpha = 0.14f,
         font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
-        accentColor = Color(0xFF9BBC0F), artwork = PresetArtwork.OLED_ECLIPSE,
+        accentColor = Color(0xFF9BBC0F), surfaceTintColor = Color(0xFF16240F),
+        artwork = PresetArtwork.OLED_ECLIPSE,
         iconFilter = IconFilterStyle.GAMEBOY_LCD, iconShape = IconShapeStyle.SHARP_SQUARE
     ),
     LookPreset(
         name = "Monolith Noir",
         tagline = "True OLED black · Label-free circles",
-        blurDp = 10f, tintAlpha = 0.20f, specularAlpha = 0.38f, dimAlpha = 0.16f,
+        blurDp = 10f, tintAlpha = 0.22f, specularAlpha = 0.38f, dimAlpha = 0.16f,
         font = LauncherFont.SORA, clockStyle = ClockStyle.STACKED_VERTICAL,
-        accentColor = Color(0xFFFFFFFF), artwork = PresetArtwork.MONOLITH_NOIR,
+        accentColor = Color(0xFFFFFFFF), surfaceTintColor = Color(0xFF08080B),
+        artwork = PresetArtwork.MONOLITH_NOIR,
         iconFilter = IconFilterStyle.MONOCHROME, iconShape = IconShapeStyle.CIRCLE,
         showAppLabels = false
     ),
     LookPreset(
         name = "Blueprint CAD",
         tagline = "Cobalt drafting grid · Sharp glass",
-        blurDp = 8f, tintAlpha = 0.12f, specularAlpha = 0.64f, dimAlpha = 0.10f,
+        blurDp = 8f, tintAlpha = 0.16f, specularAlpha = 0.64f, dimAlpha = 0.10f,
         font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
-        accentColor = Color(0xFF38BDF8), artwork = PresetArtwork.BLUEPRINT_CAD,
+        accentColor = Color(0xFF38BDF8), surfaceTintColor = Color(0xFF0A2044),
+        artwork = PresetArtwork.BLUEPRINT_CAD,
         iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.SHARP_SQUARE
     ),
     LookPreset(
         name = "Solar Flare",
         tagline = "Molten horizon · Bold clock & Pebble",
-        blurDp = 14f, tintAlpha = 0.14f, specularAlpha = 0.54f, dimAlpha = 0.12f,
+        blurDp = 14f, tintAlpha = 0.16f, specularAlpha = 0.54f, dimAlpha = 0.12f,
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.BOLD_MODERN,
-        accentColor = Color(0xFFFB923C), artwork = PresetArtwork.SOLAR_FLARE,
+        accentColor = Color(0xFFFB923C), surfaceTintColor = Color(0xFF240E08),
+        artwork = PresetArtwork.SOLAR_FLARE,
         iconFilter = IconFilterStyle.ORIGINAL, iconShape = IconShapeStyle.PEBBLE
     ),
     LookPreset(
         name = "Matcha Zen",
         tagline = "Calm sage ripples · Round Keycaps",
-        blurDp = 16f, tintAlpha = 0.12f, specularAlpha = 0.44f, dimAlpha = 0.10f,
+        blurDp = 16f, tintAlpha = 0.14f, specularAlpha = 0.44f, dimAlpha = 0.10f,
         font = LauncherFont.SORA, clockStyle = ClockStyle.CLASSIC_SERIF,
-        accentColor = Color(0xFF86EFAC), artwork = PresetArtwork.MATCHA_ZEN,
+        accentColor = Color(0xFF86EFAC), surfaceTintColor = Color(0xFF132119),
+        artwork = PresetArtwork.MATCHA_ZEN,
         iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.CIRCLE
     ),
     LookPreset(
         name = "Midnight Rain",
         tagline = "Moody indigo streaks · Clear Pebble glass",
-        blurDp = 14f, tintAlpha = 0.12f, specularAlpha = 0.56f, dimAlpha = 0.12f,
+        blurDp = 14f, tintAlpha = 0.14f, specularAlpha = 0.56f, dimAlpha = 0.12f,
         font = LauncherFont.INTER, clockStyle = ClockStyle.MINIMAL_LIGHT,
-        accentColor = Color(0xFF60A5FA), artwork = PresetArtwork.MIDNIGHT_RAIN,
+        accentColor = Color(0xFF60A5FA), surfaceTintColor = Color(0xFF0B1426),
+        artwork = PresetArtwork.MIDNIGHT_RAIN,
         iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.PEBBLE
     )
 )
@@ -249,7 +266,7 @@ fun LookPresetsPreviewOverlay(
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     onApplyPreset: (
         Float, Float, Float, Float,
-        LauncherFont, IconFilterStyle, PresetArtwork?, Long?,
+        LauncherFont, IconFilterStyle, PresetArtwork?, Long?, Long?,
         IconShapeStyle, ClockStyle, Boolean
     ) -> Unit,
     onDismiss: () -> Unit
@@ -484,6 +501,7 @@ fun LookPresetsPreviewOverlay(
                             activePreset.iconFilter,
                             if (includeWallpaper) activePreset.artwork else null,
                             activePreset.accentColor.toArgb().toLong() and 0xFFFFFFFFL,
+                            activePreset.surfaceTintColor.toArgb().toLong() and 0xFFFFFFFFL,
                             activePreset.iconShape,
                             activePreset.clockStyle,
                             activePreset.showAppLabels

@@ -599,9 +599,11 @@ private fun VinylStripMediaLayout(
 
             Spacer(Modifier.width(12.dp))
 
-            // Smooth directional slide + fade on Title/Artist with crisp readability shadow
+            // Smooth directional slide + fade on Title/Artist with crisp clipping & readability shadow
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(4.dp)),
                 verticalArrangement = Arrangement.Center
             ) {
                 AnimatedContent(

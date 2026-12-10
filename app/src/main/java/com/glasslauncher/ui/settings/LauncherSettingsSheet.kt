@@ -89,6 +89,7 @@ fun LauncherSettingsSheet(
     hiddenApps: ImmutableList<AppInfo>,
     updateInfo: UpdateInfo?,
     isCheckingUpdates: Boolean,
+    updateDownloadProgress: Float? = null,
     tiltXProvider: () -> Float,
     tiltYProvider: () -> Float,
     onPickWallpaper: () -> Unit,
@@ -246,13 +247,17 @@ fun LauncherSettingsSheet(
                                 color = Color.White
                             )
                             Text(
-                                text = "Tap to get the latest release",
+                                text = if (updateDownloadProgress != null) {
+                                    "Downloading APK… ${(updateDownloadProgress * 100).roundToInt()}%"
+                                } else {
+                                    "Tap to download & install in-app"
+                                },
                                 fontSize = 11.sp,
                                 color = Color.White.copy(alpha = 0.78f)
                             )
                         }
                         Text(
-                            text = "Update",
+                            text = if (updateDownloadProgress != null) "${(updateDownloadProgress * 100).roundToInt()}%" else "Install",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF0A0C12),

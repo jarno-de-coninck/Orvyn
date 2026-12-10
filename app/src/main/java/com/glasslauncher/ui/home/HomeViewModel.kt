@@ -408,13 +408,38 @@ class HomeViewModel @Inject constructor(
     fun launchClockApp() {
         val target = uiState.value.settings.clockLaunchPackage
         if (!target.isNullOrBlank() && appRepository.launchPackage(target)) return
+
+        // Try common OEM & Google clock packages directly (works on OnePlus/OxygenOS, Samsung, Pixel, Xiaomi without SET_ALARM permission)
+        val knownClocks = listOf(
+            "com.oneplus.deskclock",
+            "com.coloros.alarmclock",
+            "com.oplus.alarmclock",
+            "com.google.android.deskclock",
+            "com.sec.android.app.clockpackage",
+            "com.android.deskclock"
+        )
+        for (pkg in knownClocks) {
+            if (appRepository.launchPackage(pkg)) return
+        }
+
+        // Fallback: match any installed app named Clock / Klok / Alarm
+        val detected = uiState.value.allApps.firstOrNull { app ->
+            val l = app.label.lowercase()
+            l == "clock" || l == "klok" || app.packageName.contains("deskclock") || app.packageName.contains("alarmclock")
+        }
+        if (detected != null) {
+            appRepository.launchApp(detected)
+            return
+        }
+
         val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(showAlarms) }.onFailure {
-            appRepository.launchPackage("com.google.android.deskclock")
-        }
+        runCatching { context.startActivity(showAlarms) }
     }
+
+    private val _updateDownloadProgress = MutableStateFlow<Float?>(null)
+    val updateDownloadProgress: StateFlow<Float?> = _updateDownloadProgress.asStateFlow()
 
     fun checkForUpdates() {
         if (_isCheckingUpdates.value) return
@@ -422,6 +447,26 @@ class HomeViewModel @Inject constructor(
             _isCheckingUpdates.value = true
             _updateInfo.value = updateRepository.checkForUpdates()
             _isCheckingUpdates.value = false
+        }
+    }
+
+    fun installAvailableUpdate() {
+        val info = _updateInfo.value ?: return
+        val apkUrl = info.apkDownloadUrl
+        if (apkUrl.isNullOrBlank()) {
+            openUrl(info.releasePageUrl)
+            return
+        }
+        if (_updateDownloadProgress.value != null) return
+        viewModelScope.launch {
+            _updateDownloadProgress.value = 0f
+            val ok = updateRepository.downloadAndInstallApk(apkUrl) { progress ->
+                _updateDownloadProgress.value = progress
+            }
+            _updateDownloadProgress.value = null
+            if (!ok) {
+                openUrl(info.releasePageUrl)
+            }
         }
     }
 
@@ -688,6 +733,7 @@ class HomeViewModel @Inject constructor(
         iconFilter: IconFilterStyle? = null,
         themeArtwork: com.glasslauncher.ui.settings.PresetArtwork? = null,
         accentArgb: Long? = null,
+        surfaceTintArgb: Long? = null,
         iconShape: com.glasslauncher.data.model.IconShapeStyle? = null,
         clockStyle: com.glasslauncher.data.model.ClockStyle? = null,
         showAppLabels: Boolean? = null
@@ -708,17 +754,27 @@ class HomeViewModel @Inject constructor(
             if (iconShape != null) settingsDataStore.updateIconShape(iconShape)
             if (clockStyle != null) settingsDataStore.updateClockStyle(clockStyle)
             if (showAppLabels != null) settingsDataStore.updateShowAppLabels(showAppLabels)
+            val currentPalette = uiState.value.settings.palette
+            val nextPalette = currentPalette.copy(
+                tintArgb = surfaceTintArgb ?: currentPalette.tintArgb,
+                accentArgb = accentArgb ?: currentPalette.accentArgb,
+                isDarkWallpaper = true
+            )
             if (themeArtwork != null) {
-                val currentPalette = uiState.value.settings.palette
                 settingsDataStore.updateWallpaper(
                     path = "__THEME__:${themeArtwork.name}",
-                    palette = currentPalette.copy(
-                        accentArgb = accentArgb ?: currentPalette.accentArgb,
-                        isDarkWallpaper = true
-                    )
+                    palette = nextPalette
                 )
-            } else if (accentArgb != null) {
-                settingsDataStore.updateAccentColor(accentArgb)
+                // Actually set the high-res rendered theme artwork as Android's real system wallpaper!
+                com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer.applyThemeAsSystemWallpaper(
+                    context = context,
+                    artwork = themeArtwork
+                )
+            } else {
+                settingsDataStore.updateWallpaper(
+                    path = uiState.value.settings.wallpaperFilePath,
+                    palette = nextPalette
+                )
             }
         }
     }

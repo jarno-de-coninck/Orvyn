@@ -64,7 +64,8 @@ fun WeatherPopupOverlay(
     BackHandler(onBack = onDismiss)
     LaunchedEffect(Unit) { onRefresh() }
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = 6 Hours, 1 = 7 Days
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = 24 Hours, 1 = 7 Days
+    val accentColor = Color(settings.palette.accentArgb)
     val w = weather ?: LiveWeatherInfo(condition = "Loading…", rainSummary = "Fetching rain forecast…")
     val weatherIcon = weatherIconForCode(w.weatherCode, w.isDay, w.isRaining)
 
@@ -121,7 +122,7 @@ fun WeatherPopupOverlay(
                         Icon(
                             imageVector = weatherIcon,
                             contentDescription = null,
-                            tint = if (w.isRaining) Color(0xFF7DD3FC) else Color.White,
+                            tint = if (w.isRaining) accentColor else Color.White,
                             modifier = Modifier.size(24.dp)
                         )
                         Column {
@@ -136,7 +137,7 @@ fun WeatherPopupOverlay(
                             )
                             Text(
                                 text = w.rainSummary,
-                                color = Color(0xFFBAE6FD),
+                                color = accentColor.copy(alpha = 0.92f),
                                 fontSize = 12.sp
                             )
                         }

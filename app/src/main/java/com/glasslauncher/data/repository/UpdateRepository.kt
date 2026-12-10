@@ -1,10 +1,16 @@
 package com.glasslauncher.data.repository
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Immutable
+import androidx.core.content.FileProvider
 import com.glasslauncher.BuildConfig
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import javax.inject.Inject
@@ -21,7 +27,9 @@ data class UpdateInfo(
 )
 
 @Singleton
-class UpdateRepository @Inject constructor() {
+class UpdateRepository @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
 
     suspend fun checkForUpdates(): UpdateInfo? = withContext(Dispatchers.IO) {
         val repo = BuildConfig.GITHUB_REPO
@@ -67,6 +75,75 @@ class UpdateRepository @Inject constructor() {
                 conn.disconnect()
             }
         }.getOrNull()
+    }
+
+    /**
+     * Downloads the release APK straight into app cache and launches Android's native
+     * PackageInstaller via FileProvider (no browser redirect needed).
+     */
+    suspend fun downloadAndInstallApk(
+        apkUrl: String,
+        onProgress: (Float) -> Unit
+    ): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val outFile = File(dir, "launcher_update.apk")
+
+            // Follow GitHub release redirects cleanly across hosts
+            var currentUrl = apkUrl
+            var conn: HttpURLConnection
+            var hops = 0
+            while (true) {
+                conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 10000
+                    readTimeout = 20000
+                    setRequestProperty("User-Agent", "GlassLauncher/${BuildConfig.VERSION_NAME}")
+                }
+                val code = conn.responseCode
+                if (code in 301..308 && hops < 5) {
+                    val loc = conn.getHeaderField("Location") ?: break
+                    conn.disconnect()
+                    currentUrl = loc
+                    hops++
+                } else {
+                    break
+                }
+            }
+
+            try {
+                if (conn.responseCode != 200) return@withContext false
+                val total = conn.contentLengthLong.coerceAtLeast(1L)
+                var downloaded = 0L
+                val buf = ByteArray(16 * 1024)
+                conn.inputStream.use { input ->
+                    FileOutputStream(outFile).use { output ->
+                        while (true) {
+                            val read = input.read(buf)
+                            if (read <= 0) break
+                            output.write(buf, 0, read)
+                            downloaded += read
+                            onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                        }
+                    }
+                }
+            } finally {
+                conn.disconnect()
+            }
+
+            val apkUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                outFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(installIntent)
+            true
+        }.getOrDefault(false)
     }
 
     private fun isNewerVersion(latest: String, current: String): Boolean {
