@@ -27,12 +27,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import com.glasslauncher.data.repository.SavedTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -42,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,6 +96,8 @@ fun LauncherSettingsSheet(
     settings: LauncherSettings,
     installedIconPacks: ImmutableList<IconPackInfo>,
     hiddenApps: ImmutableList<AppInfo>,
+    savedThemes: ImmutableList<SavedTheme>,
+    parallaxNeedsPhotoHint: Boolean,
     updateInfo: UpdateInfo?,
     isCheckingUpdates: Boolean,
     updateDownloadProgress: Float? = null,
@@ -96,6 +107,9 @@ fun LauncherSettingsSheet(
     onUseSystemWallpaper: () -> Unit,
     onUseParallaxWallpaper: () -> Unit,
     onUseStockWallpaper: () -> Unit,
+    onSaveTheme: (String) -> Unit,
+    onApplySavedTheme: (SavedTheme) -> Unit,
+    onDeleteSavedTheme: (String) -> Unit,
     onOpenLookPreview: () -> Unit,
     onOpenWidgetManager: () -> Unit,
     onRestoreFavorites: () -> Unit,
@@ -138,6 +152,8 @@ fun LauncherSettingsSheet(
     BackHandler(onBack = onDismiss)
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var isSavingTheme by remember { mutableStateOf(false) }
+    var newThemeName by remember { mutableStateOf("") }
     val tabs = listOf("Look", "Icons", "Features", "System")
     val accent = Color(settings.palette.accentArgb)
 
@@ -361,6 +377,149 @@ fun LauncherSettingsSheet(
                                 )
                             }
 
+                            // My Saved Themes (snapshots current wallpaper + all settings)
+                            SettingsSectionCard("My Saved Themes") {
+                                if (isSavingTheme) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color.Black.copy(alpha = 0.28f))
+                                            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            if (newThemeName.isEmpty()) {
+                                                Text(
+                                                    text = "Name this theme (e.g. Night Ride)…",
+                                                    fontSize = 13.sp,
+                                                    color = Color.White.copy(alpha = 0.44f)
+                                                )
+                                            }
+                                            BasicTextField(
+                                                value = newThemeName,
+                                                onValueChange = { newThemeName = it },
+                                                singleLine = true,
+                                                textStyle = TextStyle(color = Color.White, fontSize = 13.5.sp),
+                                                cursorBrush = SolidColor(accent),
+                                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                                keyboardActions = KeyboardActions(
+                                                    onDone = {
+                                                        onSaveTheme(newThemeName)
+                                                        newThemeName = ""
+                                                        isSavingTheme = false
+                                                    }
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(accent)
+                                                .clickable {
+                                                    onSaveTheme(newThemeName)
+                                                    newThemeName = ""
+                                                    isSavingTheme = false
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        ) {
+                                            Text(
+                                                text = "Save",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFF0A0C12)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(accent.copy(alpha = 0.14f))
+                                            .border(0.9.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(13.dp))
+                                            .clickable { isSavingTheme = true }
+                                            .padding(vertical = 9.dp, horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Add,
+                                            contentDescription = null,
+                                            tint = accent,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "Save Current Theme + Wallpaper",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+
+                                if (savedThemes.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        savedThemes.forEach { theme ->
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(Color.White.copy(alpha = 0.07f))
+                                                    .clickable { onApplySavedTheme(theme) }
+                                                    .padding(horizontal = 11.dp, vertical = 9.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(12.dp)
+                                                            .clip(CircleShape)
+                                                            .background(Color(theme.paletteAccentArgb))
+                                                    )
+                                                    Text(
+                                                        text = theme.name,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = Color.White.copy(alpha = 0.94f),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "Apply",
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = accent
+                                                    )
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Close,
+                                                        contentDescription = "Delete theme",
+                                                        tint = Color.White.copy(alpha = 0.45f),
+                                                        modifier = Modifier
+                                                            .size(15.dp)
+                                                            .clickable { onDeleteSavedTheme(theme.id) }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             // Wallpaper selector
                             SettingsSectionCard("Wallpaper") {
                                 val isThemeWallpaper = settings.wallpaperFilePath?.startsWith("__THEME__:") == true
@@ -390,6 +549,13 @@ fun LauncherSettingsSheet(
                                         accent = accent,
                                         onClick = onUseStockWallpaper,
                                         modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (parallaxNeedsPhotoHint) {
+                                    Text(
+                                        text = "Android 14 restricts reading the system wallpaper directly — tap below once to import your photo for full 3D parallax.",
+                                        fontSize = 11.5.sp,
+                                        color = accent.copy(alpha = 0.92f)
                                     )
                                 }
                                 Row(

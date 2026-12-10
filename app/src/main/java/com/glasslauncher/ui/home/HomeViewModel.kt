@@ -115,6 +115,7 @@ class HomeViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
     private val widgetRepository: WidgetRepository,
     private val backupRepository: BackupRepository,
+    private val savedThemeRepository: com.glasslauncher.data.repository.SavedThemeRepository,
     private val appWidgetHostManager: AppWidgetHostManager,
     private val settingsDataStore: SettingsDataStore,
     private val iconPackManager: IconPackManager,
@@ -127,6 +128,14 @@ class HomeViewModel @Inject constructor(
     val stackedWidgets: StateFlow<ImmutableList<WidgetStackItemEntity>> = widgetRepository.widgetStack
         .combine(MutableStateFlow(Unit)) { list, _ -> list.toImmutableList() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
+
+    val savedThemes: StateFlow<ImmutableList<com.glasslauncher.data.repository.SavedTheme>> =
+        savedThemeRepository.savedThemes
+            .combine(MutableStateFlow(Unit)) { list, _ -> list.toImmutableList() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
+
+    private val _parallaxNeedsPhotoHint = MutableStateFlow(false)
+    val parallaxNeedsPhotoHint: StateFlow<Boolean> = _parallaxNeedsPhotoHint.asStateFlow()
 
     private val _homeGestureEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val homeGestureEvents: SharedFlow<Unit> = _homeGestureEvents.asSharedFlow()
@@ -361,6 +370,7 @@ class HomeViewModel @Inject constructor(
         refreshContextSignals()
         _iconPacks.value = iconPackManager.discoverInstalledIconPacks()
         checkForUpdates()
+        viewModelScope.launch { savedThemeRepository.loadAll() }
 
         // Live sync: whenever Google Calendar updates (moved class, room change, etc.), refresh immediately
         calendarRepository.observeCalendarChanges()
@@ -695,20 +705,45 @@ class HomeViewModel @Inject constructor(
         runCatching { context.startActivity(intent) }
     }
 
+    fun saveCurrentTheme(name: String) {
+        viewModelScope.launch {
+            savedThemeRepository.saveCurrentTheme(name, uiState.value.settings)
+        }
+    }
+
+    fun applySavedTheme(theme: com.glasslauncher.data.repository.SavedTheme) {
+        viewModelScope.launch {
+            _parallaxNeedsPhotoHint.value = false
+            savedThemeRepository.applySavedTheme(theme)
+        }
+    }
+
+    fun deleteSavedTheme(id: String) {
+        viewModelScope.launch {
+            savedThemeRepository.deleteSavedTheme(id)
+        }
+    }
+
     fun onWallpaperPicked(uri: Uri) {
         viewModelScope.launch {
+            _parallaxNeedsPhotoHint.value = false
             settingsDataStore.updateParallax(true)
             wallpaperRepository.saveWallpaperFromUri(uri)
         }
     }
 
-    fun activateParallaxWallpaper(onFallbackToPicker: () -> Unit) {
+    fun activateParallaxWallpaper() {
         viewModelScope.launch {
             settingsDataStore.updateParallax(true)
-            val activated = wallpaperRepository.activateSavedParallaxOrImportSystem()
-            if (!activated) {
-                onFallbackToPicker()
+            val currentPath = uiState.value.settings.wallpaperFilePath
+            // If already on a procedural theme wallpaper, keep it with parallax enabled (never ask for photo!)
+            if (currentPath != null && currentPath.startsWith("__THEME__:")) {
+                _parallaxNeedsPhotoHint.value = false
+                return@launch
             }
+            val activated = wallpaperRepository.activateSavedParallaxOrImportSystem()
+            // Never yank open the gallery unexpectedly; show a gentle inline hint only if Android 14 blocked reading system wallpaper
+            _parallaxNeedsPhotoHint.value = !activated
         }
     }
 

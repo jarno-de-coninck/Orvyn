@@ -26,9 +26,9 @@ class WallpaperRepository @Inject constructor(
     private val settingsDataStore: SettingsDataStore
 ) {
     /**
-     * Re-activates the user's previously saved custom parallax photo immediately (no gallery popup),
-     * or tries to capture the current system wallpaper if the OS allows it. Returns false only if
-     * no saved photo exists and Android blocks system wallpaper capture.
+     * Re-activates the user's previously saved custom parallax photo immediately (no gallery popup)
+     * and syncs it back to Android's system wallpaper, or tries to capture the current system
+     * wallpaper if the OS allows it. Never forces a gallery popup.
      */
     @SuppressLint("MissingPermission")
     suspend fun activateSavedParallaxOrImportSystem(): Boolean = withContext(Dispatchers.IO) {
@@ -39,6 +39,10 @@ class WallpaperRepository @Inject constructor(
         if (existing != null) {
             val bmp = runCatching { android.graphics.BitmapFactory.decodeFile(existing.absolutePath) }.getOrNull()
             val palette = if (bmp != null) {
+                runCatching {
+                    WallpaperManager.getInstance(context)
+                        .setBitmap(bmp, null, true, WallpaperManager.FLAG_SYSTEM)
+                }
                 extractGlassPalette(bmp).also { bmp.recycle() }
             } else {
                 GlassPalette()
@@ -55,15 +59,15 @@ class WallpaperRepository @Inject constructor(
             val targetW = (rawW / scale).toInt().coerceAtLeast(1)
             val targetH = (rawH / scale).toInt().coerceAtLeast(1)
             val bitmap = drawable.toBitmap(width = targetW, height = targetH, config = Bitmap.Config.ARGB_8888)
-            saveBitmapAndActivate(bitmap)
+            saveBitmapAndActivate(bitmap, syncToSystem = false)
             true
         }.getOrDefault(false)
     }
 
     /**
      * Decodes the Photo Picker image using Android's native ImageDecoder (which respects EXIF
-     * rotation and scales cleanly with parallax overscan), caches it locally as WebP, and
-     * extracts a dynamic GlassPalette.
+     * rotation and scales cleanly with parallax overscan), caches it locally as WebP, syncs it
+     * to Android's WallpaperManager, and extracts a dynamic GlassPalette.
      */
     suspend fun saveWallpaperFromUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         runCatching {
@@ -83,18 +87,25 @@ class WallpaperRepository @Inject constructor(
                 }
             }
 
-            saveBitmapAndActivate(bitmap)
+            saveBitmapAndActivate(bitmap, syncToSystem = true)
             true
         }.getOrDefault(false)
     }
 
-    private suspend fun saveBitmapAndActivate(bitmap: Bitmap) {
+    private suspend fun saveBitmapAndActivate(bitmap: Bitmap, syncToSystem: Boolean = true) {
         val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
         val outFile = File(dir, "active_${System.currentTimeMillis()}.webp")
         dir.listFiles()?.forEach { if (it.name != outFile.name) it.delete() }
 
         FileOutputStream(outFile).use { fos ->
             bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 92, fos)
+        }
+
+        if (syncToSystem) {
+            runCatching {
+                WallpaperManager.getInstance(context)
+                    .setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+            }
         }
 
         val palette = extractGlassPalette(bitmap)

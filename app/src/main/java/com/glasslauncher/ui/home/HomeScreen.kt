@@ -148,6 +148,8 @@ fun HomeScreen(
     val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
     val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
     val updateDownloadProgress by viewModel.updateDownloadProgress.collectAsStateWithLifecycle()
+    val savedThemes by viewModel.savedThemes.collectAsStateWithLifecycle()
+    val parallaxNeedsPhotoHint by viewModel.parallaxNeedsPhotoHint.collectAsStateWithLifecycle()
     var dismissedUpdateVersion by remember { mutableStateOf<String?>(null) }
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val mostUsedApps by viewModel.mostUsedApps.collectAsStateWithLifecycle()
@@ -804,6 +806,8 @@ fun HomeScreen(
                     settings = settings,
                     installedIconPacks = uiState.installedIconPacks,
                     hiddenApps = uiState.hiddenAppsList,
+                    savedThemes = savedThemes,
+                    parallaxNeedsPhotoHint = parallaxNeedsPhotoHint,
                     updateInfo = updateInfo,
                     isCheckingUpdates = isCheckingUpdates,
                     tiltXProvider = tiltXProvider,
@@ -814,14 +818,11 @@ fun HomeScreen(
                         )
                     },
                     onUseSystemWallpaper = viewModel::setUseSystemWallpaper,
-                    onUseParallaxWallpaper = {
-                        viewModel.activateParallaxWallpaper {
-                            photoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    },
+                    onUseParallaxWallpaper = viewModel::activateParallaxWallpaper,
                     onUseStockWallpaper = viewModel::setUseStockWallpaper,
+                    onSaveTheme = viewModel::saveCurrentTheme,
+                    onApplySavedTheme = viewModel::applySavedTheme,
+                    onDeleteSavedTheme = viewModel::deleteSavedTheme,
                     onOpenLookPreview = { isLookPreviewOpen = true },
                     onOpenWidgetManager = { isWidgetManagerOpen = true },
                     onRestoreFavorites = viewModel::restoreDefaultFavorites,
