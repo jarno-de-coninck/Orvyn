@@ -2,6 +2,10 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.1
+- **Updated App Icon**: Matched the Android adaptive and Material You monochrome launcher icon to the obsidian-blue Orvyn orbital-ring logo with cyan/indigo gradient ring and node spark.
+- **Orvyn GitHub Repo Sync**: Updated in-app OTA updater repository URL to `jarno-de-coninck/Orvyn`.
+
 ## v1.4.0
 - **Welcome to Orvyn Launcher**: Complete rebrand to **Orvyn** with a bespoke tilted orbital-ring adaptive & Material You monochrome vector app icon.
 - **7-Category Drill-Down Settings**: Reorganized all settings into 7 clean, scannable categories with a live Home mini-preview and quick **Themes** & **Edit Spacing** hero buttons.

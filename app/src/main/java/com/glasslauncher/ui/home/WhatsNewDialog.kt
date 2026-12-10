@@ -45,6 +45,13 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
+        version = "v1.4.1",
+        highlights = listOf(
+            "Updated the Orvyn adaptive and monochrome app icon to the obsidian-blue orbital-ring design",
+            "Pointed the in-app OTA updater to the renamed Orvyn GitHub repository"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.4.0",
         highlights = listOf(
             "Rebranded to Orvyn Launcher with bespoke orbital-ring adaptive & monochrome icons",
