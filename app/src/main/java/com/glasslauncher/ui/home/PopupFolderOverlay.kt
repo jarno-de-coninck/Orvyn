@@ -182,6 +182,8 @@ fun PopupFolderOverlay(
                             iconPackKey = settings.iconPackPackage,
                             loadIcon = loadIcon,
                             size = 26.dp,
+                            iconFilter = settings.iconFilterStyle,
+                            iconShape = settings.iconShape,
                             cachedIconProvider = cachedIconProvider
                         )
                         Spacer(Modifier.width(10.dp))
@@ -275,6 +277,8 @@ fun PopupFolderOverlay(
                                     iconPackKey = settings.iconPackPackage,
                                     loadIcon = loadIcon,
                                     size = 32.dp,
+                                    iconFilter = settings.iconFilterStyle,
+                                    iconShape = settings.iconShape,
                                     cachedIconProvider = cachedIconProvider
                                 )
                                 Spacer(Modifier.width(14.dp))
@@ -481,6 +485,8 @@ fun PopupFolderOverlay(
                                         iconPackKey = settings.iconPackPackage,
                                         loadIcon = loadIcon,
                                         size = 34.dp,
+                                        iconFilter = settings.iconFilterStyle,
+                                        iconShape = settings.iconShape,
                                         cachedIconProvider = cachedIconProvider
                                     )
                                     Spacer(Modifier.width(14.dp))

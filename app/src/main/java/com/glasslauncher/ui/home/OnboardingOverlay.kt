@@ -272,6 +272,8 @@ fun OnboardingOverlay(
                                                 iconPackKey = settings.iconPackPackage,
                                                 loadIcon = loadIcon,
                                                 size = 30.dp,
+                                                iconFilter = settings.iconFilterStyle,
+                                                iconShape = settings.iconShape,
                                                 cachedIconProvider = cachedIconProvider
                                             )
                                             Spacer(Modifier.width(12.dp))

@@ -53,13 +53,16 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.glasslauncher.data.model.AppInfo
+import com.glasslauncher.data.model.ClockStyle
 import com.glasslauncher.data.model.IconFilterStyle
+import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.system.LoadedAppIcon
@@ -69,20 +72,25 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 enum class PresetArtwork {
+    CRYSTAL_MIST,
     SYNTHWAVE_SUN,
-    TOPO_CONTOURS,
     CRIMSON_MOON,
     NORTHERN_AURORA,
-    SWISS_BAUHAUS,
+    TOPO_CONTOURS,
     CYBER_MATRIX,
     GOLDEN_DUNES,
+    SWISS_BAUHAUS,
     ORBITAL_PLANET,
     SAKURA_WAVES,
-    OLED_ECLIPSE
+    OLED_ECLIPSE,
+    MONOLITH_NOIR,
+    BLUEPRINT_CAD,
+    SOLAR_FLARE,
+    MATCHA_ZEN,
+    MIDNIGHT_RAIN
 }
 
 data class LookPreset(
@@ -93,95 +101,143 @@ data class LookPreset(
     val specularAlpha: Float,
     val dimAlpha: Float,
     val font: LauncherFont,
-    val clockWeight: FontWeight,
-    val clockSizeSp: Float,
+    val clockStyle: ClockStyle,
     val accentColor: Color,
     val artwork: PresetArtwork,
     val iconFilter: IconFilterStyle,
-    val iconCornerDp: Int,
-    val iconRimAlpha: Float
+    val iconShape: IconShapeStyle,
+    val showAppLabels: Boolean = true
 )
 
 val LOOK_PRESETS = listOf(
     LookPreset(
+        name = "Crystal Pebble",
+        tagline = "Clear droplet glass · Minimal clock",
+        blurDp = 12f, tintAlpha = 0.09f, specularAlpha = 0.56f, dimAlpha = 0.10f,
+        font = LauncherFont.INTER, clockStyle = ClockStyle.MINIMAL_LIGHT,
+        accentColor = Color(0xFF7DD3FC), artwork = PresetArtwork.CRYSTAL_MIST,
+        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.PEBBLE
+    ),
+    LookPreset(
         name = "Synthwave 84",
-        tagline = "Retro neon horizon · Cyber Neon icons",
-        blurDp = 12f, tintAlpha = 0.16f, specularAlpha = 0.65f, dimAlpha = 0.12f,
-        font = LauncherFont.SPACE_GROTESK, clockWeight = FontWeight.Bold, clockSizeSp = 32f,
+        tagline = "Retro neon grid · Cyber Neon tiles",
+        blurDp = 12f, tintAlpha = 0.16f, specularAlpha = 0.68f, dimAlpha = 0.10f,
+        font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFFFF4D94), artwork = PresetArtwork.SYNTHWAVE_SUN,
-        iconFilter = IconFilterStyle.CYBER_NEON, iconCornerDp = 6, iconRimAlpha = 0.55f
+        iconFilter = IconFilterStyle.CYBER_NEON, iconShape = IconShapeStyle.ROUNDED_SQUARE
     ),
     LookPreset(
         name = "Crimson Kyoto",
-        tagline = "Blood moon & ink · Monochrome circles",
-        blurDp = 10f, tintAlpha = 0.14f, specularAlpha = 0.52f, dimAlpha = 0.14f,
-        font = LauncherFont.SORA, clockWeight = FontWeight.Light, clockSizeSp = 34f,
+        tagline = "Stacked clock · Monochrome circles",
+        blurDp = 10f, tintAlpha = 0.14f, specularAlpha = 0.50f, dimAlpha = 0.12f,
+        font = LauncherFont.SORA, clockStyle = ClockStyle.STACKED_VERTICAL,
         accentColor = Color(0xFFEF4444), artwork = PresetArtwork.CRIMSON_MOON,
-        iconFilter = IconFilterStyle.MONOCHROME, iconCornerDp = 10, iconRimAlpha = 0.42f
+        iconFilter = IconFilterStyle.MONOCHROME, iconShape = IconShapeStyle.CIRCLE
     ),
     LookPreset(
         name = "Arctic Aurora",
-        tagline = "Emerald northern lights · Liquid Glass",
-        blurDp = 16f, tintAlpha = 0.12f, specularAlpha = 0.60f, dimAlpha = 0.10f,
-        font = LauncherFont.OUTFIT, clockWeight = FontWeight.Light, clockSizeSp = 33f,
+        tagline = "Northern lights · Pebble glass",
+        blurDp = 18f, tintAlpha = 0.11f, specularAlpha = 0.60f, dimAlpha = 0.08f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.MINIMAL_LIGHT,
         accentColor = Color(0xFF34D399), artwork = PresetArtwork.NORTHERN_AURORA,
-        iconFilter = IconFilterStyle.GLASS, iconCornerDp = 8, iconRimAlpha = 0.46f
+        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.PEBBLE
     ),
     LookPreset(
         name = "Topo Matte",
-        tagline = "Topographic lines · Hardware Keycaps",
-        blurDp = 11f, tintAlpha = 0.11f, specularAlpha = 0.48f, dimAlpha = 0.14f,
-        font = LauncherFont.INTER, clockWeight = FontWeight.Normal, clockSizeSp = 30f,
+        tagline = "Contour map · Tactile Keycaps",
+        blurDp = 11f, tintAlpha = 0.11f, specularAlpha = 0.48f, dimAlpha = 0.12f,
+        font = LauncherFont.INTER, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFF7DD3FC), artwork = PresetArtwork.TOPO_CONTOURS,
-        iconFilter = IconFilterStyle.KEYCAP, iconCornerDp = 7, iconRimAlpha = 0.34f
+        iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.ROUNDED_SQUARE
     ),
     LookPreset(
         name = "Cyber Terminal",
-        tagline = "Phosphor dot-matrix · CRT Green icons",
-        blurDp = 6f, tintAlpha = 0.16f, specularAlpha = 0.72f, dimAlpha = 0.22f,
-        font = LauncherFont.JETBRAINS_MONO, clockWeight = FontWeight.Medium, clockSizeSp = 26f,
+        tagline = "Mono clock · Phosphor CRT squares",
+        blurDp = 6f, tintAlpha = 0.16f, specularAlpha = 0.72f, dimAlpha = 0.18f,
+        font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
         accentColor = Color(0xFF4ADE80), artwork = PresetArtwork.CYBER_MATRIX,
-        iconFilter = IconFilterStyle.PHOSPHOR_CRT, iconCornerDp = 4, iconRimAlpha = 0.60f
+        iconFilter = IconFilterStyle.PHOSPHOR_CRT, iconShape = IconShapeStyle.SHARP_SQUARE
     ),
     LookPreset(
         name = "Sahara Dusk",
-        tagline = "Golden desert dunes · Original Color",
-        blurDp = 14f, tintAlpha = 0.15f, specularAlpha = 0.50f, dimAlpha = 0.14f,
-        font = LauncherFont.PLUS_JAKARTA, clockWeight = FontWeight.Normal, clockSizeSp = 31f,
+        tagline = "Editorial serif · Teardrop original icons",
+        blurDp = 14f, tintAlpha = 0.14f, specularAlpha = 0.48f, dimAlpha = 0.12f,
+        font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
         accentColor = Color(0xFFFBBF24), artwork = PresetArtwork.GOLDEN_DUNES,
-        iconFilter = IconFilterStyle.ORIGINAL, iconCornerDp = 9, iconRimAlpha = 0.38f
+        iconFilter = IconFilterStyle.ORIGINAL, iconShape = IconShapeStyle.TEARDROP
     ),
     LookPreset(
         name = "Swiss Bauhaus",
-        tagline = "Bold modernist · Hardware Keycaps",
-        blurDp = 8f, tintAlpha = 0.14f, specularAlpha = 0.58f, dimAlpha = 0.16f,
-        font = LauncherFont.SPACE_GROTESK, clockWeight = FontWeight.SemiBold, clockSizeSp = 33f,
+        tagline = "Modernist blocks · Square Keycaps",
+        blurDp = 8f, tintAlpha = 0.14f, specularAlpha = 0.58f, dimAlpha = 0.14f,
+        font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFFF97316), artwork = PresetArtwork.SWISS_BAUHAUS,
-        iconFilter = IconFilterStyle.KEYCAP, iconCornerDp = 5, iconRimAlpha = 0.48f
+        iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.SHARP_SQUARE
     ),
     LookPreset(
         name = "Deep Orbit",
-        tagline = "Ringed gas giant · Cyber Neon icons",
-        blurDp = 18f, tintAlpha = 0.18f, specularAlpha = 0.54f, dimAlpha = 0.18f,
-        font = LauncherFont.OUTFIT, clockWeight = FontWeight.ExtraLight, clockSizeSp = 35f,
+        tagline = "Stacked clock · Circular Neon icons",
+        blurDp = 18f, tintAlpha = 0.18f, specularAlpha = 0.54f, dimAlpha = 0.14f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.STACKED_VERTICAL,
         accentColor = Color(0xFFA78BFA), artwork = PresetArtwork.ORBITAL_PLANET,
-        iconFilter = IconFilterStyle.CYBER_NEON, iconCornerDp = 10, iconRimAlpha = 0.40f
+        iconFilter = IconFilterStyle.CYBER_NEON, iconShape = IconShapeStyle.CIRCLE
     ),
     LookPreset(
         name = "Sakura Drift",
-        tagline = "Pastel rose sunset · Original Color",
-        blurDp = 22f, tintAlpha = 0.15f, specularAlpha = 0.46f, dimAlpha = 0.12f,
-        font = LauncherFont.PLUS_JAKARTA, clockWeight = FontWeight.Light, clockSizeSp = 31f,
+        tagline = "Pastel rose waves · Teardrop icons",
+        blurDp = 22f, tintAlpha = 0.14f, specularAlpha = 0.46f, dimAlpha = 0.10f,
+        font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
         accentColor = Color(0xFFF472B6), artwork = PresetArtwork.SAKURA_WAVES,
-        iconFilter = IconFilterStyle.ORIGINAL, iconCornerDp = 10, iconRimAlpha = 0.42f
+        iconFilter = IconFilterStyle.ORIGINAL, iconShape = IconShapeStyle.TEARDROP
     ),
     LookPreset(
         name = "Game Boy DMG",
-        tagline = "Retro 4-shade olive · Game Boy LCD icons",
-        blurDp = 10f, tintAlpha = 0.28f, specularAlpha = 0.36f, dimAlpha = 0.24f,
-        font = LauncherFont.JETBRAINS_MONO, clockWeight = FontWeight.Bold, clockSizeSp = 28f,
+        tagline = "Olive LCD grid · Retro pixel squares",
+        blurDp = 8f, tintAlpha = 0.24f, specularAlpha = 0.36f, dimAlpha = 0.14f,
+        font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
         accentColor = Color(0xFF9BBC0F), artwork = PresetArtwork.OLED_ECLIPSE,
-        iconFilter = IconFilterStyle.GAMEBOY_LCD, iconCornerDp = 4, iconRimAlpha = 0.28f
+        iconFilter = IconFilterStyle.GAMEBOY_LCD, iconShape = IconShapeStyle.SHARP_SQUARE
+    ),
+    LookPreset(
+        name = "Monolith Noir",
+        tagline = "True OLED black · Label-free circles",
+        blurDp = 10f, tintAlpha = 0.20f, specularAlpha = 0.38f, dimAlpha = 0.16f,
+        font = LauncherFont.SORA, clockStyle = ClockStyle.STACKED_VERTICAL,
+        accentColor = Color(0xFFFFFFFF), artwork = PresetArtwork.MONOLITH_NOIR,
+        iconFilter = IconFilterStyle.MONOCHROME, iconShape = IconShapeStyle.CIRCLE,
+        showAppLabels = false
+    ),
+    LookPreset(
+        name = "Blueprint CAD",
+        tagline = "Cobalt drafting grid · Sharp glass",
+        blurDp = 8f, tintAlpha = 0.12f, specularAlpha = 0.64f, dimAlpha = 0.10f,
+        font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
+        accentColor = Color(0xFF38BDF8), artwork = PresetArtwork.BLUEPRINT_CAD,
+        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.SHARP_SQUARE
+    ),
+    LookPreset(
+        name = "Solar Flare",
+        tagline = "Molten horizon · Bold clock & Pebble",
+        blurDp = 14f, tintAlpha = 0.14f, specularAlpha = 0.54f, dimAlpha = 0.12f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.BOLD_MODERN,
+        accentColor = Color(0xFFFB923C), artwork = PresetArtwork.SOLAR_FLARE,
+        iconFilter = IconFilterStyle.ORIGINAL, iconShape = IconShapeStyle.PEBBLE
+    ),
+    LookPreset(
+        name = "Matcha Zen",
+        tagline = "Calm sage ripples · Round Keycaps",
+        blurDp = 16f, tintAlpha = 0.12f, specularAlpha = 0.44f, dimAlpha = 0.10f,
+        font = LauncherFont.SORA, clockStyle = ClockStyle.CLASSIC_SERIF,
+        accentColor = Color(0xFF86EFAC), artwork = PresetArtwork.MATCHA_ZEN,
+        iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.CIRCLE
+    ),
+    LookPreset(
+        name = "Midnight Rain",
+        tagline = "Moody indigo streaks · Clear Pebble glass",
+        blurDp = 14f, tintAlpha = 0.12f, specularAlpha = 0.56f, dimAlpha = 0.12f,
+        font = LauncherFont.INTER, clockStyle = ClockStyle.MINIMAL_LIGHT,
+        accentColor = Color(0xFF60A5FA), artwork = PresetArtwork.MIDNIGHT_RAIN,
+        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.PEBBLE
     )
 )
 
@@ -191,14 +247,18 @@ fun LookPresetsPreviewOverlay(
     favorites: ImmutableList<AppInfo>,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
-    onApplyPreset: (Float, Float, Float, Float, LauncherFont, IconFilterStyle, PresetArtwork?, Long?) -> Unit,
+    onApplyPreset: (
+        Float, Float, Float, Float,
+        LauncherFont, IconFilterStyle, PresetArtwork?, Long?,
+        IconShapeStyle, ClockStyle, Boolean
+    ) -> Unit,
     onDismiss: () -> Unit
 ) {
     BackHandler(onBack = onDismiss)
 
-    var includeWallpaper by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    var includeWallpaper by remember { mutableStateOf(true) }
 
-    val initialIndex = remember(settings.font, settings.glassBlurRadiusDp, settings.wallpaperFilePath) {
+    val initialIndex = remember(settings.wallpaperFilePath, settings.iconFilterStyle, settings.clockStyle) {
         val byWallpaper = settings.wallpaperFilePath
             ?.takeIf { it.startsWith("__THEME__:") }
             ?.removePrefix("__THEME__:")
@@ -206,7 +266,7 @@ fun LookPresetsPreviewOverlay(
             ?: -1
         if (byWallpaper >= 0) byWallpaper
         else LOOK_PRESETS.indexOfFirst {
-            it.font == settings.font && abs(it.blurDp - settings.glassBlurRadiusDp) < 2f
+            it.iconFilter == settings.iconFilterStyle && it.clockStyle == settings.clockStyle
         }.coerceAtLeast(0)
     }
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { LOOK_PRESETS.size })
@@ -214,7 +274,8 @@ fun LookPresetsPreviewOverlay(
     val expectedThemePath = "__THEME__:${activePreset.artwork.name}"
     val isCurrentlyActive = settings.font == activePreset.font &&
         settings.iconFilterStyle == activePreset.iconFilter &&
-        abs(settings.glassBlurRadiusDp - activePreset.blurDp) < 1.5f &&
+        settings.iconShape == activePreset.iconShape &&
+        settings.clockStyle == activePreset.clockStyle &&
         (!includeWallpaper || settings.wallpaperFilePath == expectedThemePath)
 
     val previewApps = remember(favorites) { favorites.take(6) }
@@ -265,13 +326,13 @@ fun LookPresetsPreviewOverlay(
                     }
                     Column {
                         Text(
-                            text = "Look Presets",
+                            text = "Themes Studio",
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "10 distinct styles · Swipe to preview",
+                            text = "16 unique looks · Swipe to explore",
                             color = Color.White.copy(alpha = 0.56f),
                             fontSize = 11.5.sp
                         )
@@ -279,13 +340,13 @@ fun LookPresetsPreviewOverlay(
                 }
                 Text(
                     text = "${pagerState.currentPage + 1} / ${LOOK_PRESETS.size}",
-                    color = Color.White.copy(alpha = 0.62f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                    color = activePreset.accentColor,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
 
             HorizontalPager(
                 state = pagerState,
@@ -299,7 +360,7 @@ fun LookPresetsPreviewOverlay(
                 val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
                     .let { abs(it).coerceIn(0f, 1f) }
                 val cardScale = lerp(1f, 0.90f, pageOffset)
-                val cardAlpha = lerp(1f, 0.58f, pageOffset)
+                val cardAlpha = lerp(1f, 0.56f, pageOffset)
 
                 Box(
                     modifier = Modifier
@@ -313,7 +374,6 @@ fun LookPresetsPreviewOverlay(
                 ) {
                     MiniHomeScreenPreview(
                         preset = preset,
-                        settings = settings,
                         previewApps = previewApps,
                         cachedIconProvider = cachedIconProvider,
                         loadIcon = loadIcon
@@ -321,28 +381,29 @@ fun LookPresetsPreviewOverlay(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
+            // Compact page indicator dots
             Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(LOOK_PRESETS.size) { idx ->
                     val active = idx == pagerState.currentPage
                     Box(
                         modifier = Modifier
-                            .height(5.dp)
-                            .width(if (active) 18.dp else 5.dp)
+                            .height(4.dp)
+                            .width(if (active) 16.dp else 4.dp)
                             .clip(CircleShape)
                             .background(
                                 if (active) activePreset.accentColor
-                                else Color.White.copy(alpha = 0.25f)
+                                else Color.White.copy(alpha = 0.24f)
                             )
                     )
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
             Text(
                 text = activePreset.name,
@@ -351,16 +412,15 @@ fun LookPresetsPreviewOverlay(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = activePreset.font.toFontFamily()
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
-                text = "${activePreset.tagline} · Blur ${activePreset.blurDp.roundToInt()}dp",
-                color = Color.White.copy(alpha = 0.62f),
+                text = activePreset.tagline,
+                color = Color.White.copy(alpha = 0.64f),
                 fontSize = 12.sp
             )
 
             Spacer(Modifier.height(10.dp))
 
-            // Toggle to apply full-screen theme artwork or keep current wallpaper
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
@@ -423,7 +483,10 @@ fun LookPresetsPreviewOverlay(
                             activePreset.font,
                             activePreset.iconFilter,
                             if (includeWallpaper) activePreset.artwork else null,
-                            activePreset.accentColor.toArgb().toLong() and 0xFFFFFFFFL
+                            activePreset.accentColor.toArgb().toLong() and 0xFFFFFFFFL,
+                            activePreset.iconShape,
+                            activePreset.clockStyle,
+                            activePreset.showAppLabels
                         )
                     }
                     .padding(vertical = 14.dp),
@@ -442,7 +505,7 @@ fun LookPresetsPreviewOverlay(
                         )
                     }
                     Text(
-                        text = if (isCurrentlyActive) "Active Preset" else "Apply ${activePreset.name}",
+                        text = if (isCurrentlyActive) "Active Theme" else "Apply ${activePreset.name}",
                         color = if (isCurrentlyActive) Color.White else Color(0xFF0A0C12),
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -456,7 +519,6 @@ fun LookPresetsPreviewOverlay(
 @Composable
 private fun MiniHomeScreenPreview(
     preset: LookPreset,
-    settings: LauncherSettings,
     previewApps: List<AppInfo>,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?
@@ -480,12 +542,10 @@ private fun MiniHomeScreenPreview(
                 shape = RoundedCornerShape(30.dp)
             )
     ) {
-        // 100% original procedural artwork unique to each preset
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawPresetWallpaper(preset.artwork, accentColor)
         }
 
-        // Mini Home Layout
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -495,25 +555,38 @@ private fun MiniHomeScreenPreview(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("00:38", color = Color.White.copy(alpha = 0.80f), fontSize = 8.sp, fontFamily = fontFamily)
+                Text("01:15", color = Color.White.copy(alpha = 0.80f), fontSize = 8.sp, fontFamily = fontFamily)
                 Text("5G · 88%", color = Color.White.copy(alpha = 0.70f), fontSize = 8.sp, fontFamily = fontFamily)
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Text(
-                    text = "00:38",
-                    color = Color.White.copy(alpha = 0.98f),
-                    fontSize = preset.clockSizeSp.sp,
-                    fontWeight = preset.clockWeight,
-                    fontFamily = fontFamily,
-                    letterSpacing = (-0.8).sp
-                )
+                // Live accurate preview of the preset's ClockStyle!
+                when (preset.clockStyle) {
+                    ClockStyle.STACKED_VERTICAL -> {
+                        Column(verticalArrangement = Arrangement.spacedBy((-4).dp)) {
+                            Text("01", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily, lineHeight = 24.sp)
+                            Text("15", color = accentColor, fontSize = 24.sp, fontWeight = FontWeight.Light, fontFamily = fontFamily, lineHeight = 24.sp)
+                        }
+                    }
+                    ClockStyle.BOLD_MODERN -> {
+                        Text("01:15", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily, letterSpacing = (-1.2).sp)
+                    }
+                    ClockStyle.MONO_TECH -> {
+                        Text("01:15", color = accentColor, fontSize = 25.sp, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    }
+                    ClockStyle.CLASSIC_SERIF -> {
+                        Text("01:15", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Light, fontFamily = FontFamily.Serif)
+                    }
+                    else -> {
+                        Text("01:15", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Light, fontFamily = fontFamily, letterSpacing = (-0.8).sp)
+                    }
+                }
                 Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Icon(Icons.Rounded.Cloud, null, tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(11.dp))
@@ -526,12 +599,8 @@ private fun MiniHomeScreenPreview(
                 }
             }
 
-            Text(
-                text = "Thu, 10 Dec",
-                color = Color.White.copy(alpha = 0.86f),
-                fontSize = 9.5.sp,
-                fontFamily = fontFamily
-            )
+            Spacer(Modifier.height(2.dp))
+            Text("Thu, 10 Dec", color = Color.White.copy(alpha = 0.86f), fontSize = 9.5.sp, fontFamily = fontFamily)
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.size(4.dp).clip(CircleShape).background(accentColor))
@@ -545,15 +614,15 @@ private fun MiniHomeScreenPreview(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Floating Concept A Vinyl Media Player
+            // Floating Vinyl Media Player
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawArc(
                             color = Color.White.copy(alpha = 0.22f),
@@ -568,30 +637,17 @@ private fun MiniHomeScreenPreview(
                     }
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(26.dp)
                             .clip(CircleShape)
                             .background(Brush.radialGradient(listOf(accentColor.copy(alpha = 0.88f), Color(0xFF151822)))),
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF0A0C12)))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFF0A0C12)))
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Midnight City",
-                        color = Color.White,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = fontFamily,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = "M83 · 1:42",
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 7.5.sp,
-                        fontFamily = fontFamily,
-                        maxLines = 1
-                    )
+                    Text("Midnight City", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily, maxLines = 1)
+                    Text("M83 · 1:42", color = Color.White.copy(alpha = 0.72f), fontSize = 7.5.sp, fontFamily = fontFamily, maxLines = 1)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.SkipPrevious, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(11.dp))
@@ -609,7 +665,7 @@ private fun MiniHomeScreenPreview(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 previewApps.forEach { app ->
@@ -619,20 +675,23 @@ private fun MiniHomeScreenPreview(
                     ) {
                         SquircleAppIcon(
                             app = app,
-                            iconPackKey = settings.iconPackPackage,
+                            iconPackKey = null,
                             loadIcon = loadIcon,
                             size = 22.dp,
                             iconFilter = preset.iconFilter,
+                            iconShape = preset.iconShape,
                             cachedIconProvider = cachedIconProvider
                         )
-                        Text(
-                            text = app.label,
-                            color = Color.White.copy(alpha = 0.96f),
-                            fontSize = 10.sp,
-                            fontFamily = fontFamily,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (preset.showAppLabels) {
+                            Text(
+                                text = app.label,
+                                color = Color.White.copy(alpha = 0.96f),
+                                fontSize = 10.sp,
+                                fontFamily = fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -644,9 +703,20 @@ fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(
     val w = size.width
     val h = size.height
     when (artwork) {
+        PresetArtwork.CRYSTAL_MIST -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF0C1826), Color(0xFF1A314A), Color(0xFF0E1722))))
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color(0xFF7DD3FC).copy(alpha = 0.36f), Color.Transparent), center = Offset(w * 0.78f, h * 0.28f), radius = w * 0.58f),
+                radius = w * 0.58f, center = Offset(w * 0.78f, h * 0.28f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color(0xFF38BDF8).copy(alpha = 0.24f), Color.Transparent), center = Offset(w * 0.25f, h * 0.76f), radius = w * 0.55f),
+                radius = w * 0.55f, center = Offset(w * 0.25f, h * 0.76f)
+            )
+        }
+
         PresetArtwork.SYNTHWAVE_SUN -> {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF120624), Color(0xFF3B0D48), Color(0xFF140726))))
-            // Retro striped neon sun
             val sunCenter = Offset(w * 0.68f, h * 0.56f)
             val sunR = w * 0.34f
             drawCircle(
@@ -657,7 +727,6 @@ fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(
                 val stripeY = sunCenter.y + sunR * (0.12f + i * 0.18f)
                 drawRect(Color(0xFF1A0830), topLeft = Offset(sunCenter.x - sunR, stripeY), size = Size(sunR * 2f, 3.dp.toPx()))
             }
-            // Perspective neon floor grid
             val horizonY = h * 0.68f
             drawRect(Color(0xFF0E0520), topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY))
             for (i in 0..6) {
@@ -677,7 +746,6 @@ fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(
         PresetArtwork.CRIMSON_MOON -> {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF140A0D), Color(0xFF2B1016), Color(0xFF0B070A))))
             drawCircle(Color(0xFFDC2626).copy(alpha = 0.85f), radius = w * 0.28f, center = Offset(w * 0.72f, h * 0.36f))
-            // Layered ink mountain silhouettes
             val m1 = Path().apply {
                 moveTo(0f, h * 0.74f); lineTo(w * 0.32f, h * 0.56f); lineTo(w * 0.68f, h * 0.70f)
                 lineTo(w, h * 0.54f); lineTo(w, h); lineTo(0f, h); close()
@@ -791,35 +859,19 @@ fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(
         }
 
         PresetArtwork.OLED_ECLIPSE -> {
-            // Game Boy DMG 4-shade retro olive dot-matrix LCD canvas
             drawRect(Brush.verticalGradient(listOf(Color(0xFF1A2914), Color(0xFF283D1B), Color(0xFF13200E))))
             val pixelStep = 14.dp.toPx()
             var py = pixelStep
             while (py < h) {
-                drawLine(
-                    color = Color(0xFF9BBC0F).copy(alpha = 0.07f),
-                    start = Offset(0f, py),
-                    end = Offset(w, py),
-                    strokeWidth = 1f
-                )
+                drawLine(Color(0xFF9BBC0F).copy(alpha = 0.07f), Offset(0f, py), Offset(w, py), strokeWidth = 1f)
                 py += pixelStep
             }
             var px = pixelStep
             while (px < w) {
-                drawLine(
-                    color = Color(0xFF9BBC0F).copy(alpha = 0.05f),
-                    start = Offset(px, 0f),
-                    end = Offset(px, h),
-                    strokeWidth = 1f
-                )
+                drawLine(Color(0xFF9BBC0F).copy(alpha = 0.05f), Offset(px, 0f), Offset(px, h), strokeWidth = 1f)
                 px += pixelStep
             }
-            // Retro stepped pixel hills & sun
-            drawRect(
-                color = Color(0xFF8BAC0F).copy(alpha = 0.32f),
-                topLeft = Offset(w * 0.68f, h * 0.34f),
-                size = Size(w * 0.16f, w * 0.16f)
-            )
+            drawRect(Color(0xFF8BAC0F).copy(alpha = 0.32f), topLeft = Offset(w * 0.68f, h * 0.34f), size = Size(w * 0.16f, w * 0.16f))
             val hill1 = Path().apply {
                 moveTo(0f, h * 0.72f); lineTo(w * 0.25f, h * 0.64f); lineTo(w * 0.55f, h * 0.70f)
                 lineTo(w * 0.80f, h * 0.60f); lineTo(w, h * 0.66f); lineTo(w, h); lineTo(0f, h); close()
@@ -831,9 +883,76 @@ fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(
             }
             drawPath(hill2, Color(0xFF0F380F).copy(alpha = 0.80f))
         }
+
+        PresetArtwork.MONOLITH_NOIR -> {
+            drawRect(Color(0xFF020204))
+            val ec = Offset(w * 0.74f, h * 0.52f)
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.34f), Color.Transparent), center = ec, radius = w * 0.42f),
+                radius = w * 0.42f, center = ec
+            )
+            drawCircle(Color(0xFF020204), radius = w * 0.25f, center = ec)
+            drawCircle(Color.White.copy(alpha = 0.52f), radius = w * 0.25f, center = ec, style = Stroke(width = 1.4f))
+        }
+
+        PresetArtwork.BLUEPRINT_CAD -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF0A224A), Color(0xFF0E326B), Color(0xFF071A3A))))
+            val grid = 22.dp.toPx()
+            var gx = grid
+            while (gx < w) {
+                drawLine(Color(0xFF38BDF8).copy(alpha = 0.14f), Offset(gx, 0f), Offset(gx, h), strokeWidth = 1f)
+                gx += grid
+            }
+            var gy = grid
+            while (gy < h) {
+                drawLine(Color(0xFF38BDF8).copy(alpha = 0.14f), Offset(0f, gy), Offset(w, gy), strokeWidth = 1f)
+                gy += grid
+            }
+            val cx = w * 0.72f
+            val cy = h * 0.56f
+            drawCircle(Color(0xFF7DD3FC).copy(alpha = 0.35f), radius = w * 0.30f, center = Offset(cx, cy), style = Stroke(1.5f))
+            drawCircle(Color(0xFF7DD3FC).copy(alpha = 0.22f), radius = w * 0.18f, center = Offset(cx, cy), style = Stroke(1.2f))
+            drawLine(Color(0xFF7DD3FC).copy(alpha = 0.32f), Offset(cx - w * 0.38f, cy), Offset(cx + w * 0.38f, cy), strokeWidth = 1f)
+            drawLine(Color(0xFF7DD3FC).copy(alpha = 0.32f), Offset(cx, cy - w * 0.38f), Offset(cx, cy + w * 0.38f), strokeWidth = 1f)
+        }
+
+        PresetArtwork.SOLAR_FLARE -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF120708), Color(0xFF3A120A), Color(0xFF0D0506))))
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color(0xFFFDE047).copy(alpha = 0.80f), Color(0xFFEA580C).copy(alpha = 0.45f), Color.Transparent), center = Offset(w * 0.76f, h * 0.68f), radius = w * 0.65f),
+                radius = w * 0.65f, center = Offset(w * 0.76f, h * 0.68f)
+            )
+            drawCircle(Color(0xFF0A0405), radius = w * 0.32f, center = Offset(w * 0.80f, h * 0.74f))
+        }
+
+        PresetArtwork.MATCHA_ZEN -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF14211A), Color(0xFF1E3327), Color(0xFF0F1A14))))
+            val rc = Offset(w * 0.78f, h * 0.64f)
+            for (i in 1..7) {
+                drawCircle(
+                    color = Color(0xFF86EFAC).copy(alpha = (0.24f - i * 0.024f).coerceAtLeast(0.05f)),
+                    radius = w * (0.12f * i),
+                    center = rc,
+                    style = Stroke(width = 1.6f)
+                )
+            }
+        }
+
+        PresetArtwork.MIDNIGHT_RAIN -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF080E1C), Color(0xFF11203B), Color(0xFF060B15))))
+            for (i in 0..22) {
+                val rx = ((i * 73) % 100) / 100f * w
+                val ry = ((i * 41) % 100) / 100f * h
+                val len = h * (0.05f + (i % 4) * 0.025f)
+                drawLine(
+                    color = Color(0xFF60A5FA).copy(alpha = 0.14f + (i % 3) * 0.07f),
+                    start = Offset(rx, ry),
+                    end = Offset(rx - len * 0.16f, ry + len),
+                    strokeWidth = 1.3f,
+                    cap = StrokeCap.Round
+                )
+            }
+        }
     }
-    // Subtle readability scrim on the left where apps sit
-    drawRect(
-        Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent))
-    )
+    drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.36f), Color.Transparent)))
 }

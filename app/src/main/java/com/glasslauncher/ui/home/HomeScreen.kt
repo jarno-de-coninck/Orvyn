@@ -483,7 +483,7 @@ fun HomeScreen(
                 )
 
                 val hasNonMediaWidget = stackedWidgets.any { it.type != WidgetType.BUILT_IN_MEDIA }
-                val shouldShowWidgetStack = mediaState.title.isNotBlank() || hasNonMediaWidget
+                val shouldShowWidgetStack = !settings.hideMediaWhenIdle || mediaState.title.isNotBlank() || hasNonMediaWidget
 
                 AnimatedVisibility(
                     visible = shouldShowWidgetStack,
@@ -550,16 +550,20 @@ fun HomeScreen(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(settings.appListSpacingDp.dp)) {
                     displayedApps.forEach { app ->
                         val hasFolder = uiState.folderAppsByParent[app.componentKey]?.isNotEmpty() == true
-                        val inlineNotif = notifications[app.packageName]
+                        val inlineNotif = if (settings.showNotificationPreviews) notifications[app.packageName] else null
                         HomeAppRow(
                             app = app,
                             hasFolderItems = hasFolder,
                             inlineNotification = inlineNotif,
                             iconPackKey = settings.iconPackPackage,
                             iconFilter = settings.iconFilterStyle,
+                            iconShape = settings.iconShape,
+                            iconSizeDp = settings.iconSizeDp,
+                            showLabel = settings.showAppLabels,
+                            hapticsEnabled = settings.hapticFeedbackEnabled,
                             cachedIconProvider = viewModel::getCachedIcon,
                             loadIcon = viewModel::loadIcon,
                             onLaunch = { anchorY ->
@@ -831,9 +835,24 @@ fun HomeScreen(
                         if (!permissions.hasUsageStats) viewModel.openUsageAccessSettings()
                     },
                     onUnhideApp = viewModel::unhideApp,
-                    onApplyLookPreset = viewModel::applyLookPreset,
+                    onApplyLookPreset = { b, t, s, d, f, flt -> viewModel.applyLookPreset(b, t, s, d, f, flt) },
                     onUpdateGlassStyle = viewModel::updateGlassStyle,
                     onSetParallax = viewModel::setParallaxEnabled,
+                    onSetParallaxIntensity = viewModel::setParallaxIntensity,
+                    onSetAccentColor = viewModel::setAccentColor,
+                    onSetClockStyle = viewModel::setClockStyle,
+                    onSetClockSizeScale = viewModel::setClockSizeScale,
+                    onSetUse24HourClock = viewModel::setUse24HourClock,
+                    onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
+                    onSetCalendarPillEnabled = viewModel::setCalendarPillEnabled,
+                    onSetShowNextAlarm = viewModel::setShowNextAlarm,
+                    onSetIconShape = viewModel::setIconShape,
+                    onSetIconSizeDp = viewModel::setIconSizeDp,
+                    onSetAppListSpacingDp = viewModel::setAppListSpacingDp,
+                    onSetShowAppLabels = viewModel::setShowAppLabels,
+                    onSetShowNotificationPreviews = viewModel::setShowNotificationPreviews,
+                    onSetHideMediaWhenIdle = viewModel::setHideMediaWhenIdle,
+                    onSetHapticFeedbackEnabled = viewModel::setHapticFeedbackEnabled,
                     onSetAutoHideAlphabet = viewModel::setAutoHideAlphabet,
                     onSelectFont = viewModel::setFont,
                     onSelectMediaStyle = viewModel::setMediaPlayerStyle,
@@ -854,8 +873,20 @@ fun HomeScreen(
                     favorites = uiState.favorites,
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
-                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter, artwork, accentArgb ->
-                        viewModel.applyLookPreset(blur, tint, spec, dim, font, iconFilter, artwork, accentArgb)
+                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter, artwork, accentArgb, iconShape, clockStyle, showLabels ->
+                        viewModel.applyLookPreset(
+                            blurDp = blur,
+                            tintAlpha = tint,
+                            specularAlpha = spec,
+                            wallpaperDim = dim,
+                            font = font,
+                            iconFilter = iconFilter,
+                            themeArtwork = artwork,
+                            accentArgb = accentArgb,
+                            iconShape = iconShape,
+                            clockStyle = clockStyle,
+                            showAppLabels = showLabels
+                        )
                         isLookPreviewOpen = false
                         isSettingsOpen = false
                     },
@@ -946,8 +977,15 @@ private fun ClockAndCalendarHeader(
     onWeatherClick: () -> Unit,
     onCalendarClick: () -> Unit
 ) {
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
+    val timeFormatter = remember(settings.use24HourClock) {
+        DateTimeFormatter.ofPattern(if (settings.use24HourClock) "HH:mm" else "h:mm", Locale.getDefault())
+    }
+    val hourFormatter = remember(settings.use24HourClock) {
+        DateTimeFormatter.ofPattern(if (settings.use24HourClock) "HH" else "hh", Locale.getDefault())
+    }
+    val minuteFormatter = remember { DateTimeFormatter.ofPattern("mm", Locale.getDefault()) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()) }
+    val accentColor = Color(settings.palette.accentArgb)
 
     val clockInteraction = remember { MutableInteractionSource() }
     val clockPressed by clockInteraction.collectIsPressedAsState()
@@ -979,44 +1017,121 @@ private fun ClockAndCalendarHeader(
     }
 
     Column(modifier = Modifier.padding(horizontal = 4.dp)) {
-        // Concept #02 Split Header: Clock (left) + Weather & Alternating Rain Timing/Intensity (right)
+        // Split Header: Customizable Clock (left) + Optional Live Weather & Alternating Rain (right)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            Box(
-                modifier = Modifier
-                    .graphicsLayer {
-                        scaleX = clockScale
-                        scaleY = clockScale
-                    }
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(
-                        interactionSource = clockInteraction,
-                        indication = null,
-                        onClick = onClockClick
-                    )
-                    .padding(vertical = 2.dp, horizontal = 2.dp)
-            ) {
-                Text(
-                    text = now.format(timeFormatter),
-                    style = TextStyle(
-                        color = Color.White.copy(alpha = 0.98f),
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.Normal,
-                        letterSpacing = (-1).sp,
-                        lineHeight = 50.sp,
-                        shadow = Shadow(
-                            color = Color.Black.copy(alpha = 0.45f),
-                            offset = Offset(0f, 3f),
-                            blurRadius = 10f
-                        )
-                    )
+            if (settings.clockStyle != com.glasslauncher.data.model.ClockStyle.HIDDEN) {
+                val scale = settings.clockSizeScale.coerceIn(0.75f, 1.35f)
+                val clockShadow = Shadow(
+                    color = Color.Black.copy(alpha = 0.45f),
+                    offset = Offset(0f, 3f),
+                    blurRadius = 10f
                 )
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = clockScale
+                            scaleY = clockScale
+                        }
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(
+                            interactionSource = clockInteraction,
+                            indication = null,
+                            onClick = onClockClick
+                        )
+                        .padding(vertical = 2.dp, horizontal = 2.dp)
+                ) {
+                    when (settings.clockStyle) {
+                        com.glasslauncher.data.model.ClockStyle.STACKED_VERTICAL -> {
+                            Column(verticalArrangement = Arrangement.spacedBy((-6).dp)) {
+                                Text(
+                                    text = now.format(hourFormatter),
+                                    style = TextStyle(
+                                        color = Color.White.copy(alpha = 0.98f),
+                                        fontSize = (42f * scale).sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = (-1.5).sp,
+                                        lineHeight = (42f * scale).sp,
+                                        shadow = clockShadow
+                                    )
+                                )
+                                Text(
+                                    text = now.format(minuteFormatter),
+                                    style = TextStyle(
+                                        color = accentColor.copy(alpha = 0.96f),
+                                        fontSize = (42f * scale).sp,
+                                        fontWeight = FontWeight.Light,
+                                        letterSpacing = (-1.5).sp,
+                                        lineHeight = (42f * scale).sp,
+                                        shadow = clockShadow
+                                    )
+                                )
+                            }
+                        }
+                        com.glasslauncher.data.model.ClockStyle.BOLD_MODERN -> {
+                            Text(
+                                text = now.format(timeFormatter),
+                                style = TextStyle(
+                                    color = Color.White.copy(alpha = 0.98f),
+                                    fontSize = (50f * scale).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-2f).sp,
+                                    lineHeight = (52f * scale).sp,
+                                    shadow = clockShadow
+                                )
+                            )
+                        }
+                        com.glasslauncher.data.model.ClockStyle.MONO_TECH -> {
+                            Text(
+                                text = now.format(timeFormatter),
+                                style = TextStyle(
+                                    color = accentColor.copy(alpha = 0.98f),
+                                    fontSize = (42f * scale).sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    letterSpacing = 1.5.sp,
+                                    lineHeight = (46f * scale).sp,
+                                    shadow = clockShadow
+                                )
+                            )
+                        }
+                        com.glasslauncher.data.model.ClockStyle.CLASSIC_SERIF -> {
+                            Text(
+                                text = now.format(timeFormatter),
+                                style = TextStyle(
+                                    color = Color.White.copy(alpha = 0.98f),
+                                    fontSize = (50f * scale).sp,
+                                    fontWeight = FontWeight.Light,
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                    letterSpacing = (-0.5).sp,
+                                    lineHeight = (52f * scale).sp,
+                                    shadow = clockShadow
+                                )
+                            )
+                        }
+                        else -> { // MINIMAL_LIGHT
+                            Text(
+                                text = now.format(timeFormatter),
+                                style = TextStyle(
+                                    color = Color.White.copy(alpha = 0.98f),
+                                    fontSize = (48f * scale).sp,
+                                    fontWeight = FontWeight.Light,
+                                    letterSpacing = (-1).sp,
+                                    lineHeight = (50f * scale).sp,
+                                    shadow = clockShadow
+                                )
+                            )
+                        }
+                    }
+                }
+            } else {
+                Spacer(Modifier.width(1.dp))
             }
 
-            if (weather != null && weather.tempC != null) {
+            if (settings.showWeatherInHeader && weather != null && weather.tempC != null) {
                 val wIcon = when {
                     weather.weatherCode in listOf(95, 96, 99) -> Icons.Rounded.Thunderstorm
                     weather.isRaining -> Icons.Rounded.WaterDrop
@@ -1252,6 +1367,10 @@ private fun HomeAppRow(
     inlineNotification: InlineNotificationInfo?,
     iconPackKey: String?,
     iconFilter: IconFilterStyle,
+    iconShape: com.glasslauncher.data.model.IconShapeStyle,
+    iconSizeDp: Int,
+    showLabel: Boolean,
+    hapticsEnabled: Boolean,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     onLaunch: (Float) -> Unit,
@@ -1292,10 +1411,10 @@ private fun HomeAppRow(
                     },
                     onDragEnd = {
                         if (totalDx > 68f) {
-                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                             onOpenPopupFolder(rowCenterY)
                         } else if (totalDx < -68f && inlineNotification != null) {
-                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                             onDismissNotification(inlineNotification.key)
                         }
                         scope.launch {
@@ -1326,61 +1445,68 @@ private fun HomeAppRow(
                 indication = null,
                 onClick = { onLaunch(rowCenterY) },
                 onLongClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     onLongPress(rowCenterY)
                 }
             )
-            .padding(horizontal = 6.dp, vertical = 5.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SquircleAppIcon(
             app = app,
             iconPackKey = iconPackKey,
             loadIcon = loadIcon,
-            size = 36.dp,
+            size = iconSizeDp.dp,
             iconFilter = iconFilter,
+            iconShape = iconShape,
             cachedIconProvider = cachedIconProvider
         )
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = app.label,
-                style = TextStyle(
-                    color = Color.White.copy(alpha = 0.96f),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Normal,
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.55f),
-                        offset = Offset(0f, 2f),
-                        blurRadius = 6f
+        if (showLabel || inlineNotification != null) {
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                if (showLabel) {
+                    Text(
+                        text = app.label,
+                        style = TextStyle(
+                            color = Color.White.copy(alpha = 0.96f),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Normal,
+                            shadow = Shadow(
+                                color = Color.Black.copy(alpha = 0.55f),
+                                offset = Offset(0f, 2f),
+                                blurRadius = 6f
+                            )
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (inlineNotification != null) {
-                val snippet = buildString {
-                    if (inlineNotification.title.isNotBlank()) append(inlineNotification.title)
-                    if (inlineNotification.text.isNotBlank()) {
-                        if (isNotEmpty()) append(" · ")
-                        append(inlineNotification.text)
-                    }
                 }
-                Text(
-                    text = snippet,
-                    style = TextStyle(
-                        color = Color.White.copy(alpha = 0.68f),
-                        fontSize = 12.sp,
-                        shadow = Shadow(
-                            color = Color.Black.copy(alpha = 0.6f),
-                            offset = Offset(0f, 1f),
-                            blurRadius = 4f
-                        )
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (inlineNotification != null) {
+                    val snippet = buildString {
+                        if (inlineNotification.title.isNotBlank()) append(inlineNotification.title)
+                        if (inlineNotification.text.isNotBlank()) {
+                            if (isNotEmpty()) append(" · ")
+                            append(inlineNotification.text)
+                        }
+                    }
+                    Text(
+                        text = snippet,
+                        style = TextStyle(
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 12.sp,
+                            shadow = Shadow(
+                                color = Color.Black.copy(alpha = 0.6f),
+                                offset = Offset(0f, 1f),
+                                blurRadius = 4f
+                            )
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
+        } else {
+            Spacer(Modifier.weight(1f))
         }
         if (hasFolderItems) {
             Icon(

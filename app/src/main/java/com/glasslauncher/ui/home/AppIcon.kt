@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.IconFilterStyle
+import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.system.LoadedAppIcon
 
 // Clear crystal Liquid Glass specular catch-light rim (bright top-left & bottom-right refraction, zero black mud)
@@ -62,6 +63,22 @@ private val LiquidGlassPebbleShape = RoundedCornerShape(
     bottomEndPercent = 34,
     bottomStartPercent = 50
 )
+
+private val TeardropIconShape = RoundedCornerShape(
+    topStartPercent = 50,
+    topEndPercent = 50,
+    bottomEndPercent = 18,
+    bottomStartPercent = 50
+)
+
+fun IconShapeStyle.toComposeShape(): Shape = when (this) {
+    IconShapeStyle.PEBBLE -> LiquidGlassPebbleShape
+    IconShapeStyle.SQUIRCLE -> RoundedCornerShape(percent = 28)
+    IconShapeStyle.CIRCLE -> CircleShape
+    IconShapeStyle.ROUNDED_SQUARE -> RoundedCornerShape(percent = 22)
+    IconShapeStyle.SHARP_SQUARE -> RoundedCornerShape(6.dp)
+    IconShapeStyle.TEARDROP -> TeardropIconShape
+}
 
 // Sculpted tactile Hardware Keycap (warm cream matte key with top bevel highlight + bottom shadow)
 private val KeycapFillBrush = Brush.verticalGradient(
@@ -112,17 +129,10 @@ fun SquircleAppIcon(
     modifier: Modifier = Modifier,
     size: Dp = 36.dp,
     iconFilter: IconFilterStyle = IconFilterStyle.GLASS,
+    iconShape: IconShapeStyle = IconShapeStyle.PEBBLE,
     cachedIconProvider: ((AppInfo) -> LoadedAppIcon?)? = null
 ) {
-    val shape = when (iconFilter) {
-        IconFilterStyle.GLASS -> LiquidGlassPebbleShape
-        IconFilterStyle.MONOCHROME -> CircleShape
-        IconFilterStyle.GAMEBOY_LCD -> RoundedCornerShape(5.dp)
-        IconFilterStyle.PHOSPHOR_CRT -> RoundedCornerShape(7.dp)
-        IconFilterStyle.KEYCAP -> RoundedCornerShape(percent = 24)
-        IconFilterStyle.ORIGINAL -> RoundedCornerShape(percent = 26)
-        else -> RoundedCornerShape(percent = 28)
-    }
+    val shape = iconShape.toComposeShape()
 
     val glyphTint = when (iconFilter) {
         IconFilterStyle.GLASS -> Color.White.copy(alpha = 0.86f)

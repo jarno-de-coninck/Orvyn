@@ -362,15 +362,6 @@ class HomeViewModel @Inject constructor(
         _iconPacks.value = iconPackManager.discoverInstalledIconPacks()
         checkForUpdates()
 
-        // Ensure built-in IconFilterStyle always runs on real original app icons (not on top of a leftover icon pack)
-        viewModelScope.launch {
-            val s = settingsDataStore.settingsFlow.first()
-            if (!s.iconPackPackage.isNullOrBlank()) {
-                iconPackManager.loadIconPack(null)
-                settingsDataStore.updateIconPack(null)
-            }
-        }
-
         // Live sync: whenever Google Calendar updates (moved class, room change, etc.), refresh immediately
         calendarRepository.observeCalendarChanges()
             .debounce(400)
@@ -696,7 +687,10 @@ class HomeViewModel @Inject constructor(
         font: LauncherFont,
         iconFilter: IconFilterStyle? = null,
         themeArtwork: com.glasslauncher.ui.settings.PresetArtwork? = null,
-        accentArgb: Long? = null
+        accentArgb: Long? = null,
+        iconShape: com.glasslauncher.data.model.IconShapeStyle? = null,
+        clockStyle: com.glasslauncher.data.model.ClockStyle? = null,
+        showAppLabels: Boolean? = null
     ) {
         viewModelScope.launch {
             settingsDataStore.updateGlassStyle(
@@ -711,6 +705,9 @@ class HomeViewModel @Inject constructor(
                 settingsDataStore.updateIconPack(null)
                 settingsDataStore.updateIconFilterStyle(iconFilter)
             }
+            if (iconShape != null) settingsDataStore.updateIconShape(iconShape)
+            if (clockStyle != null) settingsDataStore.updateClockStyle(clockStyle)
+            if (showAppLabels != null) settingsDataStore.updateShowAppLabels(showAppLabels)
             if (themeArtwork != null) {
                 val currentPalette = uiState.value.settings.palette
                 settingsDataStore.updateWallpaper(
@@ -720,6 +717,8 @@ class HomeViewModel @Inject constructor(
                         isDarkWallpaper = true
                     )
                 )
+            } else if (accentArgb != null) {
+                settingsDataStore.updateAccentColor(accentArgb)
             }
         }
     }
@@ -736,6 +735,66 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsDataStore.updateParallax(enabled) }
     }
 
+    fun setParallaxIntensity(intensity: Float) {
+        viewModelScope.launch { settingsDataStore.updateParallaxIntensity(intensity) }
+    }
+
+    fun setAccentColor(accentArgb: Long) {
+        viewModelScope.launch { settingsDataStore.updateAccentColor(accentArgb) }
+    }
+
+    fun setClockStyle(style: com.glasslauncher.data.model.ClockStyle) {
+        viewModelScope.launch { settingsDataStore.updateClockStyle(style) }
+    }
+
+    fun setClockSizeScale(scale: Float) {
+        viewModelScope.launch { settingsDataStore.updateClockSizeScale(scale) }
+    }
+
+    fun setUse24HourClock(use24h: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateUse24HourClock(use24h) }
+    }
+
+    fun setShowWeatherInHeader(show: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateShowWeatherInHeader(show) }
+    }
+
+    fun setCalendarPillEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateCalendarPillEnabled(enabled) }
+    }
+
+    fun setShowNextAlarm(show: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateShowNextAlarm(show) }
+    }
+
+    fun setIconShape(shape: com.glasslauncher.data.model.IconShapeStyle) {
+        viewModelScope.launch { settingsDataStore.updateIconShape(shape) }
+    }
+
+    fun setIconSizeDp(sizeDp: Int) {
+        viewModelScope.launch { settingsDataStore.updateIconSizeDp(sizeDp) }
+    }
+
+    fun setAppListSpacingDp(spacingDp: Int) {
+        viewModelScope.launch { settingsDataStore.updateAppListSpacingDp(spacingDp) }
+    }
+
+    fun setShowAppLabels(show: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateShowAppLabels(show) }
+    }
+
+    fun setShowNotificationPreviews(show: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateShowNotificationPreviews(show) }
+    }
+
+    fun setHideMediaWhenIdle(hide: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateHideMediaWhenIdle(hide) }
+    }
+
+    fun setHapticFeedbackEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateHapticFeedbackEnabled(enabled) }
+    }
+
     fun setAutoHideAlphabet(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.updateAutoHideAlphabet(enabled) }
     }
@@ -744,6 +803,9 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             iconPackManager.loadIconPack(packageName)
             settingsDataStore.updateIconPack(packageName)
+            if (!packageName.isNullOrBlank()) {
+                settingsDataStore.updateIconFilterStyle(IconFilterStyle.GLASS)
+            }
         }
     }
 

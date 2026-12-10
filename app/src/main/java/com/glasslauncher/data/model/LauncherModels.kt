@@ -74,6 +74,24 @@ enum class IconFilterStyle(val displayName: String) {
     PHOSPHOR_CRT("CRT Phosphor")
 }
 
+enum class IconShapeStyle(val displayName: String) {
+    PEBBLE("Pebble"),
+    SQUIRCLE("Squircle"),
+    CIRCLE("Circle"),
+    ROUNDED_SQUARE("Rounded"),
+    SHARP_SQUARE("Square"),
+    TEARDROP("Teardrop")
+}
+
+enum class ClockStyle(val displayName: String) {
+    MINIMAL_LIGHT("Minimal"),
+    BOLD_MODERN("Bold"),
+    STACKED_VERTICAL("Stacked"),
+    MONO_TECH("Mono"),
+    CLASSIC_SERIF("Editorial"),
+    HIDDEN("Hidden")
+}
+
 enum class LauncherFont(val displayName: String) {
     INTER("Inter"),
     OUTFIT("Outfit"),
@@ -81,7 +99,7 @@ enum class LauncherFont(val displayName: String) {
     PLUS_JAKARTA("Plus Jakarta Sans"),
     SORA("Sora"),
     JETBRAINS_MONO("JetBrains Mono"),
-    SYSTEM("System Default (OnePlus)")
+    SYSTEM("System Default")
 }
 
 @Immutable
@@ -96,9 +114,20 @@ data class LauncherSettings(
     val widgetStackHeightDp: Int = 92,
     val mediaPlayerStyle: MediaPlayerStyle = MediaPlayerStyle.VINYL_STRIP,
     val font: LauncherFont = LauncherFont.INTER,
+    val clockStyle: ClockStyle = ClockStyle.MINIMAL_LIGHT,
+    val clockSizeScale: Float = 1.0f,
+    val use24HourClock: Boolean = true,
+    val showWeatherInHeader: Boolean = true,
     val clockLaunchPackage: String? = null,
     val iconPackPackage: String? = null,
     val iconFilterStyle: IconFilterStyle = IconFilterStyle.GLASS,
+    val iconShape: IconShapeStyle = IconShapeStyle.PEBBLE,
+    val iconSizeDp: Int = 38,
+    val appListSpacingDp: Int = 6,
+    val showAppLabels: Boolean = true,
+    val showNotificationPreviews: Boolean = true,
+    val hideMediaWhenIdle: Boolean = true,
+    val hapticFeedbackEnabled: Boolean = true,
     val calendarPillEnabled: Boolean = true,
     val showNextAlarm: Boolean = true,
     val autoHideAlphabet: Boolean = true,
