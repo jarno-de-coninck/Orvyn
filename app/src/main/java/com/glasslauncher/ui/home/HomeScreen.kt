@@ -449,9 +449,7 @@ fun HomeScreen(
                 hazeState = hazeState
             )
 
-            // 2. Main Home Content — subtle 3D foreground gyroscope parallax (works even on System Wallpaper!) + overlay blur
-            val fgParallaxXPx = with(density) { (11.dp * settings.parallaxIntensity).toPx() }
-            val fgParallaxYPx = with(density) { (8.dp * settings.parallaxIntensity).toPx() }
+            // 2. Main Home Content — rock-solid steady icons/clock while the wallpaper moves in 3D behind them
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -459,10 +457,7 @@ fun HomeScreen(
                     .graphicsLayer {
                         val p = drawerProgress.value
                         alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
-                        val px = if (settings.parallaxEnabled) tiltXProvider() * fgParallaxXPx * (1f - p) else 0f
-                        val py = if (settings.parallaxEnabled) tiltYProvider() * fgParallaxYPx * (1f - p) else 0f
-                        translationX = px
-                        translationY = -p * 28f + swipeDownBobPx.value + py
+                        translationY = -p * 28f + swipeDownBobPx.value
                     }
                     .statusBarsPadding()
                     .navigationBarsPadding()

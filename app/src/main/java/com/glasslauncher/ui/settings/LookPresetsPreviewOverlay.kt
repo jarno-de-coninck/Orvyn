@@ -617,27 +617,14 @@ private fun MiniHomeScreenPreview(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(RoundedCornerShape(preset.iconCornerDp.dp))
-                                .background(Color.Black.copy(alpha = 0.22f))
-                                .border(
-                                    0.7.dp,
-                                    Color.White.copy(alpha = preset.iconRimAlpha),
-                                    RoundedCornerShape(preset.iconCornerDp.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            SquircleAppIcon(
-                                app = app,
-                                iconPackKey = settings.iconPackPackage,
-                                loadIcon = loadIcon,
-                                size = 20.dp,
-                                iconFilter = preset.iconFilter,
-                                cachedIconProvider = cachedIconProvider
-                            )
-                        }
+                        SquircleAppIcon(
+                            app = app,
+                            iconPackKey = settings.iconPackPackage,
+                            loadIcon = loadIcon,
+                            size = 22.dp,
+                            iconFilter = preset.iconFilter,
+                            cachedIconProvider = cachedIconProvider
+                        )
                         Text(
                             text = app.label,
                             color = Color.White.copy(alpha = 0.96f),

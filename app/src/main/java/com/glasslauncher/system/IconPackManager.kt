@@ -6,7 +6,10 @@ import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -18,10 +21,14 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 @androidx.compose.runtime.Immutable
 data class LoadedAppIcon(
     val bitmap: ImageBitmap,
+    val glyphBitmap: ImageBitmap,
     val isFromIconPack: Boolean
 )
 
@@ -153,9 +160,14 @@ class IconPackManager @Inject constructor(
         return withContext(Dispatchers.IO) {
             val packDrawable = loadFromActivePack(packageName, className)
             val isThemed = packDrawable != null
-            val drawable = packDrawable ?: fallbackLoader()
-            val bitmap = drawable?.toImageBitmap(128) ?: return@withContext null
-            val loaded = LoadedAppIcon(bitmap = bitmap, isFromIconPack = isThemed)
+            val drawable = packDrawable ?: fallbackLoader() ?: return@withContext null
+            val fullBitmap = drawable.toFullColorBitmap(144)
+            val glyphBitmap = drawable.toPureWhiteGlyphBitmap(144)
+            val loaded = LoadedAppIcon(
+                bitmap = fullBitmap.asImageBitmap(),
+                glyphBitmap = glyphBitmap.asImageBitmap(),
+                isFromIconPack = isThemed
+            )
             iconCache.put(cacheKey, loaded)
             loaded
         }
@@ -206,11 +218,220 @@ class IconPackManager @Inject constructor(
         return candidates.firstNotNullOfOrNull { packageToDrawable[it] }
     }
 
-    private fun Drawable.toImageBitmap(sizePx: Int): ImageBitmap {
+    private fun Drawable.toFullColorBitmap(sizePx: Int): Bitmap {
         val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        setBounds(0, 0, sizePx, sizePx)
-        draw(canvas)
-        return bmp.asImageBitmap()
+        if (this is AdaptiveIconDrawable) {
+            // Draw background + foreground cropped cleanly to the adaptive safe viewport (no OEM mask clipping artifacts)
+            val bleed = (sizePx * 0.22f).toInt()
+            background?.let { bg ->
+                bg.setBounds(-bleed, -bleed, sizePx + bleed, sizePx + bleed)
+                bg.draw(canvas)
+            }
+            foreground?.let { fg ->
+                fg.setBounds(-bleed, -bleed, sizePx + bleed, sizePx + bleed)
+                fg.draw(canvas)
+            }
+        } else {
+            setBounds(0, 0, sizePx, sizePx)
+            draw(canvas)
+        }
+        return bmp
+    }
+
+    /**
+     * Extracts a razor-sharp, transparent-background pure white glyph bitmap (alpha-encoded)
+     * that can be cleanly tinted for Liquid Glass, Keycap, Cyber Neon, Monochrome, Game Boy, or CRT.
+     *
+     * Priority:
+     * 1. Android 13+ AdaptiveIconDrawable.monochrome (native crisp single-color vector glyph!)
+     * 2. AdaptiveIconDrawable.foreground (strips the colored square background completely, preserves internal detail)
+     * 3. Legacy flat icon fallback (keys out uniform corner background and converts logo to clean glass-tone glyph)
+     */
+    private fun Drawable.toPureWhiteGlyphBitmap(sizePx: Int): Bitmap {
+        // 1. Native Android 13+ Material You monochrome layer — cleanest possible vector glyph!
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && this is AdaptiveIconDrawable) {
+            val mono = monochrome
+            if (mono != null) {
+                val raw = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                val c = Canvas(raw)
+                // Crop Android's 108dp->72dp adaptive safe-zone padding so the glyph fills the glass frame cleanly
+                val bleed = (sizePx * 0.18f).toInt()
+                mono.setBounds(-bleed, -bleed, sizePx + bleed, sizePx + bleed)
+                mono.draw(c)
+                if (hasMeaningfulAlpha(raw)) {
+                    return convertAlphaToPureWhite(raw)
+                }
+                raw.recycle()
+            }
+        }
+
+        // 2. AdaptiveIconDrawable foreground layer (completely removes the opaque colored square background!)
+        if (this is AdaptiveIconDrawable && foreground != null) {
+            val raw = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val c = Canvas(raw)
+            val bleed = (sizePx * 0.16f).toInt()
+            foreground.setBounds(-bleed, -bleed, sizePx + bleed, sizePx + bleed)
+            foreground.draw(c)
+            if (hasTransparentCorners(raw)) {
+                return convertForegroundToCleanGlyph(raw)
+            }
+            // Some apps draw an opaque background inside foreground too — strip corner color cleanly
+            return stripCornerBackgroundToGlyph(raw)
+        }
+
+        // 3. Legacy / third-party drawable
+        val raw = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(raw)
+        val pad = (sizePx * 0.08f).toInt()
+        setBounds(pad, pad, sizePx - pad, sizePx - pad)
+        draw(c)
+        return if (hasTransparentCorners(raw)) {
+            convertForegroundToCleanGlyph(raw)
+        } else {
+            stripCornerBackgroundToGlyph(raw)
+        }
+    }
+
+    private fun hasMeaningfulAlpha(bmp: Bitmap): Boolean {
+        val w = bmp.width
+        val h = bmp.height
+        val pix = IntArray(w * h)
+        bmp.getPixels(pix, 0, w, 0, 0, w, h)
+        var opaqueCount = 0
+        for (p in pix) {
+            if ((p ushr 24) > 32) opaqueCount++
+        }
+        val ratio = opaqueCount.toFloat() / pix.size
+        return ratio in 0.02f..0.90f
+    }
+
+    private fun hasTransparentCorners(bmp: Bitmap): Boolean {
+        val w = bmp.width
+        val h = bmp.height
+        val m = (w * 0.06f).toInt().coerceAtLeast(2)
+        val corners = listOf(
+            bmp.getPixel(m, m),
+            bmp.getPixel(w - 1 - m, m),
+            bmp.getPixel(m, h - 1 - m),
+            bmp.getPixel(w - 1 - m, h - 1 - m)
+        )
+        return corners.count { (it ushr 24) < 40 } >= 3
+    }
+
+    private fun convertAlphaToPureWhite(bmp: Bitmap): Bitmap {
+        val w = bmp.width
+        val h = bmp.height
+        val pix = IntArray(w * h)
+        bmp.getPixels(pix, 0, w, 0, 0, w, h)
+        for (i in pix.indices) {
+            val a = (pix[i] ushr 24) and 0xFF
+            pix[i] = (a shl 24) or 0x00FFFFFF
+        }
+        bmp.setPixels(pix, 0, w, 0, 0, w, h)
+        return bmp
+    }
+
+    /**
+     * Converts a transparent-background colorful foreground (e.g. YouTube red badge + white play,
+     * WhatsApp green bubble + white phone, Snapchat ghost, Discord Clyde) into a refined frosted
+     * duotone white glyph that preserves internal contrast instead of flattening to a solid blob!
+     */
+    private fun convertForegroundToCleanGlyph(bmp: Bitmap): Bitmap {
+        val w = bmp.width
+        val h = bmp.height
+        val pix = IntArray(w * h)
+        bmp.getPixels(pix, 0, w, 0, 0, w, h)
+
+        var minLum = 1f
+        var maxLum = 0f
+        for (p in pix) {
+            val a = (p ushr 24) and 0xFF
+            if (a > 64) {
+                val lum = pixelLuminance(p)
+                if (lum < minLum) minLum = lum
+                if (lum > maxLum) maxLum = lum
+            }
+        }
+        val lumRange = maxLum - minLum
+
+        for (i in pix.indices) {
+            val p = pix[i]
+            val a = (p ushr 24) and 0xFF
+            if (a == 0) {
+                pix[i] = 0
+                continue
+            }
+            val finalAlpha = if (lumRange > 0.30f) {
+                // Multi-tone foreground (e.g., white symbol inside colored badge, or dark outline around white symbol)
+                val normLum = ((pixelLuminance(p) - minLum) / lumRange).coerceIn(0f, 1f)
+                // Bright highlights stay razor-sharp 100%, mid-tones sit at 42% translucent glass, dark outlines carve clean negative space!
+                val toneWeight = if (normLum < 0.14f && maxLum > 0.75f) {
+                    0.08f
+                } else {
+                    0.36f + 0.64f * (normLum * normLum)
+                }
+                (a * toneWeight).toInt().coerceIn(0, 255)
+            } else {
+                // Uniform single-color logo (e.g., Discord Clyde, Spotify, simple vector glyph) -> crisp 100% white glyph
+                a
+            }
+            pix[i] = (finalAlpha shl 24) or 0x00FFFFFF
+        }
+        bmp.setPixels(pix, 0, w, 0, 0, w, h)
+        return bmp
+    }
+
+    /**
+     * For opaque square legacy icons: samples the corner background color, smoothly strips
+     * matching background pixels so only the crisp inner logo remains, then applies duotone glyph mapping.
+     */
+    private fun stripCornerBackgroundToGlyph(bmp: Bitmap): Bitmap {
+        val w = bmp.width
+        val h = bmp.height
+        val pix = IntArray(w * h)
+        bmp.getPixels(pix, 0, w, 0, 0, w, h)
+
+        val bg = bmp.getPixel(4.coerceAtMost(w - 1), 4.coerceAtMost(h - 1))
+        val bgR = AndroidColor.red(bg)
+        val bgG = AndroidColor.green(bg)
+        val bgB = AndroidColor.blue(bg)
+        val bgLum = pixelLuminance(bg)
+
+        for (i in pix.indices) {
+            val p = pix[i]
+            val a = (p ushr 24) and 0xFF
+            if (a == 0) {
+                pix[i] = 0
+                continue
+            }
+            val dr = abs(AndroidColor.red(p) - bgR)
+            val dg = abs(AndroidColor.green(p) - bgG)
+            val db = abs(AndroidColor.blue(p) - bgB)
+            val dist = max(dr, max(dg, db))
+            val maskAlpha = when {
+                dist < 24 -> 0
+                dist < 64 -> ((dist - 24) * 255) / 40
+                else -> 255
+            }
+            // If background is bright (e.g. white YouTube/Authenticator square), invert so the logo itself pops bright white!
+            val lum = pixelLuminance(p)
+            val detailWeight = if (bgLum > 0.65f) {
+                (0.45f + 0.55f * (1f - lum)).coerceIn(0.35f, 1f)
+            } else {
+                (0.45f + 0.55f * lum).coerceIn(0.35f, 1f)
+            }
+            val finalAlpha = ((min(a, maskAlpha)) * detailWeight).toInt().coerceIn(0, 255)
+            pix[i] = (finalAlpha shl 24) or 0x00FFFFFF
+        }
+        bmp.setPixels(pix, 0, w, 0, 0, w, h)
+        return bmp
+    }
+
+    private fun pixelLuminance(color: Int): Float {
+        val r = AndroidColor.red(color) / 255f
+        val g = AndroidColor.green(color) / 255f
+        val b = AndroidColor.blue(color) / 255f
+        return (0.299f * r + 0.587f * g + 0.114f * b).coerceIn(0f, 1f)
     }
 }

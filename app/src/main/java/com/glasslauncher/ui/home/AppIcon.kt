@@ -4,6 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,7 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -34,68 +36,63 @@ import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.system.LoadedAppIcon
 
-private val FallbackGlassColorFilter: ColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix().apply { setToSaturation(0.15f) }
-)
-
-private val MonochromeInkFilter: ColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            0.38f, 0.72f, 0.12f, 0f, -20f,
-            0.38f, 0.72f, 0.12f, 0f, -20f,
-            0.38f, 0.72f, 0.12f, 0f, -20f,
-            0f, 0f, 0f, 1f, 0f
-        )
-    )
-)
-
-private val CyberNeonFilter: ColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            0.40f, 0.25f, 0.85f, 0f, 25f,
-            0.15f, 0.85f, 0.65f, 0f, 10f,
-            0.75f, 0.35f, 1.10f, 0f, 35f,
-            0f, 0f, 0f, 1f, 0f
-        )
-    )
-)
-
-private val GameBoyLcdFilter: ColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            0.12f, 0.22f, 0.05f, 0f, 10f,
-            0.28f, 0.56f, 0.12f, 0f, 22f,
-            0.05f, 0.12f, 0.04f, 0f, 8f,
-            0f, 0f, 0f, 1f, 0f
-        )
-    )
-)
-
-private val PhosphorCrtFilter: ColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            0.08f, 0.16f, 0.05f, 0f, 5f,
-            0.45f, 1.05f, 0.25f, 0f, 28f,
-            0.08f, 0.20f, 0.08f, 0f, 6f,
-            0f, 0f, 0f, 1f, 0f
-        )
-    )
-)
-
-private val IconSpecularBorderBrush = Brush.linearGradient(
+// Multi-stop Liquid Glass specular catch-light rim (bright top-left reflection + crisp bottom-right bounce)
+private val LiquidGlassRimBrush = Brush.linearGradient(
     colors = listOf(
-        Color.White.copy(alpha = 0.50f),
-        Color.White.copy(alpha = 0.14f),
-        Color.White.copy(alpha = 0.05f),
-        Color.White.copy(alpha = 0.26f)
+        Color.White.copy(alpha = 0.62f),
+        Color.White.copy(alpha = 0.16f),
+        Color.White.copy(alpha = 0.04f),
+        Color.White.copy(alpha = 0.30f)
     )
 )
 
-private val IconGlassFillBrush = Brush.linearGradient(
+// Smoked translucent Liquid Glass surface with subtle diagonal sheen
+private val LiquidGlassFillBrush = Brush.linearGradient(
     colors = listOf(
-        Color.White.copy(alpha = 0.12f),
-        Color(0xFF121822).copy(alpha = 0.34f),
-        Color(0xFF090C12).copy(alpha = 0.44f)
+        Color.White.copy(alpha = 0.18f),
+        Color(0xFF141A26).copy(alpha = 0.44f),
+        Color(0xFF0A0D14).copy(alpha = 0.56f)
+    )
+)
+
+// Sculpted tactile Hardware Keycap (warm cream matte key with top bevel highlight + bottom shadow)
+private val KeycapFillBrush = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFFF7F5EF),
+        Color(0xFFEBE7DD),
+        Color(0xFFDDD7C9)
+    )
+)
+
+private val KeycapRimBrush = Brush.verticalGradient(
+    colors = listOf(
+        Color.White.copy(alpha = 0.92f),
+        Color(0xFFC8C2B4),
+        Color(0xFFA8A193)
+    )
+)
+
+// Cyber Neon midnight-violet squircle with hot-pink to electric-cyan edge
+private val CyberNeonRimBrush = Brush.linearGradient(
+    colors = listOf(
+        Color(0xFFFF2A85),
+        Color(0xFFA855F7),
+        Color(0xFF22D3EE)
+    )
+)
+
+private val CyberNeonFillBrush = Brush.linearGradient(
+    colors = listOf(
+        Color(0xE01A0B2E),
+        Color(0xEC0B0518)
+    )
+)
+
+// Game Boy DMG-01 4-shade olive LCD tile
+private val GameBoyFillBrush = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF9BBC0F),
+        Color(0xFF8BAC0F)
     )
 )
 
@@ -111,36 +108,41 @@ fun SquircleAppIcon(
 ) {
     val shape = when (iconFilter) {
         IconFilterStyle.MONOCHROME -> CircleShape
-        IconFilterStyle.GAMEBOY_LCD -> RoundedCornerShape(4.dp)
-        IconFilterStyle.PHOSPHOR_CRT -> RoundedCornerShape(6.dp)
+        IconFilterStyle.GAMEBOY_LCD -> RoundedCornerShape(5.dp)
+        IconFilterStyle.PHOSPHOR_CRT -> RoundedCornerShape(7.dp)
         IconFilterStyle.KEYCAP -> RoundedCornerShape(percent = 24)
+        IconFilterStyle.ORIGINAL -> RoundedCornerShape(percent = 26)
         else -> RoundedCornerShape(percent = 28)
     }
 
-    val activeColorFilter: ColorFilter? = when (iconFilter) {
-        IconFilterStyle.GLASS -> FallbackGlassColorFilter
-        IconFilterStyle.ORIGINAL -> null
-        IconFilterStyle.MONOCHROME -> MonochromeInkFilter
-        IconFilterStyle.KEYCAP -> MonochromeInkFilter
-        IconFilterStyle.CYBER_NEON -> CyberNeonFilter
-        IconFilterStyle.GAMEBOY_LCD -> GameBoyLcdFilter
-        IconFilterStyle.PHOSPHOR_CRT -> PhosphorCrtFilter
+    val glyphTint = when (iconFilter) {
+        IconFilterStyle.GLASS -> Color.White.copy(alpha = 0.94f)
+        IconFilterStyle.MONOCHROME -> Color.White.copy(alpha = 0.96f)
+        IconFilterStyle.KEYCAP -> Color(0xFF191B20)
+        IconFilterStyle.CYBER_NEON -> Color(0xFF67E8F9)
+        IconFilterStyle.GAMEBOY_LCD -> Color(0xFF0F380F)
+        IconFilterStyle.PHOSPHOR_CRT -> Color(0xFF4ADE80)
+        IconFilterStyle.ORIGINAL -> Color.White
     }
 
-    // Virtual standalone Folder rendered in the active icon style
+    // Virtual standalone Folder rendered in the exact active icon style
     if (app.componentKey.startsWith("folder:")) {
         StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
+            if (iconFilter == IconFilterStyle.GLASS) {
+                Icon(
+                    imageVector = Icons.Rounded.Folder,
+                    contentDescription = null,
+                    tint = Color.Black.copy(alpha = 0.35f),
+                    modifier = Modifier
+                        .size(size * 0.54f)
+                        .offset(y = 1.dp)
+                )
+            }
             Icon(
                 imageVector = Icons.Rounded.Folder,
                 contentDescription = app.label,
-                tint = when (iconFilter) {
-                    IconFilterStyle.KEYCAP -> Color(0xFF161618)
-                    IconFilterStyle.GAMEBOY_LCD -> Color(0xFF0F380F)
-                    IconFilterStyle.PHOSPHOR_CRT -> Color(0xFF39FF14)
-                    IconFilterStyle.CYBER_NEON -> Color(0xFFFF4D94)
-                    else -> Color.White.copy(alpha = 0.92f)
-                },
-                modifier = Modifier.size(size * 0.56f)
+                tint = glyphTint,
+                modifier = Modifier.size(size * 0.54f)
             )
         }
         return
@@ -159,50 +161,108 @@ fun SquircleAppIcon(
     val icon = loaded
 
     if (icon != null && icon.isFromIconPack && iconFilter == IconFilterStyle.GLASS) {
-        // Icon Pack Studio icons already carry their own glass squircle border
+        // Third-party icon pack explicitly chosen by the user
         Image(
             bitmap = icon.bitmap,
             contentDescription = app.label,
             contentScale = ContentScale.Fit,
             modifier = modifier.size(size)
         )
-    } else if (icon != null && iconFilter == IconFilterStyle.ORIGINAL) {
-        Image(
-            bitmap = icon.bitmap,
-            contentDescription = app.label,
-            contentScale = ContentScale.Crop,
+        return
+    }
+
+    if (icon != null && iconFilter == IconFilterStyle.ORIGINAL) {
+        // Full-bleed crisp original app icon with a razor-thin specular glass rim (no double box!)
+        Box(
             modifier = modifier
                 .size(size)
                 .clip(shape)
-        )
-    } else {
-        StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
-            if (icon != null) {
-                Image(
-                    bitmap = icon.bitmap,
-                    contentDescription = app.label,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = activeColorFilter,
-                    modifier = Modifier
-                        .size(size)
-                        .padding(if (iconFilter == IconFilterStyle.KEYCAP) 5.dp else 4.dp)
-                        .clip(shape)
-                )
-            } else {
-                Text(
-                    text = app.label.take(1).uppercase(),
-                    color = if (iconFilter == IconFilterStyle.KEYCAP) Color(0xFF161618) else Color.White.copy(alpha = 0.88f),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                .border(0.6.dp, Color.White.copy(alpha = 0.22f), shape)
+        ) {
+            Image(
+                bitmap = icon.bitmap,
+                contentDescription = app.label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
+
+    StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
+        if (icon != null) {
+            val glyphPadding = when (iconFilter) {
+                IconFilterStyle.KEYCAP -> size * 0.16f
+                IconFilterStyle.MONOCHROME -> size * 0.15f
+                IconFilterStyle.GAMEBOY_LCD -> size * 0.14f
+                else -> size * 0.13f
             }
+
+            // Depth / glow pass behind the crisp foreground glyph
+            when (iconFilter) {
+                IconFilterStyle.GLASS -> {
+                    Image(
+                        bitmap = icon.glyphBitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.38f)),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(glyphPadding)
+                            .offset(y = 1.dp)
+                    )
+                }
+                IconFilterStyle.CYBER_NEON -> {
+                    Image(
+                        bitmap = icon.glyphBitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.tint(Color(0xFFFF2A85).copy(alpha = 0.65f)),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(glyphPadding)
+                            .offset(x = (-0.8).dp, y = 0.8.dp)
+                    )
+                }
+                IconFilterStyle.PHOSPHOR_CRT -> {
+                    Image(
+                        bitmap = icon.glyphBitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.tint(Color(0xFF22C55E).copy(alpha = 0.42f)),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(glyphPadding)
+                            .offset(y = 0.8.dp)
+                    )
+                }
+                else -> Unit
+            }
+
+            // Crisp pure vector/extracted foreground glyph floating cleanly on the tile
+            Image(
+                bitmap = icon.glyphBitmap,
+                contentDescription = app.label,
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(glyphTint),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(glyphPadding)
+            )
+        } else {
+            Text(
+                text = app.label.take(1).uppercase(),
+                color = glyphTint,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
 
 @Composable
 private fun StyledIconFrame(
-    shape: androidx.compose.ui.graphics.Shape,
+    shape: Shape,
     iconFilter: IconFilterStyle,
     size: Dp,
     modifier: Modifier = Modifier,
@@ -212,45 +272,44 @@ private fun StyledIconFrame(
         IconFilterStyle.MONOCHROME -> modifier
             .size(size)
             .clip(shape)
-            .background(Color(0xE6141418))
-            .border(1.1.dp, Color.White.copy(alpha = 0.42f), shape)
+            .background(Color(0xEB111217))
+            .border(1.dp, Color.White.copy(alpha = 0.28f), shape)
 
         IconFilterStyle.KEYCAP -> modifier
             .size(size)
             .clip(shape)
-            .background(Color(0xFFF3F1EA))
-            .border(1.4.dp, Color(0xFFC8C4B8), shape)
+            .background(KeycapFillBrush)
+            .border(1.4.dp, KeycapRimBrush, shape)
 
         IconFilterStyle.CYBER_NEON -> modifier
             .size(size)
             .clip(shape)
-            .background(Color(0xD90B0618))
-            .border(
-                1.3.dp,
-                Brush.linearGradient(listOf(Color(0xFFFF2A85), Color(0xFF22D3EE))),
-                shape
-            )
+            .background(CyberNeonFillBrush)
+            .border(1.2.dp, CyberNeonRimBrush, shape)
 
         IconFilterStyle.GAMEBOY_LCD -> modifier
             .size(size)
             .clip(shape)
-            .background(Color(0xFF8BAC0F))
+            .background(GameBoyFillBrush)
             .border(1.5.dp, Color(0xFF0F380F), shape)
 
         IconFilterStyle.PHOSPHOR_CRT -> modifier
             .size(size)
             .clip(shape)
-            .background(Color(0xE0031406))
-            .border(1.1.dp, Color(0xFF39FF14).copy(alpha = 0.68f), shape)
+            .background(Color(0xEB041207))
+            .border(1.1.dp, Color(0xFF4ADE80).copy(alpha = 0.65f), shape)
 
         else -> modifier
             .size(size)
             .clip(shape)
-            .background(IconGlassFillBrush)
-            .border(0.9.dp, IconSpecularBorderBrush, shape)
+            .background(LiquidGlassFillBrush)
+            .border(1.dp, LiquidGlassRimBrush, shape)
     }
 
-    Box(modifier = frameModifier, contentAlignment = Alignment.Center) {
+    Box(
+        modifier = frameModifier,
+        contentAlignment = Alignment.Center
+    ) {
         content()
     }
 }
