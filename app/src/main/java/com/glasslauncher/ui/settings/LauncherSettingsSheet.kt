@@ -156,6 +156,7 @@ fun LauncherSettingsSheet(
     onSetClockSizeScale: (Float) -> Unit,
     onSetUse24HourClock: (Boolean) -> Unit,
     onSetShowWeatherInHeader: (Boolean) -> Unit,
+    onSetWeatherPosition: (com.glasslauncher.data.model.WeatherPosition) -> Unit,
     onSetCalendarPillEnabled: (Boolean) -> Unit,
     onSetShowNextAlarm: (Boolean) -> Unit,
     onSetIconShape: (IconShapeStyle) -> Unit,
@@ -791,6 +792,16 @@ fun LauncherSettingsSheet(
                                 }
                                 SettingSwitchRow("Show Date", settings.showDateInHeader, accent, onSetShowDateInHeader)
                                 SettingSwitchRow("Show Live Weather & Rain", settings.showWeatherInHeader, accent, onSetShowWeatherInHeader)
+                                if (settings.showWeatherInHeader) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        com.glasslauncher.data.model.WeatherPosition.entries.forEach { pos ->
+                                            SegmentPill(pos.displayName, settings.weatherPosition == pos, accent, { onSetWeatherPosition(pos) }, Modifier.weight(1f))
+                                        }
+                                    }
+                                }
                                 SettingSwitchRow("Show Next Calendar Event", settings.calendarPillEnabled, accent, onSetCalendarPillEnabled)
                                 SettingSwitchRow("Show Next Alarm", settings.showNextAlarm, accent, onSetShowNextAlarm)
                                 SettingSwitchRow("Show System Status Bar", settings.showStatusBar, accent, onSetShowStatusBar)

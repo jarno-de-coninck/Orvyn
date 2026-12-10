@@ -19,6 +19,7 @@ import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.MediaPlayerStyle
 import com.glasslauncher.data.model.SwipeDownAction
+import com.glasslauncher.data.model.WeatherPosition
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -50,6 +51,7 @@ class SettingsDataStore @Inject constructor(
         val USE_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
         val SHOW_DATE_HEADER = booleanPreferencesKey("show_date_header")
         val SHOW_WEATHER_HEADER = booleanPreferencesKey("show_weather_header")
+        val WEATHER_POSITION = stringPreferencesKey("weather_position")
         val SHOW_STATUS_BAR = booleanPreferencesKey("show_status_bar")
         val ICON_PACK_PKG = stringPreferencesKey("icon_pack_pkg")
         val ICON_FILTER_STYLE = stringPreferencesKey("icon_filter_style")
@@ -107,6 +109,9 @@ class SettingsDataStore @Inject constructor(
             use24HourClock = prefs[Keys.USE_24H_CLOCK] ?: defaults.use24HourClock,
             showDateInHeader = prefs[Keys.SHOW_DATE_HEADER] ?: defaults.showDateInHeader,
             showWeatherInHeader = prefs[Keys.SHOW_WEATHER_HEADER] ?: defaults.showWeatherInHeader,
+            weatherPosition = prefs[Keys.WEATHER_POSITION]?.let { name ->
+                runCatching { WeatherPosition.valueOf(name) }.getOrNull()
+            } ?: defaults.weatherPosition,
             showStatusBar = prefs[Keys.SHOW_STATUS_BAR] ?: defaults.showStatusBar,
             iconPackPackage = if (prefs.contains(Keys.ICON_PACK_PKG)) {
                 prefs[Keys.ICON_PACK_PKG]?.takeIf { it.isNotBlank() }
@@ -354,5 +359,9 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun updateDrawerOnlineSearch(enabled: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.DRAWER_ONLINE_SEARCH] = enabled }
+    }
+
+    suspend fun updateWeatherPosition(position: WeatherPosition) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.WEATHER_POSITION] = position.name }
     }
 }

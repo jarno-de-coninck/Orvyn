@@ -1072,6 +1072,7 @@ fun HomeScreen(
                     onSetClockSizeScale = viewModel::setClockSizeScale,
                     onSetUse24HourClock = viewModel::setUse24HourClock,
                     onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
+                    onSetWeatherPosition = viewModel::setWeatherPosition,
                     onSetCalendarPillEnabled = viewModel::setCalendarPillEnabled,
                     onSetShowNextAlarm = viewModel::setShowNextAlarm,
                     onSetIconShape = viewModel::setIconShape,
@@ -1589,7 +1590,7 @@ private fun ClockAndCalendarHeader(
                 Spacer(Modifier.width(1.dp))
             }
 
-            if (settings.showWeatherInHeader && weather != null && weather.tempC != null) {
+            if (settings.showWeatherInHeader && settings.weatherPosition == com.glasslauncher.data.model.WeatherPosition.RIGHT && weather != null && weather.tempC != null) {
                 val wIcon = when {
                     weather.weatherCode in listOf(95, 96, 99) -> Icons.Rounded.Thunderstorm
                     weather.isRaining -> Icons.Rounded.WaterDrop
@@ -1689,10 +1690,13 @@ private fun ClockAndCalendarHeader(
                 )
                 .padding(horizontal = 2.dp, vertical = 3.dp)
         ) {
-            if (settings.showDateInHeader || !nextAlarmLabel.isNullOrBlank()) {
+            val showInlineWeather = settings.showWeatherInHeader &&
+                settings.weatherPosition == com.glasslauncher.data.model.WeatherPosition.INLINE &&
+                weather != null && weather.tempC != null
+            if (settings.showDateInHeader || showInlineWeather || !nextAlarmLabel.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (settings.showDateInHeader) {
                         Text(
@@ -1708,6 +1712,51 @@ private fun ClockAndCalendarHeader(
                                 )
                             )
                         )
+                    }
+                    if (showInlineWeather && weather != null) {
+                        val wIcon = when {
+                            weather.weatherCode in listOf(95, 96, 99) -> Icons.Rounded.Thunderstorm
+                            weather.isRaining -> Icons.Rounded.WaterDrop
+                            weather.weatherCode in listOf(3, 45, 48) -> Icons.Rounded.Cloud
+                            weather.isDay -> Icons.Rounded.WbSunny
+                            else -> Icons.Rounded.NightsStay
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = onWeatherClick
+                                )
+                                .padding(horizontal = 2.dp)
+                        ) {
+                            if (settings.showDateInHeader) {
+                                Text("·", color = Color.White.copy(alpha = 0.45f), fontSize = 14.sp)
+                            }
+                            Icon(
+                                imageVector = wIcon,
+                                contentDescription = weather.condition,
+                                tint = if (weather.isRaining) accentColor else Color.White.copy(alpha = 0.86f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "${weather.tempC}°",
+                                color = Color.White.copy(alpha = 0.90f),
+                                fontSize = 13.5.sp
+                            )
+                            val sub = if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
+                            if (sub.isNotBlank() && (weather.isRaining || weather.maxRainChanceNext6h >= 30)) {
+                                Text(
+                                    text = sub,
+                                    color = accentColor.copy(alpha = 0.92f),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
                     }
                 if (!nextAlarmLabel.isNullOrBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1741,11 +1790,12 @@ private fun ClockAndCalendarHeader(
                             .background(Color(settings.palette.accentArgb).copy(alpha = 0.90f))
                     )
                     if (nextEvent != null) {
+                        val cleanTitle = remember(nextEvent.title) { cleanCalendarTitle(nextEvent.title) }
                         Text(
-                            text = "${nextEvent.timeLabel} · ${nextEvent.title}",
+                            text = "${nextEvent.timeLabel} $cleanTitle",
                             style = TextStyle(
-                                color = Color.White.copy(alpha = 0.80f),
-                                fontSize = 11.5.sp,
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Normal,
                                 shadow = Shadow(
                                     color = Color.Black.copy(alpha = 0.55f),
@@ -1761,46 +1811,28 @@ private fun ClockAndCalendarHeader(
                             val shortLocation = remember(nextEvent.location) {
                                 nextEvent.location.substringBefore(",").trim()
                             }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.LocationOn,
-                                    contentDescription = null,
-                                    tint = Color(settings.palette.accentArgb).copy(alpha = 0.90f),
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Text(
-                                    text = shortLocation,
-                                    style = TextStyle(
-                                        color = Color.White.copy(alpha = 0.86f),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        shadow = Shadow(
-                                            color = Color.Black.copy(alpha = 0.55f),
-                                            offset = Offset(0f, 1f),
-                                            blurRadius = 4f
-                                        )
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.widthIn(max = 96.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = nextEvent.metaLabel,
-                            style = TextStyle(
-                                color = Color.White.copy(alpha = 0.55f),
-                                fontSize = 11.sp,
-                                shadow = Shadow(
-                                    color = Color.Black.copy(alpha = 0.5f),
-                                    offset = Offset(0f, 1f),
-                                    blurRadius = 4f
-                                )
+                            Text(
+                                text = "·",
+                                color = Color.White.copy(alpha = 0.42f),
+                                fontSize = 12.sp
                             )
-                        )
+                            Text(
+                                text = shortLocation,
+                                style = TextStyle(
+                                    color = Color.White.copy(alpha = 0.94f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    shadow = Shadow(
+                                        color = Color.Black.copy(alpha = 0.55f),
+                                        offset = Offset(0f, 1f),
+                                        blurRadius = 4f
+                                    )
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 104.dp)
+                            )
+                        }
                     } else {
                         Text(
                             text = "Connect Google Calendar",
@@ -1819,6 +1851,21 @@ private fun ClockAndCalendarHeader(
             }
         }
     }
+}
+
+private fun cleanCalendarTitle(raw: String): String {
+    var s = raw.trim()
+    // Strip boilerplate prefix like "HZ+ : ", "CS101 - ", "[ICT] "
+    s = s.replace(Regex("^\\[[^\\]]+\\]\\s*"), "")
+    s = s.replace(Regex("^[A-Za-z0-9+]{2,8}\\s*:\\s*"), "")
+    // Strip trailing parenthetical course codes like "(CU75078V1 - 2026 - ICT2-NL)"
+    s = s.replace(Regex("\\s*\\([^)]*\\)\\s*$"), "")
+    // If title has " - Theorieles" / " - Lecture" suffix and base is meaningful, keep crisp base
+    val dashIdx = s.indexOf(" - ")
+    if (dashIdx >= 4) {
+        s = s.substring(0, dashIdx)
+    }
+    return s.trim().ifBlank { raw.trim() }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

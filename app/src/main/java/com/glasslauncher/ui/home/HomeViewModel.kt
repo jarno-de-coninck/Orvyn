@@ -384,6 +384,8 @@ class HomeViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
+    private var lastUpdateCheckMs = 0L
+
     fun refreshContextSignals() {
         viewModelScope.launch {
             _hasCalendarPerm.value = calendarRepository.hasCalendarPermission()
@@ -394,6 +396,11 @@ class HomeViewModel @Inject constructor(
             _mostUsedPackages.value = appRepository.getMostUsedPackages()
             refreshPermissions()
             mediaSessionMonitor.attach()
+            // Auto-check GitHub Releases in the background every 30 minutes when returning to Home
+            val now = System.currentTimeMillis()
+            if (now - lastUpdateCheckMs > 30 * 60 * 1000L) {
+                checkForUpdates()
+            }
         }
     }
 
@@ -455,6 +462,7 @@ class HomeViewModel @Inject constructor(
 
     fun checkForUpdates() {
         if (_isCheckingUpdates.value) return
+        lastUpdateCheckMs = System.currentTimeMillis()
         viewModelScope.launch {
             _isCheckingUpdates.value = true
             _updateInfo.value = updateRepository.checkForUpdates()
@@ -934,6 +942,10 @@ class HomeViewModel @Inject constructor(
 
     fun setDrawerOnlineSearch(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.updateDrawerOnlineSearch(enabled) }
+    }
+
+    fun setWeatherPosition(position: com.glasslauncher.data.model.WeatherPosition) {
+        viewModelScope.launch { settingsDataStore.updateWeatherPosition(position) }
     }
 
     fun setAutoHideAlphabet(enabled: Boolean) {

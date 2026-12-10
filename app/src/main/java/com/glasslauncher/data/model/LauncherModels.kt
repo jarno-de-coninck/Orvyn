@@ -105,6 +105,11 @@ enum class SwipeDownAction(val displayName: String) {
     NONE("Off")
 }
 
+enum class WeatherPosition(val displayName: String) {
+    RIGHT("Top Right"),
+    INLINE("With Date")
+}
+
 enum class LauncherFont(val displayName: String) {
     INTER("Inter"),
     OUTFIT("Outfit"),
@@ -132,6 +137,7 @@ data class LauncherSettings(
     val use24HourClock: Boolean = true,
     val showDateInHeader: Boolean = true,
     val showWeatherInHeader: Boolean = true,
+    val weatherPosition: WeatherPosition = WeatherPosition.RIGHT,
     val showStatusBar: Boolean = true,
     val clockLaunchPackage: String? = null,
     val iconPackPackage: String? = null,
