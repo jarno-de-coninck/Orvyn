@@ -1,6 +1,11 @@
 package com.glasslauncher.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +37,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -41,8 +48,10 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -51,7 +60,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -80,6 +88,7 @@ import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.MediaPlayerStyle
 import com.glasslauncher.data.model.SwipeDownAction
+import com.glasslauncher.data.model.WeatherPosition
 import com.glasslauncher.data.repository.SavedTheme
 import com.glasslauncher.data.repository.UpdateInfo
 import com.glasslauncher.system.LoadedAppIcon
@@ -92,21 +101,29 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.roundToInt
 
 private val ACCENT_SWATCHES = listOf(
-    0xFF7DD3FCL, // Ice
-    0xFF38BDF8L, // Cobalt
-    0xFF60A5FAL, // Indigo
-    0xFFA78BFAL, // Violet
-    0xFFF472B6L, // Sakura
-    0xFFFF4D94L, // Synth Pink
-    0xFFEF4444L, // Crimson
-    0xFFFB923CL, // Solar
-    0xFFFBBF24L, // Amber
-    0xFF9BBC0FL, // DMG Lime
-    0xFF34D399L, // Emerald
-    0xFFFFFFFFL  // Pure Snow
+    0xFF7DD3FCL,
+    0xFF38BDF8L,
+    0xFF60A5FAL,
+    0xFFA78BFAL,
+    0xFFF472B6L,
+    0xFFFF4D94L,
+    0xFFEF4444L,
+    0xFFFB923CL,
+    0xFFFBBF24L,
+    0xFF9BBC0FL,
+    0xFF34D399L,
+    0xFFFFFFFFL
 )
 
-private data class SettingsTabDef(val title: String, val icon: ImageVector)
+private enum class SettingsCategory(val title: String, val icon: ImageVector) {
+    WALLPAPER("Wallpaper & Saved Themes", Icons.Rounded.Wallpaper),
+    CLOCK("Clock & Header", Icons.Rounded.Schedule),
+    ICONS("Icons & Typography", Icons.Rounded.Apps),
+    LAYOUT("Home Layout & Sizing", Icons.Rounded.DashboardCustomize),
+    GLASS("Colors & Liquid Glass", Icons.Rounded.Palette),
+    BEHAVIOR("Widgets, Gestures & Drawer", Icons.Rounded.TouchApp),
+    SYSTEM("Backup, Updates & System", Icons.Rounded.Settings)
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -157,7 +174,7 @@ fun LauncherSettingsSheet(
     onSetClockSizeScale: (Float) -> Unit,
     onSetUse24HourClock: (Boolean) -> Unit,
     onSetShowWeatherInHeader: (Boolean) -> Unit,
-    onSetWeatherPosition: (com.glasslauncher.data.model.WeatherPosition) -> Unit,
+    onSetWeatherPosition: (WeatherPosition) -> Unit,
     onSetClockLaunchPackage: (String?) -> Unit,
     onSetCalendarPillEnabled: (Boolean) -> Unit,
     onSetShowNextAlarm: (Boolean) -> Unit,
@@ -184,28 +201,28 @@ fun LauncherSettingsSheet(
     onSelectIconFilter: (IconFilterStyle) -> Unit,
     onDismiss: () -> Unit
 ) {
-    BackHandler(onBack = onDismiss)
-
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var activeCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     var isSavingTheme by remember { mutableStateOf(false) }
     var newThemeName by remember { mutableStateOf("") }
     var isPickingClockApp by remember { mutableStateOf(false) }
 
-    val tabs = remember {
-        listOf(
-            SettingsTabDef("Style", Icons.Rounded.Palette),
-            SettingsTabDef("Layout", Icons.Rounded.DashboardCustomize),
-            SettingsTabDef("Behavior", Icons.Rounded.TouchApp),
-            SettingsTabDef("System", Icons.Rounded.Settings)
-        )
+    BackHandler {
+        if (activeCategory != null) {
+            activeCategory = null
+            isPickingClockApp = false
+            isSavingTheme = false
+        } else {
+            onDismiss()
+        }
     }
+
     val accent = Color(settings.palette.accentArgb)
     val previewApps = remember(favorites) { favorites.take(3) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.46f))
+            .background(Color.Black.copy(alpha = 0.48f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -238,7 +255,7 @@ fun LauncherSettingsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
                 Box(
@@ -250,24 +267,53 @@ fun LauncherSettingsSheet(
                         .background(Color.White.copy(alpha = 0.28f))
                 )
 
-                // Clean Header
+                // Dynamic Header (Main Menu vs Sub-Page with Back Button)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
-                        Text(
-                            text = "Launcher Studio",
-                            fontSize = 18.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                        Text(
-                            text = "v${BuildConfig.VERSION_NAME} · Live customization",
-                            fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.54f)
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (activeCategory != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.12f))
+                                    .clickable {
+                                        activeCategory = null
+                                        isPickingClockApp = false
+                                        isSavingTheme = false
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "Back",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                        Column {
+                            Text(
+                                text = activeCategory?.title ?: "Launcher Settings",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (activeCategory == null) "v${BuildConfig.VERSION_NAME} · Clean studio controls" else "Tap back to return to all categories",
+                                fontSize = 11.sp,
+                                color = Color.White.copy(alpha = 0.54f)
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -286,8 +332,8 @@ fun LauncherSettingsSheet(
                     }
                 }
 
-                // Update banner if available
-                if (updateInfo?.isUpdateAvailable == true) {
+                // Update banner (shown on root menu if available)
+                if (activeCategory == null && updateInfo?.isUpdateAvailable == true) {
                     val downloadUrl = updateInfo.apkDownloadUrl ?: updateInfo.releasePageUrl
                     Row(
                         modifier = Modifier
@@ -302,7 +348,7 @@ fun LauncherSettingsSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Update available · v${updateInfo.latestVersion}",
+                                text = "Update v${updateInfo.latestVersion} available",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White
@@ -311,7 +357,7 @@ fun LauncherSettingsSheet(
                                 text = if (updateDownloadProgress != null) {
                                     "Downloading APK… ${(updateDownloadProgress * 100).roundToInt()}%"
                                 } else {
-                                    "Tap to install directly in-app"
+                                    "Tap to download & install directly"
                                 },
                                 fontSize = 11.sp,
                                 color = Color.White.copy(alpha = 0.78f)
@@ -330,803 +376,689 @@ fun LauncherSettingsSheet(
                     }
                 }
 
-                // Icon-badged 4-Tab Pill Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.07f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    tabs.forEachIndexed { idx, tab ->
-                        val active = selectedTab == idx
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(if (active) accent.copy(alpha = 0.24f) else Color.Transparent)
-                                .border(
-                                    width = if (active) 0.9.dp else 0.dp,
-                                    color = if (active) accent.copy(alpha = 0.55f) else Color.Transparent,
-                                    shape = RoundedCornerShape(13.dp)
+                // Animated transition between Root Category Menu & Focused Sub-Pages
+                AnimatedContent(
+                    targetState = activeCategory,
+                    transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+                    label = "settingsPage"
+                ) { category ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        when (category) {
+                            null -> {
+                                // Live Mini-Preview
+                                LiveSettingsPreviewCard(
+                                    settings = settings,
+                                    previewApps = previewApps,
+                                    cachedIconProvider = cachedIconProvider,
+                                    loadIcon = loadIcon
                                 )
-                                .clickable { selectedTab = idx }
-                                .padding(vertical = 8.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = null,
-                                tint = if (active) accent else Color.White.copy(alpha = 0.54f),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = tab.title,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                color = Color.White.copy(alpha = if (active) 0.98f else 0.62f),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
 
-                // Scrollable Content Area
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    when (selectedTab) {
-                        0 -> { // STYLE: Live Preview, 16 Presets Studio, Saved Themes, Wallpaper, Accent & Glass, Typography
-                            LiveSettingsPreviewCard(
-                                settings = settings,
-                                previewApps = previewApps,
-                                cachedIconProvider = cachedIconProvider,
-                                loadIcon = loadIcon
-                            )
-
-                            // Hero CTA: 16-Preset Themes Studio
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(accent.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f))
-                                        )
-                                    )
-                                    .border(1.dp, accent.copy(alpha = 0.48f), RoundedCornerShape(18.dp))
-                                    .clickable(onClick = onOpenLookPreview)
-                                    .padding(horizontal = 14.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
+                                // Two Hero Action Shortcuts
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(accent.copy(alpha = 0.30f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AutoAwesome,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
-                                    Column {
-                                        Text(
-                                            text = "Themes & Presets Studio",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        )
-                                        Text(
-                                            text = "16 full-screen themes with live previews & wallpapers",
-                                            fontSize = 11.5.sp,
-                                            color = Color.White.copy(alpha = 0.72f)
-                                        )
-                                    }
-                                }
-                                Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
-                                    contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.85f),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            // My Saved Themes
-                            SettingsSectionCard("My Saved Themes") {
-                                if (isSavingTheme) {
                                     Row(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color.Black.copy(alpha = 0.28f))
-                                            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            if (newThemeName.isEmpty()) {
-                                                Text(
-                                                    text = "Name (e.g. Night Ride)…",
-                                                    fontSize = 13.sp,
-                                                    color = Color.White.copy(alpha = 0.42f)
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(accent.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f))
                                                 )
-                                            }
-                                            BasicTextField(
-                                                value = newThemeName,
-                                                onValueChange = { newThemeName = it },
-                                                singleLine = true,
-                                                textStyle = TextStyle(color = Color.White, fontSize = 13.5.sp),
-                                                cursorBrush = SolidColor(accent),
-                                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                                keyboardActions = KeyboardActions(
-                                                    onDone = {
-                                                        onSaveTheme(newThemeName)
-                                                        newThemeName = ""
-                                                        isSavingTheme = false
-                                                    }
-                                                ),
-                                                modifier = Modifier.fillMaxWidth()
                                             )
-                                        }
-                                        Spacer(Modifier.width(8.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(9.dp))
-                                                .background(accent)
-                                                .clickable {
-                                                    onSaveTheme(newThemeName)
-                                                    newThemeName = ""
-                                                    isSavingTheme = false
-                                                }
-                                                .padding(horizontal = 11.dp, vertical = 5.dp)
-                                        ) {
-                                            Text("Save", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0A0C12))
+                                            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                                            .clickable(onClick = onOpenLookPreview)
+                                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.AutoAwesome, null, tint = accent, modifier = Modifier.size(18.dp))
+                                        Column {
+                                            Text("Themes", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                            Text("16 presets", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.65f))
                                         }
                                     }
-                                } else {
                                     Row(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(13.dp))
-                                            .background(accent.copy(alpha = 0.14f))
-                                            .border(0.9.dp, accent.copy(alpha = 0.36f), RoundedCornerShape(13.dp))
-                                            .clickable { isSavingTheme = true }
-                                            .padding(vertical = 9.dp, horizontal = 12.dp),
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(Color.White.copy(alpha = 0.08f))
+                                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+                                            .clickable(onClick = onOpenLayoutEditMode)
+                                            .padding(horizontal = 12.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.Rounded.Add, null, tint = accent, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = "Save Current Theme + Wallpaper",
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        )
-                                    }
-                                }
-
-                                if (savedThemes.isNotEmpty()) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        savedThemes.forEach { theme ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .background(Color.White.copy(alpha = 0.06f))
-                                                    .border(0.7.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
-                                                    .clickable { onApplySavedTheme(theme) }
-                                                    .padding(horizontal = 11.dp, vertical = 9.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                                                    modifier = Modifier.weight(1f)
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(14.dp)
-                                                            .clip(CircleShape)
-                                                            .background(Color(theme.paletteAccentArgb))
-                                                            .border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape)
-                                                    )
-                                                    Text(
-                                                        text = theme.name,
-                                                        fontSize = 13.sp,
-                                                        fontWeight = FontWeight.Medium,
-                                                        color = Color.White.copy(alpha = 0.94f),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                ) {
-                                                    Text("Apply", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = accent)
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Close,
-                                                        contentDescription = "Delete",
-                                                        tint = Color.White.copy(alpha = 0.45f),
-                                                        modifier = Modifier
-                                                            .size(15.dp)
-                                                            .clickable { onDeleteSavedTheme(theme.id) }
-                                                    )
-                                                }
-                                            }
+                                        Icon(Icons.Rounded.DashboardCustomize, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(18.dp))
+                                        Column {
+                                            Text("Edit Spacing", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                            Text("Drag live ↕", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.65f))
                                         }
                                     }
                                 }
+
+                                // 7 Clean Organized Category Rows
+                                val wallpaperSub = when {
+                                    settings.wallpaperFilePath.isNullOrBlank() -> "Default Android Wallpaper"
+                                    settings.wallpaperFilePath == "__STOCK__" -> "Built-In Dark Backdrop"
+                                    settings.wallpaperFilePath.startsWith("__THEME__:") -> "Theme Wallpaper · ${savedThemes.size} saved"
+                                    else -> "Parallax Photo · ${savedThemes.size} saved"
+                                }
+                                val iconSub = if (settings.iconPackPackage != null) {
+                                    installedIconPacks.firstOrNull { it.packageName == settings.iconPackPackage }?.label ?: "Custom Icon Pack"
+                                } else {
+                                    "${settings.iconFilterStyle.displayName} · ${settings.iconShape.displayName}"
+                                }
+
+                                CategoryMenuRow(
+                                    icon = SettingsCategory.WALLPAPER.icon,
+                                    title = SettingsCategory.WALLPAPER.title,
+                                    subtitle = wallpaperSub,
+                                    accent = accent,
+                                    onClick = { activeCategory = SettingsCategory.WALLPAPER }
+                                )
+                                CategoryMenuRow(
+                                    icon = SettingsCategory.CLOCK.icon,
+                                    title = SettingsCategory.CLOCK.title,
+                                    subtitle = "${settings.clockStyle.displayName} · Weather ${settings.weatherPosition.displayName}",
+                                    accent = accent,
+                                    onClick = { activeCategory = SettingsCategory.CLOCK }
+                                )
+                                CategoryMenuRow(
+                                    icon = SettingsCategory.ICONS.icon,
+                                    title = SettingsCategory.ICONS.title,
+                                    subtitle = "$iconSub · ${settings.font.displayName}",
+                                    accent = accent,
+                                    onClick = { activeCategory = SettingsCategory.ICONS }
+                                )
+                                CategoryMenuRow(
+                                    icon = SettingsCategory.LAYOUT.icon,
+                                    title = SettingsCategory.LAYOUT.title,
+                                    subtitle = "${settings.homeAlignment.displayName} · ${settings.iconSizeDp}dp icons",
+                                    accent = accent,
+                                    onClick = { activeCategory = SettingsCategory.LAYOUT }
+                                )
+                                CategoryMenuRow(
+                                    icon = SettingsCategory.GLASS.icon,
+                                    title = SettingsCategory.GLASS.title,
+                                    subtitle = "Blur ${settings.glassBlurRadiusDp.roundToInt()}dp · Accent & tint",
+                                    accent = accent,
+                                    onClick = { activeCategory = SettingsCategory.GLASS }
+                                )
+                                CategoryMenuRow(
+                                    icon = SettingsCategory.BEHAVIOR.icon,
+                                    title = SettingsCategory.BEHAVIOR.title,
+                                    subtitle = "Widgets · Swipe down: ${settings.swipeDownAction.displayName}",
+                                    accent = accent,
+                                    onClick = { activeCategory = SettingsCategory.BEHAVIOR }
+                                )
+                                CategoryMenuRow(
+                                    icon = SettingsCategory.SYSTEM.icon,
+                                    title = SettingsCategory.SYSTEM.title,
+                                    subtitle = "v${BuildConfig.VERSION_NAME} · Backup, Updates & Permissions",
+                                    accent = accent,
+                                    onClick = { activeCategory = SettingsCategory.SYSTEM }
+                                )
                             }
 
-                            // Wallpaper
-                            SettingsSectionCard("Wallpaper & Depth") {
-                                val isThemeWallpaper = settings.wallpaperFilePath?.startsWith("__THEME__:") == true
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    SegmentPill("Default", settings.wallpaperFilePath.isNullOrBlank(), accent, onUseSystemWallpaper, Modifier.weight(1f))
-                                    SegmentPill(
-                                        "Parallax",
-                                        !settings.wallpaperFilePath.isNullOrBlank() && settings.wallpaperFilePath != "__STOCK__" && !isThemeWallpaper,
-                                        accent,
-                                        onUseParallaxWallpaper,
-                                        Modifier.weight(1f)
-                                    )
-                                    SegmentPill("Dark", settings.wallpaperFilePath == "__STOCK__", accent, onUseStockWallpaper, Modifier.weight(1f))
-                                }
-                                if (parallaxNeedsPhotoHint) {
-                                    Text(
-                                        text = "Android 14 restricts reading the system wallpaper directly — tap below once to import your photo for full 3D parallax.",
-                                        fontSize = 11.5.sp,
-                                        color = accent.copy(alpha = 0.92f)
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(13.dp))
-                                        .background(Color.White.copy(alpha = 0.09f))
-                                        .border(0.9.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(13.dp))
-                                        .clickable(onClick = onPickWallpaper)
-                                        .padding(vertical = 9.dp, horizontal = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(Icons.Rounded.PhotoLibrary, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(7.dp))
-                                    Text("Select New Wallpaper Photo", fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.94f))
-                                }
-                                SettingSwitchRow("3D Gyroscope Parallax", settings.parallaxEnabled, accent, onSetParallax)
-                                if (settings.parallaxEnabled) {
-                                    SettingSliderRow("Parallax Depth", "${(settings.parallaxIntensity * 100).roundToInt()}%", settings.parallaxIntensity, 0.4f..1.8f, accent, onSetParallaxIntensity)
-                                }
-                                SettingSliderRow("Wallpaper Dim", "${(settings.wallpaperDimAlpha * 100).roundToInt()}%", settings.wallpaperDimAlpha, 0f..0.55f, accent) {
-                                    onUpdateGlassStyle(null, null, null, it, null)
-                                }
-                            }
-
-                            // Accent & Liquid Glass Material
-                            SettingsSectionCard("Accent & Glass Material") {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                                ) {
-                                    ACCENT_SWATCHES.forEach { argb ->
-                                        val isSelected = settings.palette.accentArgb == argb
-                                        Box(
-                                            modifier = Modifier
-                                                .size(30.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(argb))
-                                                .border(
-                                                    width = if (isSelected) 2.5.dp else 1.dp,
-                                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.25f),
-                                                    shape = CircleShape
-                                                )
-                                                .clickable { onSetAccentColor(argb) },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (isSelected) {
-                                                Icon(Icons.Rounded.Check, null, tint = Color(0xFF0A0C12), modifier = Modifier.size(15.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    SegmentPill("Crystal", settings.glassTintAlpha <= 0.11f, accent, {
-                                        onUpdateGlassStyle(10f, 0.08f, 0.62f, null, null)
-                                    }, Modifier.weight(1f))
-                                    SegmentPill("Smoked", settings.glassTintAlpha in 0.12f..0.20f, accent, {
-                                        onUpdateGlassStyle(16f, 0.16f, 0.48f, null, null)
-                                    }, Modifier.weight(1f))
-                                    SegmentPill("Obsidian", settings.glassTintAlpha > 0.20f, accent, {
-                                        onUpdateGlassStyle(22f, 0.26f, 0.34f, null, null)
-                                    }, Modifier.weight(1f))
-                                }
-                                SettingSliderRow("Glass Blur", "${settings.glassBlurRadiusDp.roundToInt()} dp", settings.glassBlurRadiusDp, 4f..28f, accent) {
-                                    onUpdateGlassStyle(it, null, null, null, null)
-                                }
-                                SettingSliderRow("Glass Tint", "${(settings.glassTintAlpha * 100).roundToInt()}%", settings.glassTintAlpha, 0.04f..0.36f, accent) {
-                                    onUpdateGlassStyle(null, it, null, null, null)
-                                }
-                                SettingSliderRow("Specular Rim", "${(settings.specularBorderAlpha * 100).roundToInt()}%", settings.specularBorderAlpha, 0.15f..0.90f, accent) {
-                                    onUpdateGlassStyle(null, null, it, null, null)
-                                }
-                            }
-
-                            // Visual Typography Cards
-                            SettingsSectionCard("Typography") {
-                                val fonts = LauncherFont.entries
-                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    fonts.chunked(2).forEach { rowFonts ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                        ) {
-                                            rowFonts.forEach { fontOption ->
-                                                val selected = settings.font == fontOption
-                                                Row(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .clip(RoundedCornerShape(13.dp))
-                                                        .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-                                                        .border(
-                                                            1.dp,
-                                                            if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f),
-                                                            RoundedCornerShape(13.dp)
-                                                        )
-                                                        .clickable { onSelectFont(fontOption) }
-                                                        .padding(horizontal = 11.dp, vertical = 9.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "Aa",
-                                                        fontSize = 18.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        fontFamily = fontOption.toFontFamily(),
-                                                        color = if (selected) accent else Color.White.copy(alpha = 0.86f)
-                                                    )
-                                                    Text(
-                                                        text = fontOption.displayName,
-                                                        fontSize = 11.5.sp,
-                                                        fontFamily = fontOption.toFontFamily(),
-                                                        color = Color.White.copy(alpha = if (selected) 0.98f else 0.74f),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
-                                            if (rowFonts.size == 1) Spacer(Modifier.weight(1f))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        1 -> { // LAYOUT: Live Preview, Visual Clock Cards, Icon Shape & Style Cards, Home Alignment & Reachability
-                            LiveSettingsPreviewCard(
-                                settings = settings,
-                                previewApps = previewApps,
-                                cachedIconProvider = cachedIconProvider,
-                                loadIcon = loadIcon
-                            )
-
-                            // Visual 2x3 Clock Style Preview Cards
-                            SettingsSectionCard("Clock & Header") {
-                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    ClockStyle.entries.chunked(3).forEach { rowStyles ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                        ) {
-                                            rowStyles.forEach { style ->
-                                                val selected = settings.clockStyle == style
-                                                Column(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .clip(RoundedCornerShape(14.dp))
-                                                        .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-                                                        .border(
-                                                            1.dp,
-                                                            if (selected) accent.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.12f),
-                                                            RoundedCornerShape(14.dp)
-                                                        )
-                                                        .clickable { onSetClockStyle(style) }
-                                                        .padding(vertical = 10.dp, horizontal = 6.dp),
-                                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier.height(28.dp),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        when (style) {
-                                                            ClockStyle.MINIMAL_LIGHT -> Text("01:40", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Light)
-                                                            ClockStyle.BOLD_MODERN -> Text("01:40", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                                            ClockStyle.STACKED_VERTICAL -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                                Text("01", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 11.sp)
-                                                                Text("40", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Light, lineHeight = 11.sp)
-                                                            }
-                                                            ClockStyle.MONO_TECH -> Text("01:40", color = accent, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
-                                                            ClockStyle.CLASSIC_SERIF -> Text("01:40", color = Color.White, fontSize = 16.sp, fontFamily = FontFamily.Serif)
-                                                            ClockStyle.HIDDEN -> Text("—", color = Color.White.copy(alpha = 0.45f), fontSize = 16.sp)
-                                                        }
-                                                    }
-                                                    Text(
-                                                        text = style.displayName,
-                                                        fontSize = 10.5.sp,
-                                                        color = Color.White.copy(alpha = if (selected) 0.98f else 0.68f)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                if (settings.clockStyle != ClockStyle.HIDDEN) {
-                                    SettingSliderRow("Clock Size", "${(settings.clockSizeScale * 100).roundToInt()}%", settings.clockSizeScale, 0.75f..1.35f, accent, onSetClockSizeScale)
-                                    SettingSwitchRow("24-Hour Format", settings.use24HourClock, accent, onSetUse24HourClock)
-                                }
-                                SettingSwitchRow("Show Date", settings.showDateInHeader, accent, onSetShowDateInHeader)
-                                SettingSwitchRow("Show Live Weather & Rain", settings.showWeatherInHeader, accent, onSetShowWeatherInHeader)
-                                if (settings.showWeatherInHeader) {
+                            SettingsCategory.WALLPAPER -> {
+                                SettingsSectionCard("Wallpaper Mode") {
+                                    val isThemeWallpaper = settings.wallpaperFilePath?.startsWith("__THEME__:") == true
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        com.glasslauncher.data.model.WeatherPosition.entries.forEach { pos ->
-                                            SegmentPill(pos.displayName, settings.weatherPosition == pos, accent, { onSetWeatherPosition(pos) }, Modifier.weight(1f))
-                                        }
-                                    }
-                                }
-                                SettingSwitchRow("Show Next Calendar Event", settings.calendarPillEnabled, accent, onSetCalendarPillEnabled)
-                                SettingSwitchRow("Show Next Alarm", settings.showNextAlarm, accent, onSetShowNextAlarm)
-                                SettingSwitchRow("Show System Status Bar", settings.showStatusBar, accent, onSetShowStatusBar)
-                            }
-
-                            // Visual Icon Shape & Style Cards
-                            SettingsSectionCard("Icons") {
-                                Text("Shape", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    IconShapeStyle.entries.forEach { shapeOption ->
-                                        val selected = settings.iconShape == shapeOption
-                                        Column(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-                                                .border(
-                                                    1.dp,
-                                                    if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f),
-                                                    RoundedCornerShape(14.dp)
-                                                )
-                                                .clickable { onSetIconShape(shapeOption) }
-                                                .padding(horizontal = 11.dp, vertical = 8.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .clip(shapeOption.toComposeShape())
-                                                    .background(Color.White.copy(alpha = 0.16f))
-                                                    .border(
-                                                        1.dp,
-                                                        if (selected) accent else Color.White.copy(alpha = 0.50f),
-                                                        shapeOption.toComposeShape()
-                                                    )
-                                            )
-                                            Text(shapeOption.displayName, fontSize = 10.sp, color = Color.White.copy(alpha = if (selected) 0.98f else 0.70f))
-                                        }
-                                    }
-                                }
-
-                                Text("Built-In Style", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    IconFilterStyle.entries.forEach { style ->
-                                        val selected = settings.iconPackPackage == null && settings.iconFilterStyle == style
-                                        IconFilterPreviewTile(
-                                            style = style,
-                                            iconShape = settings.iconShape,
-                                            previewApps = previewApps,
-                                            cachedIconProvider = cachedIconProvider,
-                                            loadIcon = loadIcon,
-                                            selected = selected,
-                                            accent = accent,
-                                            onClick = { onSelectIconFilter(style) }
+                                        SegmentPill("Default", settings.wallpaperFilePath.isNullOrBlank(), accent, onUseSystemWallpaper, Modifier.weight(1f))
+                                        SegmentPill(
+                                            "Parallax",
+                                            !settings.wallpaperFilePath.isNullOrBlank() && settings.wallpaperFilePath != "__STOCK__" && !isThemeWallpaper,
+                                            accent,
+                                            onUseParallaxWallpaper,
+                                            Modifier.weight(1f)
                                         )
+                                        SegmentPill("Dark", settings.wallpaperFilePath == "__STOCK__", accent, onUseStockWallpaper, Modifier.weight(1f))
                                     }
-                                }
-
-                                Text("Installed Icon Packs", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    FilterChipPill("Built-In Engine", settings.iconPackPackage == null, accent) { onSelectIconPack(null) }
-                                    installedIconPacks.forEach { pack ->
-                                        FilterChipPill(pack.label, settings.iconPackPackage == pack.packageName, accent) {
-                                            onSelectIconPack(pack.packageName)
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Home List Alignment, Direct Drag Spacing Editor & Density
-                            SettingsSectionCard("Home Spacing & Reachability") {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(accent.copy(alpha = 0.16f))
-                                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                                        .clickable(onClick = onOpenLayoutEditMode)
-                                        .padding(horizontal = 13.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    if (parallaxNeedsPhotoHint) {
                                         Text(
-                                            text = "Edit Home Spacing (Drag Live)",
-                                            fontSize = 13.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
-                                        )
-                                        Text(
-                                            text = "Drag Clock, Widget & Apps directly with live rulers",
-                                            fontSize = 11.sp,
-                                            color = Color.White.copy(alpha = 0.70f)
+                                            text = "Android 14 blocks reading the system wallpaper directly — tap below once to import your photo for full 3D parallax.",
+                                            fontSize = 11.5.sp,
+                                            color = accent.copy(alpha = 0.92f)
                                         )
                                     }
-                                    Icon(Icons.Rounded.ChevronRight, null, tint = accent, modifier = Modifier.size(19.dp))
-                                }
-                                Text("Alignment", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    HomeAlignment.entries.forEach { align ->
-                                        SegmentPill(align.displayName, settings.homeAlignment == align, accent, { onSetHomeAlignment(align) }, Modifier.weight(1f))
-                                    }
-                                }
-                                SettingSliderRow("Thumb Reach Offset", "+${settings.homeTopSpacerDp} dp", settings.homeTopSpacerDp.toFloat(), 0f..140f, accent) {
-                                    onSetHomeTopSpacerDp(it.roundToInt())
-                                }
-                                SettingSliderRow("Icon Size", "${settings.iconSizeDp} dp", settings.iconSizeDp.toFloat(), 28f..48f, accent) {
-                                    onSetIconSizeDp(it.roundToInt())
-                                }
-                                SettingSliderRow("Label Size", "${settings.appLabelSizeSp} sp", settings.appLabelSizeSp.toFloat(), 12f..20f, accent) {
-                                    onSetAppLabelSizeSp(it.roundToInt())
-                                }
-                                SettingSliderRow("Row Spacing", "${settings.appListSpacingDp} dp", settings.appListSpacingDp.toFloat(), 0f..14f, accent) {
-                                    onSetAppListSpacingDp(it.roundToInt())
-                                }
-                                SettingSwitchRow("Show App Names", settings.showAppLabels, accent, onSetShowAppLabels)
-                            }
-                        }
-
-                        2 -> { // BEHAVIOR: Widgets & Media, Gestures, Home & App Drawer, Hidden Apps
-                            SettingsSectionCard("Widgets & Media") {
-                                ActionLinkRow(
-                                    title = "Manage Widget Stack",
-                                    subtitle = "Layer built-in cards & Android widgets",
-                                    onClick = { onDismiss(); onOpenWidgetManager() }
-                                )
-                                Text("Media Player Style", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    MediaPlayerStyle.entries.forEach { style ->
-                                        SegmentPill(style.displayName, settings.mediaPlayerStyle == style, accent, { onSelectMediaStyle(style) }, Modifier.weight(1f))
-                                    }
-                                }
-                                SettingSwitchRow("Hide Media Player When Idle", settings.hideMediaWhenIdle, accent, onSetHideMediaWhenIdle)
-                            }
-
-                            SettingsSectionCard("Gestures") {
-                                Text("Swipe Down on Home", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    SwipeDownAction.entries.forEach { action ->
-                                        SegmentPill(action.displayName, settings.swipeDownAction == action, accent, { onSetSwipeDownAction(action) }, Modifier.weight(1f))
-                                    }
-                                }
-                                SettingSwitchRow("Double-Tap Empty Space to Lock", settings.doubleTapToLock, accent, onSetDoubleTapToLock)
-                                SettingSwitchRow("Auto-Hide Alphabet Scrubber", settings.autoHideAlphabet, accent, onSetAutoHideAlphabet)
-                                SettingSwitchRow("Haptic Feedback", settings.hapticFeedbackEnabled, accent, onSetHapticFeedbackEnabled)
-                            }
-
-                            SettingsSectionCard("Home & App Drawer") {
-                                SettingSwitchRow("Inline Notification Previews", settings.showNotificationPreviews, accent, onSetShowNotificationPreviews)
-                                SettingSwitchRow("Most Used Apps on Home", settings.useMostUsedApps, accent) { enabled ->
-                                    if (enabled) onOpenUsageAccess()
-                                    onSetUseMostUsedApps(enabled)
-                                }
-                                SettingSwitchRow("Auto-Open Keyboard in Drawer", settings.drawerAutoKeyboard, accent, onSetDrawerAutoKeyboard)
-                                SettingSwitchRow("Show Recent Apps in Drawer", settings.drawerShowRecents, accent, onSetDrawerShowRecents)
-                                SettingSwitchRow("Online Suggestions & Knowledge Cards", settings.drawerOnlineSearch, accent, onSetDrawerOnlineSearch)
-
-                                val activeClockLabel = remember(settings.clockLaunchPackage, allApps) {
-                                    settings.clockLaunchPackage?.let { pkg ->
-                                        allApps.firstOrNull { it.packageName == pkg }?.label ?: pkg
-                                    } ?: "System Default Clock"
-                                }
-                                ActionLinkRow(
-                                    title = "Clock Tap App",
-                                    subtitle = activeClockLabel,
-                                    onClick = { isPickingClockApp = !isPickingClockApp }
-                                )
-                                if (isPickingClockApp) {
-                                    Column(
+                                    Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color.Black.copy(alpha = 0.24f))
-                                            .padding(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Color.White.copy(alpha = 0.09f))
+                                            .border(0.9.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(13.dp))
+                                            .clickable(onClick = onPickWallpaper)
+                                            .padding(vertical = 10.dp, horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
                                     ) {
+                                        Icon(Icons.Rounded.PhotoLibrary, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(7.dp))
+                                        Text("Select New Wallpaper Photo", fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                    }
+                                    SettingSwitchRow("3D Gyroscope Parallax", settings.parallaxEnabled, accent, onSetParallax)
+                                    if (settings.parallaxEnabled) {
+                                        SettingSliderRow("Parallax Depth", "${(settings.parallaxIntensity * 100).roundToInt()}%", settings.parallaxIntensity, 0.4f..1.8f, accent, onSetParallaxIntensity)
+                                    }
+                                    SettingSliderRow("Wallpaper Dim", "${(settings.wallpaperDimAlpha * 100).roundToInt()}%", settings.wallpaperDimAlpha, 0f..0.55f, accent) {
+                                        onUpdateGlassStyle(null, null, null, it, null)
+                                    }
+                                }
+
+                                SettingsSectionCard("My Saved Themes") {
+                                    if (isSavingTheme) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(9.dp))
-                                                .background(if (settings.clockLaunchPackage == null) accent.copy(alpha = 0.22f) else Color.Transparent)
-                                                .clickable {
-                                                    onSetClockLaunchPackage(null)
-                                                    isPickingClockApp = false
-                                                }
-                                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(Color.Black.copy(alpha = 0.28f))
+                                                .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("System Default Clock", fontSize = 12.5.sp, color = Color.White)
-                                            if (settings.clockLaunchPackage == null) {
-                                                Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(15.dp))
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                if (newThemeName.isEmpty()) {
+                                                    Text("Name (e.g. Night Ride)…", fontSize = 13.sp, color = Color.White.copy(alpha = 0.42f))
+                                                }
+                                                BasicTextField(
+                                                    value = newThemeName,
+                                                    onValueChange = { newThemeName = it },
+                                                    singleLine = true,
+                                                    textStyle = TextStyle(color = Color.White, fontSize = 13.5.sp),
+                                                    cursorBrush = SolidColor(accent),
+                                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                                    keyboardActions = KeyboardActions(
+                                                        onDone = {
+                                                            onSaveTheme(newThemeName)
+                                                            newThemeName = ""
+                                                            isSavingTheme = false
+                                                        }
+                                                    ),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                            Spacer(Modifier.width(8.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(9.dp))
+                                                    .background(accent)
+                                                    .clickable {
+                                                        onSaveTheme(newThemeName)
+                                                        newThemeName = ""
+                                                        isSavingTheme = false
+                                                    }
+                                                    .padding(horizontal = 11.dp, vertical = 5.dp)
+                                            ) {
+                                                Text("Save", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0A0C12))
                                             }
                                         }
-                                        val sortedClockCandidates = remember(allApps) {
-                                            allApps.sortedByDescending { app ->
-                                                val l = app.label.lowercase()
-                                                val p = app.packageName.lowercase()
-                                                l.contains("clock") || l.contains("alarm") || l.contains("timer") || l.contains("sleep") ||
-                                                    p.contains("clock") || p.contains("alarm")
+                                    } else {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(accent.copy(alpha = 0.14f))
+                                                .border(0.9.dp, accent.copy(alpha = 0.36f), RoundedCornerShape(13.dp))
+                                                .clickable { isSavingTheme = true }
+                                                .padding(vertical = 9.dp, horizontal = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
+                                        ) {
+                                            Icon(Icons.Rounded.Add, null, tint = accent, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Save Current Theme + Wallpaper", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                        }
+                                    }
+
+                                    if (savedThemes.isNotEmpty()) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            savedThemes.forEach { theme ->
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .background(Color.White.copy(alpha = 0.06f))
+                                                        .border(0.7.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                                                        .clickable { onApplySavedTheme(theme) }
+                                                        .padding(horizontal = 11.dp, vertical = 9.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(14.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color(theme.paletteAccentArgb))
+                                                        )
+                                                        Text(theme.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    }
+                                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                        Text("Apply", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = accent)
+                                                        Icon(
+                                                            Icons.Rounded.Close,
+                                                            "Delete",
+                                                            tint = Color.White.copy(alpha = 0.45f),
+                                                            modifier = Modifier.size(15.dp).clickable { onDeleteSavedTheme(theme.id) }
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
+                                    }
+                                }
+                            }
+
+                            SettingsCategory.CLOCK -> {
+                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                SettingsSectionCard("Clock Style") {
+                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        ClockStyle.entries.chunked(3).forEach { rowStyles ->
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                                rowStyles.forEach { style ->
+                                                    val selected = settings.clockStyle == style
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(14.dp))
+                                                            .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                                                            .border(1.dp, if (selected) accent.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                                                            .clickable { onSetClockStyle(style) }
+                                                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        Box(modifier = Modifier.height(28.dp), contentAlignment = Alignment.Center) {
+                                                            when (style) {
+                                                                ClockStyle.MINIMAL_LIGHT -> Text("01:40", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Light)
+                                                                ClockStyle.BOLD_MODERN -> Text("01:40", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                                                ClockStyle.STACKED_VERTICAL -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                                    Text("01", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 11.sp)
+                                                                    Text("40", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Light, lineHeight = 11.sp)
+                                                                }
+                                                                ClockStyle.MONO_TECH -> Text("01:40", color = accent, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+                                                                ClockStyle.CLASSIC_SERIF -> Text("01:40", color = Color.White, fontSize = 16.sp, fontFamily = FontFamily.Serif)
+                                                                ClockStyle.HIDDEN -> Text("—", color = Color.White.copy(alpha = 0.45f), fontSize = 16.sp)
+                                                            }
+                                                        }
+                                                        Text(style.displayName, fontSize = 10.5.sp, color = Color.White.copy(alpha = if (selected) 0.98f else 0.68f))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (settings.clockStyle != ClockStyle.HIDDEN) {
+                                        SettingSliderRow("Clock Size", "${(settings.clockSizeScale * 100).roundToInt()}%", settings.clockSizeScale, 0.75f..1.35f, accent, onSetClockSizeScale)
+                                        SettingSwitchRow("24-Hour Format", settings.use24HourClock, accent, onSetUse24HourClock)
+                                    }
+                                }
+                                SettingsSectionCard("Header Elements") {
+                                    SettingSwitchRow("Show Date", settings.showDateInHeader, accent, onSetShowDateInHeader)
+                                    SettingSwitchRow("Show Live Weather & Rain", settings.showWeatherInHeader, accent, onSetShowWeatherInHeader)
+                                    if (settings.showWeatherInHeader) {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            WeatherPosition.entries.forEach { pos ->
+                                                SegmentPill(pos.displayName, settings.weatherPosition == pos, accent, { onSetWeatherPosition(pos) }, Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                    SettingSwitchRow("Show Next Calendar Event", settings.calendarPillEnabled, accent, onSetCalendarPillEnabled)
+                                    SettingSwitchRow("Show Next Alarm", settings.showNextAlarm, accent, onSetShowNextAlarm)
+                                    SettingSwitchRow("Show System Status Bar", settings.showStatusBar, accent, onSetShowStatusBar)
+                                }
+                            }
+
+                            SettingsCategory.ICONS -> {
+                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                SettingsSectionCard("Icon Shape & Built-In Style") {
+                                    Text("Shape", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        IconShapeStyle.entries.forEach { shapeOption ->
+                                            val selected = settings.iconShape == shapeOption
+                                            Column(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                                                    .border(1.dp, if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                                                    .clickable { onSetIconShape(shapeOption) }
+                                                    .padding(horizontal = 11.dp, vertical = 8.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(26.dp)
+                                                        .clip(shapeOption.toComposeShape())
+                                                        .background(Color.White.copy(alpha = 0.16f))
+                                                        .border(1.dp, if (selected) accent else Color.White.copy(alpha = 0.50f), shapeOption.toComposeShape())
+                                                )
+                                                Text(shapeOption.displayName, fontSize = 10.sp, color = Color.White.copy(alpha = if (selected) 0.98f else 0.70f))
+                                            }
+                                        }
+                                    }
+
+                                    Text("Built-In Style", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        IconFilterStyle.entries.forEach { style ->
+                                            val selected = settings.iconPackPackage == null && settings.iconFilterStyle == style
+                                            IconFilterPreviewTile(
+                                                style = style,
+                                                iconShape = settings.iconShape,
+                                                previewApps = previewApps,
+                                                cachedIconProvider = cachedIconProvider,
+                                                loadIcon = loadIcon,
+                                                selected = selected,
+                                                accent = accent,
+                                                onClick = { onSelectIconFilter(style) }
+                                            )
+                                        }
+                                    }
+
+                                    Text("Installed Icon Packs", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        FilterChipPill("Built-In Engine", settings.iconPackPackage == null, accent) { onSelectIconPack(null) }
+                                        installedIconPacks.forEach { pack ->
+                                            FilterChipPill(pack.label, settings.iconPackPackage == pack.packageName, accent) {
+                                                onSelectIconPack(pack.packageName)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                SettingsSectionCard("Typography") {
+                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        LauncherFont.entries.chunked(2).forEach { rowFonts ->
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                                rowFonts.forEach { fontOption ->
+                                                    val selected = settings.font == fontOption
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(13.dp))
+                                                            .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                                                            .border(1.dp, if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(13.dp))
+                                                            .clickable { onSelectFont(fontOption) }
+                                                            .padding(horizontal = 11.dp, vertical = 9.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Text("Aa", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontOption.toFontFamily(), color = if (selected) accent else Color.White.copy(alpha = 0.86f))
+                                                        Text(fontOption.displayName, fontSize = 11.5.sp, fontFamily = fontOption.toFontFamily(), color = Color.White.copy(alpha = if (selected) 0.98f else 0.74f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    }
+                                                }
+                                                if (rowFonts.size == 1) Spacer(Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            SettingsCategory.LAYOUT -> {
+                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                SettingsSectionCard("Direct Spacing Editor") {
+                                    ActionLinkRow(
+                                        title = "Edit Home Spacing Live (Drag ↕)",
+                                        subtitle = "Drag Clock, Widget & Apps directly on your Home screen",
+                                        onClick = onOpenLayoutEditMode
+                                    )
+                                }
+                                SettingsSectionCard("Alignment & Sizing") {
+                                    Text("Alignment", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        HomeAlignment.entries.forEach { align ->
+                                            SegmentPill(align.displayName, settings.homeAlignment == align, accent, { onSetHomeAlignment(align) }, Modifier.weight(1f))
+                                        }
+                                    }
+                                    SettingSliderRow("Thumb Reach Offset", "+${settings.homeTopSpacerDp} dp", settings.homeTopSpacerDp.toFloat(), 0f..140f, accent) {
+                                        onSetHomeTopSpacerDp(it.roundToInt())
+                                    }
+                                    SettingSliderRow("Icon Size", "${settings.iconSizeDp} dp", settings.iconSizeDp.toFloat(), 28f..48f, accent) {
+                                        onSetIconSizeDp(it.roundToInt())
+                                    }
+                                    SettingSliderRow("Label Size", "${settings.appLabelSizeSp} sp", settings.appLabelSizeSp.toFloat(), 12f..20f, accent) {
+                                        onSetAppLabelSizeSp(it.roundToInt())
+                                    }
+                                    SettingSliderRow("Row Spacing", "${settings.appListSpacingDp} dp", settings.appListSpacingDp.toFloat(), 0f..14f, accent) {
+                                        onSetAppListSpacingDp(it.roundToInt())
+                                    }
+                                    SettingSwitchRow("Show App Names", settings.showAppLabels, accent, onSetShowAppLabels)
+                                }
+                            }
+
+                            SettingsCategory.GLASS -> {
+                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                SettingsSectionCard("Accent Color") {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                    ) {
+                                        ACCENT_SWATCHES.forEach { argb ->
+                                            val isSelected = settings.palette.accentArgb == argb
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(32.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(argb))
+                                                    .border(if (isSelected) 2.5.dp else 1.dp, if (isSelected) Color.White else Color.White.copy(alpha = 0.25f), CircleShape)
+                                                    .clickable { onSetAccentColor(argb) },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (isSelected) Icon(Icons.Rounded.Check, null, tint = Color(0xFF0A0C12), modifier = Modifier.size(16.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                                SettingsSectionCard("Liquid Glass Material") {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        SegmentPill("Crystal", settings.glassTintAlpha <= 0.11f, accent, { onUpdateGlassStyle(10f, 0.08f, 0.62f, null, null) }, Modifier.weight(1f))
+                                        SegmentPill("Smoked", settings.glassTintAlpha in 0.12f..0.20f, accent, { onUpdateGlassStyle(16f, 0.16f, 0.48f, null, null) }, Modifier.weight(1f))
+                                        SegmentPill("Obsidian", settings.glassTintAlpha > 0.20f, accent, { onUpdateGlassStyle(22f, 0.26f, 0.34f, null, null) }, Modifier.weight(1f))
+                                    }
+                                    SettingSliderRow("Glass Blur", "${settings.glassBlurRadiusDp.roundToInt()} dp", settings.glassBlurRadiusDp, 4f..28f, accent) {
+                                        onUpdateGlassStyle(it, null, null, null, null)
+                                    }
+                                    SettingSliderRow("Glass Tint", "${(settings.glassTintAlpha * 100).roundToInt()}%", settings.glassTintAlpha, 0.04f..0.36f, accent) {
+                                        onUpdateGlassStyle(null, it, null, null, null)
+                                    }
+                                    SettingSliderRow("Specular Rim", "${(settings.specularBorderAlpha * 100).roundToInt()}%", settings.specularBorderAlpha, 0.15f..0.90f, accent) {
+                                        onUpdateGlassStyle(null, null, it, null, null)
+                                    }
+                                }
+                            }
+
+                            SettingsCategory.BEHAVIOR -> {
+                                SettingsSectionCard("Widgets & Media") {
+                                    ActionLinkRow("Manage Widget Stack", "Layer built-in cards & Android widgets") { onDismiss(); onOpenWidgetManager() }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        MediaPlayerStyle.entries.forEach { style ->
+                                            SegmentPill(style.displayName, settings.mediaPlayerStyle == style, accent, { onSelectMediaStyle(style) }, Modifier.weight(1f))
+                                        }
+                                    }
+                                    SettingSwitchRow("Hide Media Player When Idle", settings.hideMediaWhenIdle, accent, onSetHideMediaWhenIdle)
+                                }
+
+                                SettingsSectionCard("Gestures & Shortcuts") {
+                                    Text("Swipe Down on Home", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        SwipeDownAction.entries.forEach { action ->
+                                            SegmentPill(action.displayName, settings.swipeDownAction == action, accent, { onSetSwipeDownAction(action) }, Modifier.weight(1f))
+                                        }
+                                    }
+                                    val activeClockLabel = remember(settings.clockLaunchPackage, allApps) {
+                                        settings.clockLaunchPackage?.let { pkg ->
+                                            allApps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                                        } ?: "System Default Clock"
+                                    }
+                                    ActionLinkRow("Clock Tap App", activeClockLabel) { isPickingClockApp = !isPickingClockApp }
+                                    if (isPickingClockApp) {
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .heightIn(max = 220.dp)
-                                                .verticalScroll(rememberScrollState()),
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(Color.Black.copy(alpha = 0.24f))
+                                                .padding(8.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                        sortedClockCandidates.forEach { app ->
-                                            val isSelected = settings.clockLaunchPackage == app.packageName
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(9.dp))
-                                                    .background(if (isSelected) accent.copy(alpha = 0.22f) else Color.Transparent)
-                                                    .clickable {
-                                                        onSetClockLaunchPackage(app.packageName)
-                                                        isPickingClockApp = false
-                                                    }
-                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    .background(if (settings.clockLaunchPackage == null) accent.copy(alpha = 0.22f) else Color.Transparent)
+                                                    .clickable { onSetClockLaunchPackage(null); isPickingClockApp = false }
+                                                    .padding(horizontal = 10.dp, vertical = 7.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                                                    modifier = Modifier.weight(1f)
-                                                ) {
-                                                    SquircleAppIcon(
-                                                        app = app,
-                                                        iconPackKey = settings.iconPackPackage,
-                                                        loadIcon = loadIcon,
-                                                        size = 22.dp,
-                                                        iconFilter = settings.iconFilterStyle,
-                                                        iconShape = settings.iconShape,
-                                                        cachedIconProvider = cachedIconProvider
-                                                    )
-                                                    Text(
-                                                        text = app.label,
-                                                        fontSize = 12.5.sp,
-                                                        color = Color.White.copy(alpha = 0.92f),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
+                                                Text("System Default Clock", fontSize = 12.5.sp, color = Color.White)
+                                                if (settings.clockLaunchPackage == null) Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(15.dp))
+                                            }
+                                            val sortedClockCandidates = remember(allApps) {
+                                                allApps.sortedByDescending { app ->
+                                                    val l = app.label.lowercase()
+                                                    val p = app.packageName.lowercase()
+                                                    l.contains("clock") || l.contains("alarm") || l.contains("timer") || l.contains("sleep") ||
+                                                        p.contains("clock") || p.contains("alarm")
                                                 }
-                                                if (isSelected) {
-                                                    Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(15.dp))
+                                            }
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState()),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                sortedClockCandidates.forEach { app ->
+                                                    val isSelected = settings.clockLaunchPackage == app.packageName
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(9.dp))
+                                                            .background(if (isSelected) accent.copy(alpha = 0.22f) else Color.Transparent)
+                                                            .clickable { onSetClockLaunchPackage(app.packageName); isPickingClockApp = false }
+                                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                    ) {
+                                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
+                                                            SquircleAppIcon(app, settings.iconPackPackage, loadIcon, size = 22.dp, iconFilter = settings.iconFilterStyle, iconShape = settings.iconShape, cachedIconProvider = cachedIconProvider)
+                                                            Text(app.label, fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        }
+                                                        if (isSelected) Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(15.dp))
+                                                    }
                                                 }
                                             }
                                         }
+                                    }
+                                    SettingSwitchRow("Double-Tap Empty Space to Lock", settings.doubleTapToLock, accent, onSetDoubleTapToLock)
+                                    SettingSwitchRow("Auto-Hide Alphabet Scrubber", settings.autoHideAlphabet, accent, onSetAutoHideAlphabet)
+                                    SettingSwitchRow("Haptic Feedback", settings.hapticFeedbackEnabled, accent, onSetHapticFeedbackEnabled)
+                                }
+
+                                SettingsSectionCard("Home & App Drawer") {
+                                    SettingSwitchRow("Inline Notification Previews", settings.showNotificationPreviews, accent, onSetShowNotificationPreviews)
+                                    SettingSwitchRow("Most Used Apps on Home", settings.useMostUsedApps, accent) { enabled ->
+                                        if (enabled) onOpenUsageAccess()
+                                        onSetUseMostUsedApps(enabled)
+                                    }
+                                    SettingSwitchRow("Auto-Open Keyboard in Drawer", settings.drawerAutoKeyboard, accent, onSetDrawerAutoKeyboard)
+                                    SettingSwitchRow("Show Recent Apps in Drawer", settings.drawerShowRecents, accent, onSetDrawerShowRecents)
+                                    SettingSwitchRow("Online Suggestions & Knowledge Cards", settings.drawerOnlineSearch, accent, onSetDrawerOnlineSearch)
+                                }
+
+                                if (hiddenApps.isNotEmpty()) {
+                                    SettingsSectionCard("Hidden Apps (${hiddenApps.size})") {
+                                        hiddenApps.forEach { app ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onUnhideApp(app) }.padding(vertical = 6.dp, horizontal = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(app.label, fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.90f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                                Text("Unhide", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = accent)
+                                            }
                                         }
                                     }
                                 }
                             }
 
-                            if (hiddenApps.isNotEmpty()) {
-                                SettingsSectionCard("Hidden Apps (${hiddenApps.size})") {
-                                    hiddenApps.forEach { app ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .clickable { onUnhideApp(app) }
-                                                .padding(vertical = 6.dp, horizontal = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text(app.label, fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.90f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                            Text("Unhide", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = accent)
-                                        }
-                                    }
+                            SettingsCategory.SYSTEM -> {
+                                SettingsSectionCard("Updates & About") {
+                                    ActionLinkRow(
+                                        title = if (isCheckingUpdates) "Checking GitHub Releases…" else "Check for Updates",
+                                        subtitle = "Installed: v${BuildConfig.VERSION_NAME}",
+                                        onClick = onCheckUpdates
+                                    )
+                                    ActionLinkRow("What's New (Changelog)", "See recent features & fixes") { onDismiss(); onOpenWhatsNew() }
+                                    ActionLinkRow("Replay Welcome Guide", "Re-run setup & permissions walkthrough") { onDismiss(); onReplayIntro() }
+                                }
+                                SettingsSectionCard("Backup & Restore") {
+                                    ActionLinkRow("Export Backup (.json)", "Save favorites, folders & appearance", onExportBackup)
+                                    ActionLinkRow("Import Backup", "Restore from a saved backup file", onImportBackup)
+                                    ActionLinkRow("Reset Starter Favorites", "Restore default apps on Home", onRestoreFavorites)
+                                }
+                                SettingsSectionCard("Permissions") {
+                                    ActionLinkRow("Accessibility Service", "Enables swipe-down notifications & double-tap lock", onOpenAccessibilitySettings)
                                 }
                             }
                         }
-
-                        else -> { // SYSTEM
-                            SettingsSectionCard("Backup & Restore") {
-                                ActionLinkRow("Export Backup (.json)", "Save favorites, folders & appearance", onExportBackup)
-                                ActionLinkRow("Import Backup", "Restore from a saved backup file", onImportBackup)
-                                ActionLinkRow("Reset Starter Favorites", "Restore default apps on Home", onRestoreFavorites)
-                            }
-                            SettingsSectionCard("System & Permissions") {
-                                ActionLinkRow("Accessibility Service", "Enables swipe-down notifications & double-tap lock", onOpenAccessibilitySettings)
-                            }
-                            SettingsSectionCard("Updates & About") {
-                                ActionLinkRow(
-                                    title = if (isCheckingUpdates) "Checking GitHub Releases…" else "Check for Updates",
-                                    subtitle = "Installed: v${BuildConfig.VERSION_NAME}",
-                                    onClick = onCheckUpdates
-                                )
-                                ActionLinkRow("What's New (Changelog)", "See recent features & fixes") { onDismiss(); onOpenWhatsNew() }
-                                ActionLinkRow("Replay Welcome Guide", "Re-run setup & permissions walkthrough") { onDismiss(); onReplayIntro() }
-                            }
-                        }
+                        Spacer(Modifier.height(4.dp))
                     }
-                    Spacer(Modifier.height(4.dp))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CategoryMenuRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(0.8.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(accent.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.56f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(18.dp))
     }
 }
 
@@ -1151,20 +1083,14 @@ private fun LiveSettingsPreviewCard(
             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
     ) {
         if (themeArtwork != null) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                drawPresetWallpaper(themeArtwork, accent)
-            }
+            Canvas(modifier = Modifier.matchParentSize()) { drawPresetWallpaper(themeArtwork, accent) }
         } else {
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
                         Brush.linearGradient(
-                            listOf(
-                                Color(settings.palette.tintArgb).copy(alpha = 0.90f),
-                                accent.copy(alpha = 0.20f),
-                                Color(0xFF0A0D14)
-                            )
+                            listOf(Color(settings.palette.tintArgb).copy(alpha = 0.90f), accent.copy(alpha = 0.20f), Color(0xFF0A0D14))
                         )
                     )
             )
@@ -1177,7 +1103,6 @@ private fun LiveSettingsPreviewCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Live Header preview
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1210,12 +1135,6 @@ private fun LiveSettingsPreviewCard(
                 }
             }
 
-            // Live App Rows preview (respects real icon size, shape, filter, alignment & labels!)
-            val rowAlign = when (settings.homeAlignment) {
-                HomeAlignment.LEFT -> Arrangement.Start
-                HomeAlignment.CENTER -> Arrangement.Center
-                HomeAlignment.RIGHT -> Arrangement.End
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
@@ -1224,7 +1143,11 @@ private fun LiveSettingsPreviewCard(
                 previewApps.forEach { app ->
                     Row(
                         modifier = if (settings.homeAlignment == HomeAlignment.CENTER) Modifier.weight(1f) else Modifier,
-                        horizontalArrangement = rowAlign,
+                        horizontalArrangement = when (settings.homeAlignment) {
+                            HomeAlignment.LEFT -> Arrangement.Start
+                            HomeAlignment.CENTER -> Arrangement.Center
+                            HomeAlignment.RIGHT -> Arrangement.End
+                        },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val previewIconDp = (settings.iconSizeDp * 0.72f).roundToInt().coerceIn(22, 34)
@@ -1270,11 +1193,7 @@ private fun IconFilterPreviewTile(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
             .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-            .border(
-                1.dp,
-                if (selected) accent.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.13f),
-                RoundedCornerShape(16.dp)
-            )
+            .border(1.dp, if (selected) accent.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.13f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1347,11 +1266,7 @@ private fun SegmentPill(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) accent.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.07f))
-            .border(
-                1.dp,
-                if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f),
-                RoundedCornerShape(12.dp)
-            )
+            .border(1.dp, if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 6.dp),
         contentAlignment = Alignment.Center
@@ -1378,11 +1293,7 @@ private fun FilterChipPill(
         modifier = Modifier
             .clip(RoundedCornerShape(11.dp))
             .background(if (selected) accent.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.07f))
-            .border(
-                1.dp,
-                if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.13f),
-                RoundedCornerShape(11.dp)
-            )
+            .border(1.dp, if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.13f), RoundedCornerShape(11.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 7.dp)
     ) {
@@ -1403,19 +1314,11 @@ private fun SettingSwitchRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 1.dp),
+        modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) }.padding(vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = label,
-            fontSize = 13.5.sp,
-            color = Color.White.copy(alpha = 0.92f),
-            modifier = Modifier.weight(1f)
-        )
+        Text(label, fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,

@@ -981,6 +981,7 @@ fun HomeScreen(
                         onRename = { newName -> viewModel.renameFavorite(sheetApp, newName) },
                         onHide = { viewModel.hideApp(sheetApp) },
                         onAppInfo = { viewModel.openAppInfo(sheetApp) },
+                        onOpenLayoutEditMode = { isLayoutEditMode = true },
                         onOpenLauncherSettings = { isSettingsOpen = true },
                         onDismiss = { actionSheetApp = null }
                     )
@@ -1270,7 +1271,45 @@ fun HomeScreen(
                     }
                 }
             }
-            // 14. Concept A Figma Live Canvas Floating Control Bar
+            // 14. Concept A Figma Live Canvas — Stationary Screen-Space Drag Overlay + Floating Control Bar
+            var selectedEditZone by remember { mutableStateOf("clock") }
+            if (isLayoutEditMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(selectedEditZone) {
+                            detectVerticalDragGestures(
+                                onDragStart = { startOffset ->
+                                    val h = size.height.toFloat().coerceAtLeast(1f)
+                                    val frac = startOffset.y / h
+                                    selectedEditZone = when {
+                                        frac < 0.28f -> "clock"
+                                        frac < 0.44f -> "widget"
+                                        else -> "apps"
+                                    }
+                                    draggingSection = selectedEditZone
+                                },
+                                onVerticalDrag = { change, dy ->
+                                    change.consume()
+                                    val dDp = dy / density.density
+                                    when (selectedEditZone) {
+                                        "clock" -> liveClockTopDp = (liveClockTopDp + dDp).coerceIn(6f, 140f)
+                                        "widget" -> liveWidgetGapDp = (liveWidgetGapDp + dDp).coerceIn(0f, 96f)
+                                        "apps" -> liveAppsGapDp = (liveAppsGapDp + dDp).coerceIn(4f, 158f)
+                                    }
+                                },
+                                onDragEnd = {
+                                    draggingSection = null
+                                    viewModel.setClockTopPaddingDp(liveClockTopDp.toInt())
+                                    viewModel.setWidgetGapDp(liveWidgetGapDp.toInt())
+                                    viewModel.setHomeTopSpacerDp((liveAppsGapDp - 18f).toInt().coerceIn(0, 140))
+                                },
+                                onDragCancel = { draggingSection = null }
+                            )
+                        }
+                )
+            }
+
             AnimatedVisibility(
                 visible = isLayoutEditMode,
                 enter = slideInVertically(tween(220)) { it } + fadeIn(tween(180)),
@@ -1278,64 +1317,105 @@ fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 14.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 val accent = Color(settings.palette.accentArgb)
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(Color(settings.palette.tintArgb).copy(alpha = 0.90f))
-                        .border(1.dp, accent.copy(alpha = 0.55f), CircleShape)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(settings.palette.tintArgb).copy(alpha = 0.92f))
+                        .border(1.dp, accent.copy(alpha = 0.50f), RoundedCornerShape(24.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Reset",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .clickable { viewModel.resetLayoutSpacing() }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    // Zone selector chips (drag anywhere vertically to adjust active zone!)
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("Rows", color = Color.White.copy(alpha = 0.65f), fontSize = 11.5.sp)
-                        Box(
-                            modifier = Modifier
-                                .size(26.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.12f))
-                                .clickable { viewModel.setAppListSpacingDp((settings.appListSpacingDp - 2).coerceAtLeast(0)) },
-                            contentAlignment = Alignment.Center
-                        ) { Text("−", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
-                        Text("${settings.appListSpacingDp}dp", color = accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                        Box(
-                            modifier = Modifier
-                                .size(26.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.12f))
-                                .clickable { viewModel.setAppListSpacingDp((settings.appListSpacingDp + 2).coerceAtMost(18)) },
-                            contentAlignment = Alignment.Center
-                        ) { Text("+", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        listOf(
+                            "clock" to "Clock ${liveClockTopDp.toInt()}dp",
+                            "widget" to "Widget ${liveWidgetGapDp.toInt()}dp",
+                            "apps" to "Apps ${liveAppsGapDp.toInt()}dp"
+                        ).forEach { (key, text) ->
+                            val active = selectedEditZone == key
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(if (active) accent.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f))
+                                    .border(
+                                        1.dp,
+                                        if (active) accent else Color.Transparent,
+                                        RoundedCornerShape(11.dp)
+                                    )
+                                    .clickable { selectedEditZone = key }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = text,
+                                    color = if (active) Color.White else Color.White.copy(alpha = 0.70f),
+                                    fontSize = 11.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
-                    Text(
-                        text = "Done",
-                        color = Color(0xFF0A0C12),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .clickable { isLayoutEditMode = false }
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Reset",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .clickable { viewModel.resetLayoutSpacing() }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Rows", color = Color.White.copy(alpha = 0.65f), fontSize = 11.5.sp)
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.12f))
+                                    .clickable { viewModel.setAppListSpacingDp((settings.appListSpacingDp - 2).coerceAtLeast(0)) },
+                                contentAlignment = Alignment.Center
+                            ) { Text("−", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                            Text("${settings.appListSpacingDp}dp", color = accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.12f))
+                                    .clickable { viewModel.setAppListSpacingDp((settings.appListSpacingDp + 2).coerceAtMost(18)) },
+                                contentAlignment = Alignment.Center
+                            ) { Text("+", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        }
+                        Text(
+                            text = "Done",
+                            color = Color(0xFF0A0C12),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .clickable { isLayoutEditMode = false }
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
         }

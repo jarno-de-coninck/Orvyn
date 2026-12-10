@@ -85,6 +85,7 @@ fun AppActionSheetOverlay(
     onRename: (String?) -> Unit,
     onHide: () -> Unit,
     onAppInfo: () -> Unit,
+    onOpenLayoutEditMode: () -> Unit,
     onOpenLauncherSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -291,34 +292,59 @@ fun AppActionSheetOverlay(
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
-                // Direct entry to Launcher Studio Settings (accent-tinted to match active theme)
+                // Direct entry to Edit Layout & Launcher Settings (side-by-side, accent-tinted)
                 val accent = Color(settings.palette.accentArgb)
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(accent.copy(alpha = 0.16f))
-                        .clickable {
-                            onDismiss()
-                            onOpenLauncherSettings()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "Launcher Settings",
-                        color = Color.White,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .clickable {
+                                onDismiss()
+                                onOpenLayoutEditMode()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "↕ Spacing",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(accent.copy(alpha = 0.18f))
+                            .clickable {
+                                onDismiss()
+                                onOpenLauncherSettings()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Settings",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
