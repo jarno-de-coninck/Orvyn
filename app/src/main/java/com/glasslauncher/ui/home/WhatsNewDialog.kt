@@ -45,6 +45,14 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
+        version = "v1.4.2",
+        highlights = listOf(
+            "Fixed App Drawer accidentally scrolling down while swiping up to open (locks list scroll until settled and always starts cleanly at the top)",
+            "Added StatusBarManager fallback for swipe-down notification shade when Accessibility Service is inactive",
+            "Added 1-tap Set as Default Launcher prompt in onboarding and a dismissible Home banner when Orvyn isn't default"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.4.1",
         highlights = listOf(
             "Updated the Orvyn adaptive and monochrome app icon to the obsidian-blue orbital-ring design",

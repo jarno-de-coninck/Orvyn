@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -78,12 +79,14 @@ fun OnboardingOverlay(
     hasNotificationAccess: Boolean,
     hasAccessibilityEnabled: Boolean,
     hasUsageStatsPermission: Boolean,
+    isDefaultLauncher: Boolean,
     tiltXProvider: () -> Float,
     tiltYProvider: () -> Float,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     onToggleFavorite: (AppInfo) -> Unit,
     onSetUseMostUsedApps: (Boolean) -> Unit,
+    onSetDefaultLauncher: () -> Unit,
     onPickWallpaper: () -> Unit,
     onRequestCalendar: () -> Unit,
     onRequestContacts: () -> Unit,
@@ -187,6 +190,13 @@ fun OnboardingOverlay(
                                 lineHeight = 19.sp
                             )
                             Spacer(Modifier.height(2.dp))
+                            OnboardingActionTile(
+                                icon = Icons.Rounded.Home,
+                                title = if (isDefaultLauncher) "Default Launcher Active" else "Set as Default Launcher",
+                                subtitle = if (isDefaultLauncher) "Orvyn is set as your Home app" else "Tap to make Orvyn your default Home screen",
+                                done = isDefaultLauncher,
+                                onClick = onSetDefaultLauncher
+                            )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Image,
                                 title = "Pick your wallpaper",

@@ -2,6 +2,11 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.2
+- **Fixed App Drawer Scroll-On-Open**: Locked list scrolling until the drawer finishes opening (`> 98.5%`) and reset scroll position cleanly to the top on open/close so upward swipe momentum never accidentally scrolls down the app list.
+- **Swipe-Down Notification Shade Fallback**: Added a `StatusBarManager` fallback when Accessibility Service is not yet bound so pulling down notifications is more resilient.
+- **Set as Default Launcher Prompt & Banner**: Added a 1-tap `RoleManager` default launcher tile in onboarding and a dismissible Home banner whenever Orvyn is not set as the default Home app.
+
 ## v1.4.1
 - **Updated App Icon**: Matched the Android adaptive and Material You monochrome launcher icon to the obsidian-blue Orvyn orbital-ring logo with cyan/indigo gradient ring and node spark.
 - **Orvyn GitHub Repo Sync**: Updated in-app OTA updater repository URL to `jarno-de-coninck/Orvyn`.

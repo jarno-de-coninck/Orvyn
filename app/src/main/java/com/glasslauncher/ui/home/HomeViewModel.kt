@@ -1,5 +1,6 @@
 package com.glasslauncher.ui.home
 
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -80,7 +81,8 @@ data class PermissionSnapshot(
     val hasContacts: Boolean = false,
     val hasNotificationAccess: Boolean = false,
     val hasAccessibility: Boolean = false,
-    val hasUsageStats: Boolean = false
+    val hasUsageStats: Boolean = false,
+    val isDefaultLauncher: Boolean = true
 )
 
 @Immutable
@@ -421,8 +423,27 @@ class HomeViewModel @Inject constructor(
             hasContacts = contactRepository.hasContactsPermission(),
             hasNotificationAccess = enabledListeners.contains(context.packageName),
             hasAccessibility = LauncherAccessibilityService.isConnected(),
-            hasUsageStats = appRepository.hasUsageStatsPermission()
+            hasUsageStats = appRepository.hasUsageStatsPermission(),
+            isDefaultLauncher = checkIsDefaultLauncher()
         )
+    }
+
+    private fun checkIsDefaultLauncher(): Boolean {
+        val roleManager = context.getSystemService(RoleManager::class.java)
+        if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+            return roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+        }
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = context.packageManager.resolveActivity(homeIntent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == context.packageName
+    }
+
+    fun createDefaultLauncherIntent(): Intent {
+        val roleManager = context.getSystemService(RoleManager::class.java)
+        if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME) && !roleManager.isRoleHeld(RoleManager.ROLE_HOME)) {
+            return roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME)
+        }
+        return Intent(Settings.ACTION_HOME_SETTINGS)
     }
 
     fun getCachedIcon(app: AppInfo): LoadedAppIcon? = appRepository.getCachedIcon(app)
@@ -713,7 +734,16 @@ class HomeViewModel @Inject constructor(
 
     fun dismissNotification(key: String) = notificationRepository.dismissNotification(key)
 
-    fun expandNotificationShade(): Boolean = LauncherAccessibilityService.triggerNotificationShade()
+    fun expandNotificationShade(): Boolean {
+        if (LauncherAccessibilityService.triggerNotificationShade()) return true
+        // Fallback for devices where StatusBarManager reflection is permitted without Accessibility
+        return runCatching {
+            val sbService = context.getSystemService("statusbar") ?: return@runCatching false
+            val sbManager = Class.forName("android.app.StatusBarManager")
+            sbManager.getMethod("expandNotificationsPanel").invoke(sbService)
+            true
+        }.getOrDefault(false)
+    }
 
     fun openAccessibilitySettings() {
         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {

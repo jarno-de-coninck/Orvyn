@@ -152,6 +152,7 @@ fun HomeScreen(
     val savedThemes by viewModel.savedThemes.collectAsStateWithLifecycle()
     val parallaxNeedsPhotoHint by viewModel.parallaxNeedsPhotoHint.collectAsStateWithLifecycle()
     var dismissedUpdateVersion by remember { mutableStateOf<String?>(null) }
+    var dismissedDefaultLauncherBanner by remember { mutableStateOf(false) }
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val mostUsedApps by viewModel.mostUsedApps.collectAsStateWithLifecycle()
 
@@ -183,7 +184,7 @@ fun HomeScreen(
     val swipeDownBobPx = remember { Animatable(0f) }
 
     val isHomeInteractive by remember { derivedStateOf { drawerProgress.value < 0.05f } }
-    val isDrawerFullyOpen by remember { derivedStateOf { drawerProgress.value > 0.92f } }
+    val isDrawerFullyOpen by remember { derivedStateOf { drawerProgress.value > 0.985f } }
 
     val drawerAnimSpec = remember {
         tween<Float>(durationMillis = 280, easing = FastOutSlowInEasing)
@@ -233,6 +234,12 @@ fun HomeScreen(
                 animateDrawerTo(0f)
             }
         }
+    }
+
+    val defaultLauncherPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        viewModel.refreshPermissions()
     }
 
     val widgetBindLauncher = rememberLauncherForActivityResult(
@@ -1161,12 +1168,16 @@ fun HomeScreen(
                     hasNotificationAccess = permissions.hasNotificationAccess,
                     hasAccessibilityEnabled = permissions.hasAccessibility,
                     hasUsageStatsPermission = permissions.hasUsageStats,
+                    isDefaultLauncher = permissions.isDefaultLauncher,
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
                     onToggleFavorite = viewModel::toggleFavorite,
                     onSetUseMostUsedApps = viewModel::setUseMostUsedApps,
+                    onSetDefaultLauncher = {
+                        runCatching { defaultLauncherPicker.launch(viewModel.createDefaultLauncherIntent()) }
+                    },
                     onPickWallpaper = {
                         photoPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -1210,10 +1221,76 @@ fun HomeScreen(
                     }
                 )
             }
-            // 13. Non-intrusive Update Prompt Pill on Home when a newer GitHub Release exists
+            // 13. Non-intrusive Update Prompt Pill & Default Launcher Banner on Home
             val showUpdatePrompt = !showOnboarding && !showWhatsNew && !anyOverlayOpen &&
                 updateInfo?.isUpdateAvailable == true &&
                 dismissedUpdateVersion != updateInfo?.latestVersion
+            val showDefaultLauncherBanner = !showOnboarding && !showWhatsNew && !showUpdatePrompt &&
+                !anyOverlayOpen && !isLayoutEditMode &&
+                !permissions.isDefaultLauncher && !dismissedDefaultLauncherBanner
+            AnimatedVisibility(
+                visible = showDefaultLauncherBanner,
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(160)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                val accent = Color(settings.palette.accentArgb)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(settings.palette.tintArgb).copy(alpha = 0.88f))
+                        .border(1.dp, accent.copy(alpha = 0.50f), RoundedCornerShape(20.dp))
+                        .clickable {
+                            runCatching { defaultLauncherPicker.launch(viewModel.createDefaultLauncherIntent()) }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Set Orvyn as default launcher",
+                            color = Color.White,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Tap to make Orvyn your Home screen",
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 11.5.sp
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(accent.copy(alpha = 0.24f))
+                                .border(1.dp, accent.copy(alpha = 0.65f), CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text("Set", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .clickable { dismissedDefaultLauncherBanner = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("×", color = Color.White.copy(alpha = 0.78f), fontSize = 14.sp)
+                        }
+                    }
+                }
+            }
+
             AnimatedVisibility(
                 visible = showUpdatePrompt,
                 enter = fadeIn(tween(220)),

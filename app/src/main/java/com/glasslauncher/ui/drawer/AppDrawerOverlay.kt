@@ -140,15 +140,17 @@ fun AppDrawerOverlay(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // Respect user's auto-keyboard preference when opening the App Drawer
+    // Reset scroll position and respect auto-keyboard preference on drawer open/close
     LaunchedEffect(isDrawerOpen, settings.drawerAutoKeyboard) {
         if (isDrawerOpen) {
+            listState.scrollToItem(0)
             if (settings.drawerAutoKeyboard) {
                 runCatching { focusRequester.requestFocus() }
                 keyboardController?.show()
             }
         } else {
             keyboardController?.hide()
+            listState.scrollToItem(0)
         }
     }
 
@@ -294,6 +296,7 @@ fun AppDrawerOverlay(
 
             LazyColumn(
                 state = listState,
+                userScrollEnabled = isDrawerOpen,
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(pullDownConnection),

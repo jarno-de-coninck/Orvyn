@@ -1,6 +1,7 @@
 package com.glasslauncher
 
 import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.data.model.SwipeDownAction
 import com.glasslauncher.data.model.WeatherPosition
 import com.glasslauncher.data.repository.InstantAnswerRepository
 import com.glasslauncher.data.repository.UpdateRepository
@@ -67,6 +68,7 @@ class LauncherCoreTests {
         assertTrue("Parallax should be enabled by default", defaults.parallaxEnabled)
         assertFalse("Onboarding should be shown on fresh install", defaults.onboardingCompleted)
         assertEquals(WeatherPosition.RIGHT, defaults.weatherPosition)
+        assertEquals(SwipeDownAction.NOTIFICATIONS, defaults.swipeDownAction)
         assertTrue("Clock top padding should allow 0dp collapse", defaults.clockTopPaddingDp >= 0)
         assertTrue("Widget gap should allow 0dp collapse", defaults.widgetGapDp >= 0)
         assertTrue("Home top spacer should allow 0dp collapse", defaults.homeTopSpacerDp >= 0)
