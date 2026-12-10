@@ -1,6 +1,12 @@
 # Changelog
 
-All notable changes to GlassLauncher are documented here.
+All notable changes to Orvyn Launcher are documented here.
+
+## v1.4.0
+- **Welcome to Orvyn Launcher**: Complete rebrand to **Orvyn** with a bespoke tilted orbital-ring adaptive & Material You monochrome vector app icon.
+- **7-Category Drill-Down Settings**: Reorganized all settings into 7 clean, scannable categories with a live Home mini-preview and quick **Themes** & **Edit Spacing** hero buttons.
+- **Silky Live Spacing Editor**: 1-tap `↕ Spacing` from any app's long-press menu with smooth screen-space drag physics and exact 1:1 `0dp` rulers.
+- **Clock Tap App Picker**: Pick any alarm or clock app in Settings → Widgets, Gestures & Drawer → Clock Tap App.
 
 ## v1.3.2
 - **Clean Smart-Shortener Header**: Automatically trims course-code prefixes/suffixes so your next class and classroom display cleanly (`13:00 IT studio · JRCZRC201`) with zero clutter.

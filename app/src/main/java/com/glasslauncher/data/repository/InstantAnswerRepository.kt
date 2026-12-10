@@ -347,7 +347,7 @@ class InstantAnswerRepository @Inject constructor() {
             instanceFollowRedirects = true
             connectTimeout = 2500
             readTimeout = 3000
-            setRequestProperty("User-Agent", "GlassLauncher/1.0 (https://github.com/glasslauncher; Android)")
+            setRequestProperty("User-Agent", "Orvyn/1.4 (Android)")
         }
         try {
             if (conn.responseCode != 200) return null
@@ -362,7 +362,7 @@ class InstantAnswerRepository @Inject constructor() {
             instanceFollowRedirects = true
             connectTimeout = 2500
             readTimeout = 3000
-            setRequestProperty("User-Agent", "GlassLauncher/1.0 (https://github.com/glasslauncher; Android)")
+            setRequestProperty("User-Agent", "Orvyn/1.4 (Android)")
         }
         try {
             if (conn.responseCode != 200) return null

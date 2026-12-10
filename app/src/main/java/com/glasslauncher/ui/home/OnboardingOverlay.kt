@@ -175,7 +175,7 @@ fun OnboardingOverlay(
                     when (current) {
                         0 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                text = "Welcome to GlassLauncher",
+                                text = "Welcome to Orvyn",
                                 color = Color.White,
                                 fontSize = 21.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -329,7 +329,7 @@ fun OnboardingOverlay(
                             GestureTipRow(
                                 icon = Icons.Rounded.TouchApp,
                                 title = "Long-press any app",
-                                subtitle = "Pin, rename, reorder, or open GlassLauncher Settings"
+                                subtitle = "Pin, rename, reorder, or open Orvyn Settings"
                             )
                         }
 

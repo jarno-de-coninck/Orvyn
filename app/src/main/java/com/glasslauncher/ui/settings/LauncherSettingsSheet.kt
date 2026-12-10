@@ -301,7 +301,7 @@ fun LauncherSettingsSheet(
                         }
                         Column {
                             Text(
-                                text = activeCategory?.title ?: "Launcher Settings",
+                                text = activeCategory?.title ?: "Orvyn Settings",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White,

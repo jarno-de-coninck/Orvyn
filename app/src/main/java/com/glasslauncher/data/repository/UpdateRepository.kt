@@ -40,7 +40,7 @@ class UpdateRepository @Inject constructor(
                 connectTimeout = 4000
                 readTimeout = 4000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "GlassLauncher/$current")
+                setRequestProperty("User-Agent", "Orvyn/$current")
             }
             try {
                 if (conn.responseCode != 200) return@withContext null
@@ -99,7 +99,7 @@ class UpdateRepository @Inject constructor(
                     instanceFollowRedirects = false
                     connectTimeout = 10000
                     readTimeout = 20000
-                    setRequestProperty("User-Agent", "GlassLauncher/${BuildConfig.VERSION_NAME}")
+                    setRequestProperty("User-Agent", "Orvyn/${BuildConfig.VERSION_NAME}")
                 }
                 val code = conn.responseCode
                 if (code in 301..308 && hops < 5) {

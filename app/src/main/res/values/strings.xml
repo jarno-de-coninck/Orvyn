@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">GlassLauncher</string>
-    <string name="accessibility_service_description">Allows swiping down anywhere on GlassLauncher to expand the notification shade on Android 14.</string>
+    <string name="app_name">Orvyn</string>
+    <string name="accessibility_service_description">Allows swiping down anywhere on Orvyn Launcher to expand the notification shade and double-tapping to lock the screen.</string>
 </resources>

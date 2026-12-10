@@ -1051,7 +1051,7 @@ fun HomeScreen(
                     },
                     onOpenWidgetManager = { isWidgetManagerOpen = true },
                     onRestoreFavorites = viewModel::restoreDefaultFavorites,
-                    onExportBackup = { exportBackupLauncher.launch("glasslauncher-backup.json") },
+                    onExportBackup = { exportBackupLauncher.launch("orvyn-backup.json") },
                     onImportBackup = { importBackupLauncher.launch(arrayOf("application/json")) },
                     onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
                     onCheckUpdates = viewModel::checkForUpdates,
