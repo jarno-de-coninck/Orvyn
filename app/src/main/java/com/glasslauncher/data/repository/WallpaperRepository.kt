@@ -26,12 +26,26 @@ class WallpaperRepository @Inject constructor(
     private val settingsDataStore: SettingsDataStore
 ) {
     /**
-     * Attempts to capture the device's currently active Android system wallpaper for full
-     * dual-layer parallax. On Android 13+ where the OS restricts WallpaperManager.getDrawable()
-     * for privacy, this safely returns false so the caller can open the system Photo Picker.
+     * Re-activates the user's previously saved custom parallax photo immediately (no gallery popup),
+     * or tries to capture the current system wallpaper if the OS allows it. Returns false only if
+     * no saved photo exists and Android blocks system wallpaper capture.
      */
     @SuppressLint("MissingPermission")
-    suspend fun tryImportCurrentSystemWallpaper(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun activateSavedParallaxOrImportSystem(): Boolean = withContext(Dispatchers.IO) {
+        val dir = File(context.filesDir, "wallpapers")
+        val existing = dir.listFiles()
+            ?.filter { it.isFile && it.length() > 0L }
+            ?.maxByOrNull { it.lastModified() }
+        if (existing != null) {
+            val bmp = runCatching { android.graphics.BitmapFactory.decodeFile(existing.absolutePath) }.getOrNull()
+            val palette = if (bmp != null) {
+                extractGlassPalette(bmp).also { bmp.recycle() }
+            } else {
+                GlassPalette()
+            }
+            settingsDataStore.updateWallpaper(existing.absolutePath, palette)
+            return@withContext true
+        }
         runCatching {
             val wm = WallpaperManager.getInstance(context)
             val drawable = wm.peekDrawable() ?: wm.drawable ?: return@withContext false

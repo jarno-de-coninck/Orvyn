@@ -450,8 +450,8 @@ fun HomeScreen(
             )
 
             // 2. Main Home Content — subtle 3D foreground gyroscope parallax (works even on System Wallpaper!) + overlay blur
-            val fgParallaxXPx = with(density) { (7.dp * settings.parallaxIntensity).toPx() }
-            val fgParallaxYPx = with(density) { (5.dp * settings.parallaxIntensity).toPx() }
+            val fgParallaxXPx = with(density) { (11.dp * settings.parallaxIntensity).toPx() }
+            val fgParallaxYPx = with(density) { (8.dp * settings.parallaxIntensity).toPx() }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -807,13 +807,18 @@ fun HomeScreen(
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
                     onPickWallpaper = {
-                        viewModel.tryUseCurrentWallpaperOrPick {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onUseSystemWallpaper = viewModel::setUseSystemWallpaper,
+                    onUseParallaxWallpaper = {
+                        viewModel.activateParallaxWallpaper {
                             photoPicker.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         }
                     },
-                    onUseSystemWallpaper = viewModel::setUseSystemWallpaper,
                     onUseStockWallpaper = viewModel::setUseStockWallpaper,
                     onOpenLookPreview = { isLookPreviewOpen = true },
                     onOpenWidgetManager = { isWidgetManagerOpen = true },

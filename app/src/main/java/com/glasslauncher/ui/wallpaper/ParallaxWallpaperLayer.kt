@@ -61,7 +61,7 @@ fun ParallaxWallpaperLayer(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val maxOffsetPx = with(density) { (18.dp * parallaxIntensity).toPx() }
+    val maxOffsetPx = with(density) { (28.dp * parallaxIntensity).toPx() }
     val animatedExtraDim by animateFloatAsState(
         targetValue = if (extraDimActive) 0.24f else 0f,
         animationSpec = tween(durationMillis = 160),
@@ -106,8 +106,8 @@ fun ParallaxWallpaperLayer(
                     .fillMaxSize()
                     .graphicsLayer {
                         if (parallaxEnabled) {
-                            scaleX = 1.09f
-                            scaleY = 1.09f
+                            scaleX = 1.14f
+                            scaleY = 1.14f
                             translationX = -tiltXProvider() * maxOffsetPx
                             translationY = -tiltYProvider() * maxOffsetPx
                         } else {

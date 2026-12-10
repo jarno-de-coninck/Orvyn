@@ -25,7 +25,9 @@ class ParallaxSensorController @Inject constructor(
 ) : SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val rotationSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    private val rotationSensor: Sensor? =
+        sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+            ?: sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
     private val rotationMatrix = FloatArray(9)
     private val orientationAngles = FloatArray(3)
@@ -57,7 +59,9 @@ class ParallaxSensorController @Inject constructor(
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+        if (event.sensor.type != Sensor.TYPE_GAME_ROTATION_VECTOR &&
+            event.sensor.type != Sensor.TYPE_ROTATION_VECTOR
+        ) return
         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
         SensorManager.getOrientation(rotationMatrix, orientationAngles)
 
@@ -71,14 +75,14 @@ class ParallaxSensorController @Inject constructor(
         }
 
         // Gently recenter baseline so holding phone at a new angle doesn't pin parallax to an edge
-        baselinePitch = baselinePitch!! + (pitch - baselinePitch!!) * 0.015f
-        baselineRoll = baselineRoll!! + (roll - baselineRoll!!) * 0.015f
+        baselinePitch = baselinePitch!! + (pitch - baselinePitch!!) * 0.004f
+        baselineRoll = baselineRoll!! + (roll - baselineRoll!!) * 0.004f
 
-        val targetX = ((roll - baselineRoll!!) / 0.45f).coerceIn(-1f, 1f)
-        val targetY = ((pitch - baselinePitch!!) / 0.45f).coerceIn(-1f, 1f)
+        val targetX = ((roll - baselineRoll!!) / 0.28f).coerceIn(-1f, 1f)
+        val targetY = ((pitch - baselinePitch!!) / 0.28f).coerceIn(-1f, 1f)
 
-        // Exponential low-pass filter for smooth, weighty 90Hz motion
-        val alpha = 0.09f
+        // Exponential low-pass filter for snappy, silky 90Hz 3D motion
+        val alpha = 0.14f
         tiltX += (targetX - tiltX) * alpha
         tiltY += (targetY - tiltY) * alpha
     }

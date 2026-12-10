@@ -72,6 +72,7 @@ fun LauncherSettingsSheet(
     tiltYProvider: () -> Float,
     onPickWallpaper: () -> Unit,
     onUseSystemWallpaper: () -> Unit,
+    onUseParallaxWallpaper: () -> Unit,
     onUseStockWallpaper: () -> Unit,
     onOpenLookPreview: () -> Unit,
     onOpenWidgetManager: () -> Unit,
@@ -349,22 +350,44 @@ fun LauncherSettingsSheet(
                                 )
                                 val isThemeWallpaper = settings.wallpaperFilePath?.startsWith("__THEME__:") == true
                                 OptionRow(
-                                    label = "System Android Wallpaper (3D Parallax)",
+                                    label = "Default Wallpaper",
                                     selected = settings.wallpaperFilePath.isNullOrBlank(),
                                     onClick = onUseSystemWallpaper
                                 )
                                 OptionRow(
-                                    label = "Custom Photo from Gallery",
+                                    label = "Parallax Wallpaper",
                                     selected = !settings.wallpaperFilePath.isNullOrBlank() &&
                                         settings.wallpaperFilePath != "__STOCK__" &&
                                         !isThemeWallpaper,
-                                    onClick = onPickWallpaper
+                                    onClick = onUseParallaxWallpaper
                                 )
                                 OptionRow(
                                     label = "Built-In Dark Backdrop",
                                     selected = settings.wallpaperFilePath == "__STOCK__",
                                     onClick = onUseStockWallpaper
                                 )
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Color.White.copy(alpha = 0.12f))
+                                        .border(
+                                            width = 1.dp,
+                                            color = Color.White.copy(alpha = 0.22f),
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .clickable(onClick = onPickWallpaper)
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Select New Wallpaper Photo",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color.White.copy(alpha = 0.94f)
+                                    )
+                                }
                             }
 
                             SettingsGroupCard {

@@ -660,13 +660,17 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onWallpaperPicked(uri: Uri) {
-        viewModelScope.launch { wallpaperRepository.saveWallpaperFromUri(uri) }
+        viewModelScope.launch {
+            settingsDataStore.updateParallax(true)
+            wallpaperRepository.saveWallpaperFromUri(uri)
+        }
     }
 
-    fun tryUseCurrentWallpaperOrPick(onFallbackToPicker: () -> Unit) {
+    fun activateParallaxWallpaper(onFallbackToPicker: () -> Unit) {
         viewModelScope.launch {
-            val imported = wallpaperRepository.tryImportCurrentSystemWallpaper()
-            if (!imported) {
+            settingsDataStore.updateParallax(true)
+            val activated = wallpaperRepository.activateSavedParallaxOrImportSystem()
+            if (!activated) {
                 onFallbackToPicker()
             }
         }
