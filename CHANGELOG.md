@@ -2,6 +2,10 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.5
+- **Android GestureNavContract & Icon Source Bounds**: Implemented Android's `gesture_nav_contract_v1` handshake with live Home icon screen-bounds tracking and native `LauncherApps` icon source bounds on app launch so closing apps animate cleanly back toward their icon on Android 13, 14, 15, and 16+.
+- **Faster App-Return Resume**: Removed the conflicting `overrideActivityTransition` call that triggered OxygenOS transition warnings and deferred widget host binding past Frame 0.
+
 ## v1.4.4
 - **Smooth App Drawer Drag-Down & Hysteresis**: Fixed dragging the App Drawer down to close by using a hysteresis scroll lock (stays locked while sliding open to prevent accidental scroll, stays unlocked while dragging down so the drawer follows your finger 1:1).
 - **OTA Updater & Release Workflow**: Updated OTA asset selection to always prefer `Orvyn-*.apk`.

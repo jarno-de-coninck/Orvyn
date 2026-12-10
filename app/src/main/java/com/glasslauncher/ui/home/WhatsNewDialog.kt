@@ -45,6 +45,13 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
+        version = "v1.4.5",
+        highlights = listOf(
+            "Implemented Android GestureNavContract (gesture_nav_contract_v1) with live Home icon bounds for smoother app-close animations across Android 13 to 16+",
+            "Deferred widget binding past Frame 0 and removed conflicting transition override for snappier return to Home"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.4.4",
         highlights = listOf(
             "Fixed dragging the App Drawer down to close smoothly while keeping accidental scroll-on-open locked",

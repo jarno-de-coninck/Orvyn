@@ -15,8 +15,8 @@ android {
         applicationId = "com.glasslauncher"
         minSdk = 33
         targetSdk = 34
-        versionCode = 15
-        versionName = "1.4.4"
+        versionCode = 16
+        versionName = "1.4.5"
         buildConfigField("String", "GITHUB_REPO", "\"jarno-de-coninck/Orvyn\"")
     }
 

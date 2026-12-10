@@ -1,7 +1,6 @@
 package com.glasslauncher.data.repository
 
 import android.app.AppOpsManager
-import android.app.ActivityOptions
 import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
@@ -126,12 +125,8 @@ class AppRepository @Inject constructor(
         val user = userManager.getUserForSerialNumber(app.userSerial) ?: Process.myUserHandle()
         val component = ComponentName(app.packageName, app.className)
         runCatching {
-            val animBundle = ActivityOptions.makeCustomAnimation(
-                context,
-                android.R.anim.fade_in,
-                com.glasslauncher.R.anim.app_open_exit
-            ).toBundle()
-            launcherApps.startMainActivity(component, user, null, animBundle)
+            val sourceBounds = com.glasslauncher.system.GestureNavContractHandler.getHomeIconRect(app.packageName)
+            launcherApps.startMainActivity(component, user, sourceBounds, null)
             scope.launch {
                 recentAppDao.upsert(RecentAppEntity(app.componentKey, System.currentTimeMillis()))
             }

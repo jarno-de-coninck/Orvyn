@@ -2,7 +2,6 @@ package com.glasslauncher
 
 import android.content.Intent
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -12,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.glasslauncher.system.AppWidgetHostManager
+import com.glasslauncher.system.GestureNavContractHandler
 import com.glasslauncher.system.ParallaxSensorController
 import com.glasslauncher.ui.home.HomeScreen
 import com.glasslauncher.ui.home.HomeViewModel
@@ -34,15 +34,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Never show Android 14+ system splash screen logo on a home launcher
         splashScreen.setOnExitAnimationListener { it.remove() }
-        // Smooth home-return transition on Android 14/15/16+ (API 34+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(
-                OVERRIDE_TRANSITION_OPEN,
-                R.anim.home_enter,
-                android.R.anim.fade_out,
-                Color.TRANSPARENT
-            )
-        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -63,6 +54,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Respond immediately to Android's GestureNavContract so app-close morphs straight into the home icon
+        GestureNavContractHandler.handleIntent(intent, window.decorView)
         // Swiping up on the Android Home gesture pill while inside the drawer closes it smoothly & hides IME
         hideKeyboard()
         if (intent.getBooleanExtra("replay_onboarding", false)) {
@@ -74,7 +67,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        appWidgetHostManager.startListening()
+        // Post widget IPC slightly after frame 0 so app-return never stalls on AppWidgetService
+        window.decorView.post { appWidgetHostManager.startListening() }
     }
 
     override fun onResume() {

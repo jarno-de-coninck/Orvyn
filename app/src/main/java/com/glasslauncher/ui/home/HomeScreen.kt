@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -2161,16 +2162,26 @@ private fun HomeAppRow(
         val isRight = alignment == com.glasslauncher.data.model.HomeAlignment.RIGHT
         val isCenter = alignment == com.glasslauncher.data.model.HomeAlignment.CENTER
 
-        if (!isRight) {
-            SquircleAppIcon(
-                app = app,
-                iconPackKey = iconPackKey,
-                loadIcon = loadIcon,
-                size = iconSizeDp.dp,
-                iconFilter = iconFilter,
-                iconShape = iconShape,
-                cachedIconProvider = cachedIconProvider
+        val iconBoundsModifier = Modifier.onGloballyPositioned { coords ->
+            val b = coords.boundsInWindow()
+            com.glasslauncher.system.GestureNavContractHandler.registerHomeIconBounds(
+                app.packageName,
+                android.graphics.RectF(b.left, b.top, b.right, b.bottom)
             )
+        }
+
+        if (!isRight) {
+            Box(modifier = iconBoundsModifier) {
+                SquircleAppIcon(
+                    app = app,
+                    iconPackKey = iconPackKey,
+                    loadIcon = loadIcon,
+                    size = iconSizeDp.dp,
+                    iconFilter = iconFilter,
+                    iconShape = iconShape,
+                    cachedIconProvider = cachedIconProvider
+                )
+            }
         }
         if (showLabel || inlineNotification != null) {
             if (!isRight) Spacer(Modifier.width(14.dp))
@@ -2228,15 +2239,17 @@ private fun HomeAppRow(
             Spacer(Modifier.weight(1f))
         }
         if (isRight) {
-            SquircleAppIcon(
-                app = app,
-                iconPackKey = iconPackKey,
-                loadIcon = loadIcon,
-                size = iconSizeDp.dp,
-                iconFilter = iconFilter,
-                iconShape = iconShape,
-                cachedIconProvider = cachedIconProvider
-            )
+            Box(modifier = iconBoundsModifier) {
+                SquircleAppIcon(
+                    app = app,
+                    iconPackKey = iconPackKey,
+                    loadIcon = loadIcon,
+                    size = iconSizeDp.dp,
+                    iconFilter = iconFilter,
+                    iconShape = iconShape,
+                    cachedIconProvider = cachedIconProvider
+                )
+            }
         }
         if (hasFolderItems) {
             Icon(

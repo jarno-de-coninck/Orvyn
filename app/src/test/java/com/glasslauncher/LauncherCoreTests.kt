@@ -5,6 +5,7 @@ import com.glasslauncher.data.model.SwipeDownAction
 import com.glasslauncher.data.model.WeatherPosition
 import com.glasslauncher.data.repository.InstantAnswerRepository
 import com.glasslauncher.data.repository.UpdateRepository
+import com.glasslauncher.system.GestureNavContractHandler
 import com.glasslauncher.ui.drawer.computeDrawerScrollEnabled
 import com.glasslauncher.ui.home.CHANGELOG_ENTRIES
 import com.glasslauncher.ui.home.cleanCalendarTitle
@@ -175,5 +176,14 @@ class LauncherCoreTests {
         assertTrue("Must remain unlocked while dragging down to close", enabled)
         enabled = computeDrawerScrollEnabled(enabled, 0.01f)
         assertFalse("Should lock again once fully closed", enabled)
+    }
+
+    // --- 10. GestureNavContract Target Bounds Resolution ---
+
+    @Test
+    fun `GestureNavContract constants stay aligned with AOSP Launcher3 protocol`() {
+        assertEquals("gesture_nav_contract_v1", GestureNavContractHandler.EXTRA_GESTURE_CONTRACT)
+        assertEquals("gesture_nav_contract_icon_position", GestureNavContractHandler.EXTRA_ICON_POSITION)
+        assertEquals("android.intent.extra.REMOTE_CALLBACK", GestureNavContractHandler.EXTRA_REMOTE_CALLBACK)
     }
 }
