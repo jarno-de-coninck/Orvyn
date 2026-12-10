@@ -342,7 +342,9 @@ class HomeViewModel @Inject constructor(
             .onEach { q ->
                 _matchingContacts.value = contactRepository.searchContacts(q).toImmutableList()
 
-                val rawSuggestions = googleSuggestRepository.fetchSuggestions(q)
+                val rawSuggestions = if (uiState.value.settings.drawerOnlineSearch) {
+                    googleSuggestRepository.fetchSuggestions(q)
+                } else emptyList()
                 val googleAnswer = rawSuggestions.firstOrNull { it.trimStart().startsWith("= ") }
                 val filteredSuggestions = rawSuggestions.filterNot { it.trimStart().startsWith("= ") }
                 _googleSuggestions.value = filteredSuggestions.toImmutableList()
@@ -358,7 +360,7 @@ class HomeViewModel @Inject constructor(
                         copyText = cleanValue,
                         badge = "Answer"
                     )
-                } else if (q.trim().length >= 3) {
+                } else if (uiState.value.settings.drawerOnlineSearch && q.trim().length >= 3) {
                     val online = instantAnswerRepository.fetchOnlineAnswer(q)
                     if (_drawerSearchQuery.value == q) {
                         _instantAnswer.value = online
@@ -884,6 +886,42 @@ class HomeViewModel @Inject constructor(
 
     fun setHapticFeedbackEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.updateHapticFeedbackEnabled(enabled) }
+    }
+
+    fun setShowDateInHeader(show: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateShowDateInHeader(show) }
+    }
+
+    fun setShowStatusBar(show: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateShowStatusBar(show) }
+    }
+
+    fun setAppLabelSizeSp(sizeSp: Int) {
+        viewModelScope.launch { settingsDataStore.updateAppLabelSizeSp(sizeSp) }
+    }
+
+    fun setHomeAlignment(alignment: com.glasslauncher.data.model.HomeAlignment) {
+        viewModelScope.launch { settingsDataStore.updateHomeAlignment(alignment) }
+    }
+
+    fun setHomeTopSpacerDp(dp: Int) {
+        viewModelScope.launch { settingsDataStore.updateHomeTopSpacerDp(dp) }
+    }
+
+    fun setSwipeDownAction(action: com.glasslauncher.data.model.SwipeDownAction) {
+        viewModelScope.launch { settingsDataStore.updateSwipeDownAction(action) }
+    }
+
+    fun setDrawerAutoKeyboard(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateDrawerAutoKeyboard(enabled) }
+    }
+
+    fun setDrawerShowRecents(show: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateDrawerShowRecents(show) }
+    }
+
+    fun setDrawerOnlineSearch(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateDrawerOnlineSearch(enabled) }
     }
 
     fun setAutoHideAlphabet(enabled: Boolean) {

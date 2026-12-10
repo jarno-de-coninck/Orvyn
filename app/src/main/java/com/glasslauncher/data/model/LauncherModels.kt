@@ -92,6 +92,19 @@ enum class ClockStyle(val displayName: String) {
     HIDDEN("Hidden")
 }
 
+enum class HomeAlignment(val displayName: String) {
+    LEFT("Left"),
+    CENTER("Center"),
+    RIGHT("Right")
+}
+
+enum class SwipeDownAction(val displayName: String) {
+    NOTIFICATIONS("Notifications"),
+    SEARCH("Search"),
+    LOCK_SCREEN("Lock"),
+    NONE("Off")
+}
+
 enum class LauncherFont(val displayName: String) {
     INTER("Inter"),
     OUTFIT("Outfit"),
@@ -117,17 +130,26 @@ data class LauncherSettings(
     val clockStyle: ClockStyle = ClockStyle.MINIMAL_LIGHT,
     val clockSizeScale: Float = 1.0f,
     val use24HourClock: Boolean = true,
+    val showDateInHeader: Boolean = true,
     val showWeatherInHeader: Boolean = true,
+    val showStatusBar: Boolean = true,
     val clockLaunchPackage: String? = null,
     val iconPackPackage: String? = null,
     val iconFilterStyle: IconFilterStyle = IconFilterStyle.GLASS,
     val iconShape: IconShapeStyle = IconShapeStyle.PEBBLE,
     val iconSizeDp: Int = 38,
+    val appLabelSizeSp: Int = 16,
     val appListSpacingDp: Int = 6,
+    val homeAlignment: HomeAlignment = HomeAlignment.LEFT,
+    val homeTopSpacerDp: Int = 0,
     val showAppLabels: Boolean = true,
     val showNotificationPreviews: Boolean = true,
     val hideMediaWhenIdle: Boolean = true,
     val hapticFeedbackEnabled: Boolean = true,
+    val swipeDownAction: SwipeDownAction = SwipeDownAction.NOTIFICATIONS,
+    val drawerAutoKeyboard: Boolean = false,
+    val drawerShowRecents: Boolean = true,
+    val drawerOnlineSearch: Boolean = true,
     val calendarPillEnabled: Boolean = true,
     val showNextAlarm: Boolean = true,
     val autoHideAlphabet: Boolean = true,

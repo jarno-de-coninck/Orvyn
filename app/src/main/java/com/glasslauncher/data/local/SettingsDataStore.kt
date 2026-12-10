@@ -12,11 +12,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.glasslauncher.data.model.ClockStyle
 import com.glasslauncher.data.model.GlassPalette
+import com.glasslauncher.data.model.HomeAlignment
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.MediaPlayerStyle
+import com.glasslauncher.data.model.SwipeDownAction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -46,16 +48,25 @@ class SettingsDataStore @Inject constructor(
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_SIZE_SCALE = floatPreferencesKey("clock_size_scale")
         val USE_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
+        val SHOW_DATE_HEADER = booleanPreferencesKey("show_date_header")
         val SHOW_WEATHER_HEADER = booleanPreferencesKey("show_weather_header")
+        val SHOW_STATUS_BAR = booleanPreferencesKey("show_status_bar")
         val ICON_PACK_PKG = stringPreferencesKey("icon_pack_pkg")
         val ICON_FILTER_STYLE = stringPreferencesKey("icon_filter_style")
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
         val ICON_SIZE_DP = intPreferencesKey("icon_size_dp")
+        val APP_LABEL_SIZE_SP = intPreferencesKey("app_label_size_sp")
         val APP_LIST_SPACING_DP = intPreferencesKey("app_list_spacing_dp")
+        val HOME_ALIGNMENT = stringPreferencesKey("home_alignment")
+        val HOME_TOP_SPACER_DP = intPreferencesKey("home_top_spacer_dp")
         val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
         val HIDE_MEDIA_WHEN_IDLE = booleanPreferencesKey("hide_media_when_idle")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
+        val SWIPE_DOWN_ACTION = stringPreferencesKey("swipe_down_action")
+        val DRAWER_AUTO_KEYBOARD = booleanPreferencesKey("drawer_auto_keyboard")
+        val DRAWER_SHOW_RECENTS = booleanPreferencesKey("drawer_show_recents")
+        val DRAWER_ONLINE_SEARCH = booleanPreferencesKey("drawer_online_search")
         val CALENDAR_PILL_ENABLED = booleanPreferencesKey("calendar_pill_enabled")
         val SHOW_NEXT_ALARM = booleanPreferencesKey("show_next_alarm")
         val AUTO_HIDE_ALPHABET = booleanPreferencesKey("auto_hide_alphabet")
@@ -92,7 +103,9 @@ class SettingsDataStore @Inject constructor(
             } ?: defaults.clockStyle,
             clockSizeScale = prefs[Keys.CLOCK_SIZE_SCALE] ?: defaults.clockSizeScale,
             use24HourClock = prefs[Keys.USE_24H_CLOCK] ?: defaults.use24HourClock,
+            showDateInHeader = prefs[Keys.SHOW_DATE_HEADER] ?: defaults.showDateInHeader,
             showWeatherInHeader = prefs[Keys.SHOW_WEATHER_HEADER] ?: defaults.showWeatherInHeader,
+            showStatusBar = prefs[Keys.SHOW_STATUS_BAR] ?: defaults.showStatusBar,
             iconPackPackage = if (prefs.contains(Keys.ICON_PACK_PKG)) {
                 prefs[Keys.ICON_PACK_PKG]?.takeIf { it.isNotBlank() }
             } else {
@@ -105,11 +118,22 @@ class SettingsDataStore @Inject constructor(
                 runCatching { IconShapeStyle.valueOf(name) }.getOrNull()
             } ?: defaults.iconShape,
             iconSizeDp = prefs[Keys.ICON_SIZE_DP] ?: defaults.iconSizeDp,
+            appLabelSizeSp = prefs[Keys.APP_LABEL_SIZE_SP] ?: defaults.appLabelSizeSp,
             appListSpacingDp = prefs[Keys.APP_LIST_SPACING_DP] ?: defaults.appListSpacingDp,
+            homeAlignment = prefs[Keys.HOME_ALIGNMENT]?.let { name ->
+                runCatching { HomeAlignment.valueOf(name) }.getOrNull()
+            } ?: defaults.homeAlignment,
+            homeTopSpacerDp = prefs[Keys.HOME_TOP_SPACER_DP] ?: defaults.homeTopSpacerDp,
             showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: defaults.showAppLabels,
             showNotificationPreviews = prefs[Keys.SHOW_NOTIFICATION_PREVIEWS] ?: defaults.showNotificationPreviews,
             hideMediaWhenIdle = prefs[Keys.HIDE_MEDIA_WHEN_IDLE] ?: defaults.hideMediaWhenIdle,
             hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK_ENABLED] ?: defaults.hapticFeedbackEnabled,
+            swipeDownAction = prefs[Keys.SWIPE_DOWN_ACTION]?.let { name ->
+                runCatching { SwipeDownAction.valueOf(name) }.getOrNull()
+            } ?: defaults.swipeDownAction,
+            drawerAutoKeyboard = prefs[Keys.DRAWER_AUTO_KEYBOARD] ?: defaults.drawerAutoKeyboard,
+            drawerShowRecents = prefs[Keys.DRAWER_SHOW_RECENTS] ?: defaults.drawerShowRecents,
+            drawerOnlineSearch = prefs[Keys.DRAWER_ONLINE_SEARCH] ?: defaults.drawerOnlineSearch,
             calendarPillEnabled = prefs[Keys.CALENDAR_PILL_ENABLED] ?: defaults.calendarPillEnabled,
             showNextAlarm = prefs[Keys.SHOW_NEXT_ALARM] ?: defaults.showNextAlarm,
             autoHideAlphabet = prefs[Keys.AUTO_HIDE_ALPHABET] ?: defaults.autoHideAlphabet,
@@ -272,5 +296,41 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun updateHapticFeedbackEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.HAPTIC_FEEDBACK_ENABLED] = enabled }
+    }
+
+    suspend fun updateShowDateInHeader(show: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.SHOW_DATE_HEADER] = show }
+    }
+
+    suspend fun updateShowStatusBar(show: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.SHOW_STATUS_BAR] = show }
+    }
+
+    suspend fun updateAppLabelSizeSp(sizeSp: Int) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.APP_LABEL_SIZE_SP] = sizeSp }
+    }
+
+    suspend fun updateHomeAlignment(alignment: HomeAlignment) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.HOME_ALIGNMENT] = alignment.name }
+    }
+
+    suspend fun updateHomeTopSpacerDp(dp: Int) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.HOME_TOP_SPACER_DP] = dp }
+    }
+
+    suspend fun updateSwipeDownAction(action: SwipeDownAction) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.SWIPE_DOWN_ACTION] = action.name }
+    }
+
+    suspend fun updateDrawerAutoKeyboard(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.DRAWER_AUTO_KEYBOARD] = enabled }
+    }
+
+    suspend fun updateDrawerShowRecents(show: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.DRAWER_SHOW_RECENTS] = show }
+    }
+
+    suspend fun updateDrawerOnlineSearch(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.DRAWER_ONLINE_SEARCH] = enabled }
     }
 }

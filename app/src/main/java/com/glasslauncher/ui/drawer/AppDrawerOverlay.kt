@@ -140,11 +140,13 @@ fun AppDrawerOverlay(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // Auto-focus search & show keyboard once drawer finishes gliding open (keeps 90Hz glide jank-free!)
-    LaunchedEffect(isDrawerOpen) {
+    // Respect user's auto-keyboard preference when opening the App Drawer
+    LaunchedEffect(isDrawerOpen, settings.drawerAutoKeyboard) {
         if (isDrawerOpen) {
-            runCatching { focusRequester.requestFocus() }
-            keyboardController?.show()
+            if (settings.drawerAutoKeyboard) {
+                runCatching { focusRequester.requestFocus() }
+                keyboardController?.show()
+            }
         } else {
             keyboardController?.hide()
         }
@@ -515,7 +517,7 @@ fun AppDrawerOverlay(
                         }
                     }
                 } else {
-                    if (recentApps.isNotEmpty()) {
+                    if (settings.drawerShowRecents && recentApps.isNotEmpty()) {
                         item(key = "hdr_recent") {
                             DrawerSectionHeader("Recent")
                         }

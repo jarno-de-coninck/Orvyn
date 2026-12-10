@@ -310,6 +310,19 @@ fun HomeScreen(
         }
     }
 
+    // Toggle immersive status bar visibility cleanly
+    LaunchedEffect(settings.showStatusBar) {
+        val window = (context as? Activity)?.window ?: return@LaunchedEffect
+        val controller = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
+        if (settings.showStatusBar) {
+            controller.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.systemBarsBehavior =
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
+    }
+
     // Blur the live Android system wallpaper behind the window whenever any pop-up, sheet, or drawer is open
     val anyOverlayOpen = isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen ||
         isWeatherPopupOpen || popupFolderParent != null || actionSheetApp != null ||
@@ -356,7 +369,7 @@ fun HomeScreen(
                         }
                     )
                 }
-                .pointerInput(isSettingsOpen, isLookPreviewOpen, isCalendarPopupOpen, isWeatherPopupOpen, popupFolderParent, actionSheetApp, swipeThresholdPx) {
+                .pointerInput(isSettingsOpen, isLookPreviewOpen, isCalendarPopupOpen, isWeatherPopupOpen, popupFolderParent, actionSheetApp, swipeThresholdPx, settings.swipeDownAction) {
                     var cumulativeDy = 0f
                     var crossedUp = false
                     var triggeredDown = false
@@ -376,22 +389,31 @@ fun HomeScreen(
                             // Swipe up threshold haptic
                             if (-cumulativeDy >= swipeThresholdPx && !crossedUp) {
                                 crossedUp = true
-                                view.performHapticFeedback(HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE)
+                                if (settings.hapticFeedbackEnabled) {
+                                    view.performHapticFeedback(HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE)
+                                }
                             } else if (-cumulativeDy < swipeThresholdPx * 0.8f && crossedUp) {
                                 crossedUp = false
                             }
                             // Rubber-band downward bob while dragging down
-                            if (cumulativeDy > 0f && !triggeredDown) {
+                            if (cumulativeDy > 0f && !triggeredDown && settings.swipeDownAction != com.glasslauncher.data.model.SwipeDownAction.NONE) {
                                 val damped = (cumulativeDy * 0.30f).coerceAtMost(maxBobPx)
                                 scope.launch { swipeDownBobPx.snapTo(damped) }
                             } else if (cumulativeDy <= 0f && swipeDownBobPx.value > 0f) {
                                 scope.launch { swipeDownBobPx.snapTo(0f) }
                             }
-                            // Swipe down anywhere -> Notification Shade + spring back bob
-                            if (cumulativeDy >= swipeThresholdPx * 1.15f && !triggeredDown) {
+                            // Customizable swipe-down action
+                            if (cumulativeDy >= swipeThresholdPx * 1.15f && !triggeredDown && settings.swipeDownAction != com.glasslauncher.data.model.SwipeDownAction.NONE) {
                                 triggeredDown = true
-                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                viewModel.expandNotificationShade()
+                                if (settings.hapticFeedbackEnabled) {
+                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                }
+                                when (settings.swipeDownAction) {
+                                    com.glasslauncher.data.model.SwipeDownAction.NOTIFICATIONS -> viewModel.expandNotificationShade()
+                                    com.glasslauncher.data.model.SwipeDownAction.SEARCH -> animateDrawerTo(1f)
+                                    com.glasslauncher.data.model.SwipeDownAction.LOCK_SCREEN -> viewModel.triggerLockScreen()
+                                    com.glasslauncher.data.model.SwipeDownAction.NONE -> Unit
+                                }
                                 scope.launch {
                                     swipeDownBobPx.animateTo(
                                         0f,
@@ -518,7 +540,7 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height((18 + settings.homeTopSpacerDp).dp))
 
                 val homeBaseApps = if (settings.useMostUsedApps && mostUsedApps.isNotEmpty()) {
                     mostUsedApps
@@ -567,6 +589,8 @@ fun HomeScreen(
                             iconFilter = settings.iconFilterStyle,
                             iconShape = settings.iconShape,
                             iconSizeDp = settings.iconSizeDp,
+                            labelSizeSp = settings.appLabelSizeSp,
+                            alignment = settings.homeAlignment,
                             showLabel = settings.showAppLabels,
                             hapticsEnabled = settings.hapticFeedbackEnabled,
                             cachedIconProvider = viewModel::getCachedIcon,
@@ -804,10 +828,13 @@ fun HomeScreen(
                 LauncherSettingsSheet(
                     hazeState = hazeState,
                     settings = settings,
+                    favorites = uiState.favorites,
                     installedIconPacks = uiState.installedIconPacks,
                     hiddenApps = uiState.hiddenAppsList,
                     savedThemes = savedThemes,
                     parallaxNeedsPhotoHint = parallaxNeedsPhotoHint,
+                    cachedIconProvider = viewModel::getCachedIcon,
+                    loadIcon = viewModel::loadIcon,
                     updateInfo = updateInfo,
                     isCheckingUpdates = isCheckingUpdates,
                     tiltXProvider = tiltXProvider,
@@ -858,6 +885,15 @@ fun HomeScreen(
                     onSetShowNotificationPreviews = viewModel::setShowNotificationPreviews,
                     onSetHideMediaWhenIdle = viewModel::setHideMediaWhenIdle,
                     onSetHapticFeedbackEnabled = viewModel::setHapticFeedbackEnabled,
+                    onSetShowDateInHeader = viewModel::setShowDateInHeader,
+                    onSetShowStatusBar = viewModel::setShowStatusBar,
+                    onSetAppLabelSizeSp = viewModel::setAppLabelSizeSp,
+                    onSetHomeAlignment = viewModel::setHomeAlignment,
+                    onSetHomeTopSpacerDp = viewModel::setHomeTopSpacerDp,
+                    onSetSwipeDownAction = viewModel::setSwipeDownAction,
+                    onSetDrawerAutoKeyboard = viewModel::setDrawerAutoKeyboard,
+                    onSetDrawerShowRecents = viewModel::setDrawerShowRecents,
+                    onSetDrawerOnlineSearch = viewModel::setDrawerOnlineSearch,
                     onSetAutoHideAlphabet = viewModel::setAutoHideAlphabet,
                     onSelectFont = viewModel::setFont,
                     onSelectMediaStyle = viewModel::setMediaPlayerStyle,
@@ -1266,7 +1302,7 @@ private fun ClockAndCalendarHeader(
                                     imageVector = Icons.Rounded.WaterDrop,
                                     contentDescription = null,
                                     tint = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
-                                        Color(0xFF7DD3FC)
+                                        accentColor
                                     } else {
                                         Color.White.copy(alpha = 0.55f)
                                     },
@@ -1276,7 +1312,7 @@ private fun ClockAndCalendarHeader(
                                     text = label,
                                     style = TextStyle(
                                         color = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
-                                            Color(0xFFBAE6FD)
+                                            accentColor.copy(alpha = 0.94f)
                                         } else {
                                             Color.White.copy(alpha = 0.72f)
                                         },
@@ -1307,23 +1343,26 @@ private fun ClockAndCalendarHeader(
                 )
                 .padding(horizontal = 2.dp, vertical = 3.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = now.format(dateFormatter),
-                    style = TextStyle(
-                        color = Color.White.copy(alpha = 0.88f),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Normal,
-                        shadow = Shadow(
-                            color = Color.Black.copy(alpha = 0.5f),
-                            offset = Offset(0f, 2f),
-                            blurRadius = 6f
+            if (settings.showDateInHeader || !nextAlarmLabel.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (settings.showDateInHeader) {
+                        Text(
+                            text = now.format(dateFormatter),
+                            style = TextStyle(
+                                color = Color.White.copy(alpha = 0.88f),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Normal,
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.5f),
+                                    offset = Offset(0f, 2f),
+                                    blurRadius = 6f
+                                )
+                            )
                         )
-                    )
-                )
+                    }
                 if (!nextAlarmLabel.isNullOrBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -1339,6 +1378,7 @@ private fun ClockAndCalendarHeader(
                             fontSize = 12.sp
                         )
                     }
+                }
                 }
             }
 
@@ -1445,6 +1485,8 @@ private fun HomeAppRow(
     iconFilter: IconFilterStyle,
     iconShape: com.glasslauncher.data.model.IconShapeStyle,
     iconSizeDp: Int,
+    labelSizeSp: Int,
+    alignment: com.glasslauncher.data.model.HomeAlignment,
     showLabel: Boolean,
     hapticsEnabled: Boolean,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
@@ -1526,26 +1568,43 @@ private fun HomeAppRow(
                 }
             )
             .padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = when (alignment) {
+            com.glasslauncher.data.model.HomeAlignment.CENTER -> Arrangement.Center
+            com.glasslauncher.data.model.HomeAlignment.RIGHT -> Arrangement.End
+            com.glasslauncher.data.model.HomeAlignment.LEFT -> Arrangement.Start
+        }
     ) {
-        SquircleAppIcon(
-            app = app,
-            iconPackKey = iconPackKey,
-            loadIcon = loadIcon,
-            size = iconSizeDp.dp,
-            iconFilter = iconFilter,
-            iconShape = iconShape,
-            cachedIconProvider = cachedIconProvider
-        )
+        val isRight = alignment == com.glasslauncher.data.model.HomeAlignment.RIGHT
+        val isCenter = alignment == com.glasslauncher.data.model.HomeAlignment.CENTER
+
+        if (!isRight) {
+            SquircleAppIcon(
+                app = app,
+                iconPackKey = iconPackKey,
+                loadIcon = loadIcon,
+                size = iconSizeDp.dp,
+                iconFilter = iconFilter,
+                iconShape = iconShape,
+                cachedIconProvider = cachedIconProvider
+            )
+        }
         if (showLabel || inlineNotification != null) {
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            if (!isRight) Spacer(Modifier.width(14.dp))
+            Column(
+                modifier = if (isCenter) Modifier else Modifier.weight(1f),
+                horizontalAlignment = when (alignment) {
+                    com.glasslauncher.data.model.HomeAlignment.RIGHT -> Alignment.End
+                    com.glasslauncher.data.model.HomeAlignment.CENTER -> Alignment.CenterHorizontally
+                    com.glasslauncher.data.model.HomeAlignment.LEFT -> Alignment.Start
+                }
+            ) {
                 if (showLabel) {
                     Text(
                         text = app.label,
                         style = TextStyle(
                             color = Color.White.copy(alpha = 0.96f),
-                            fontSize = 16.sp,
+                            fontSize = labelSizeSp.sp,
                             fontWeight = FontWeight.Normal,
                             shadow = Shadow(
                                 color = Color.Black.copy(alpha = 0.55f),
@@ -1581,8 +1640,20 @@ private fun HomeAppRow(
                     )
                 }
             }
-        } else {
+            if (isRight) Spacer(Modifier.width(14.dp))
+        } else if (!isCenter) {
             Spacer(Modifier.weight(1f))
+        }
+        if (isRight) {
+            SquircleAppIcon(
+                app = app,
+                iconPackKey = iconPackKey,
+                loadIcon = loadIcon,
+                size = iconSizeDp.dp,
+                iconFilter = iconFilter,
+                iconShape = iconShape,
+                cachedIconProvider = cachedIconProvider
+            )
         }
         if (hasFolderItems) {
             Icon(
