@@ -65,11 +65,13 @@ fun LiquidGlassSurface(
     val shader = remember { RuntimeShader(SPECULAR_BORDER_AGSL) }
 
     val hazeStyle = remember(blurRadius, tintColor, tintAlpha) {
+        // Orvyn shows the native wallpaper, which Android blurs behind the window when a pop-up
+        // is open. Keep the glass light so that blurred wallpaper shows through instead of a solid tint.
         HazeStyle(
-            backgroundColor = tintColor.copy(alpha = (tintAlpha + 0.34f).coerceAtMost(0.76f)),
+            backgroundColor = tintColor.copy(alpha = (tintAlpha * 0.6f).coerceAtMost(0.14f)),
             tints = listOf(
-                HazeTint(tintColor.copy(alpha = (tintAlpha + 0.24f).coerceAtMost(0.66f))),
-                HazeTint(Color.White.copy(alpha = (tintAlpha * 0.40f).coerceAtMost(0.16f)))
+                HazeTint(tintColor.copy(alpha = (tintAlpha + 0.06f).coerceAtMost(0.22f))),
+                HazeTint(Color.White.copy(alpha = (tintAlpha * 0.40f).coerceAtMost(0.10f)))
             ),
             blurRadius = blurRadius,
             noiseFactor = 0.04f
@@ -86,9 +88,9 @@ fun LiquidGlassSurface(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.09f),
-                        tintColor.copy(alpha = 0.22f),
-                        Color(0xFF0A0D14).copy(alpha = 0.34f)
+                        Color.White.copy(alpha = 0.08f),
+                        tintColor.copy(alpha = 0.10f),
+                        Color(0xFF0A0D14).copy(alpha = 0.18f)
                     )
                 )
             )

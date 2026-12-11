@@ -174,7 +174,7 @@ class SavedThemeRepository @Inject constructor(
             settingsDataStore.updateIconFilterStyle(it)
         }
 
-        // Also sync the theme's wallpaper directly to Android's system WallpaperManager
+        // Applying a saved theme is an explicit choice: set its wallpaper as the Android wallpaper
         val wp = theme.wallpaperPath
         when {
             wp != null && wp.startsWith("__THEME__:") -> {

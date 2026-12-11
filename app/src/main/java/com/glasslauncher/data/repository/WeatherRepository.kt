@@ -1,5 +1,18 @@
 package com.glasslauncher.data.repository
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import com.glasslauncher.data.local.SettingsDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
+import java.net.URLEncoder
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -54,7 +67,87 @@ data class LiveWeatherInfo(
 )
 
 @Singleton
-class WeatherRepository @Inject constructor() {
+class WeatherRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val settingsDataStore: SettingsDataStore
+) {
+
+    /**
+     * Searches towns and cities by name or postcode (Open-Meteo geocoding, no account or key),
+     * in the phone's language. Returns null when the service can't be reached.
+     */
+    suspend fun searchCities(query: String): List<WeatherCity>? = withContext(Dispatchers.IO) {
+        val trimmed = query.trim()
+        if (trimmed.length < 2) return@withContext emptyList()
+        runCatching {
+            val encoded = URLEncoder.encode(trimmed, "UTF-8")
+            val lang = java.util.Locale.getDefault().language.ifBlank { "en" }
+            val conn = URL("https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=10&language=$lang&format=json")
+                .openConnection() as HttpURLConnection
+            conn.connectTimeout = 3500
+            conn.readTimeout = 3500
+            try {
+                if (conn.responseCode != 200) return@runCatching null
+                parseGeocodingResults(conn.inputStream.bufferedReader().readText())
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
+
+    fun hasLocationPermission(): Boolean =
+        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Approximate device location (coarse, never GPS). Null when permission is missing or no fix is available. */
+    @Suppress("MissingPermission")
+    private suspend fun deviceLocation(): Location? {
+        if (!hasLocationPermission()) return null
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        val maxAgeMs = 3 * 60 * 60 * 1000L
+        val now = System.currentTimeMillis()
+        val lastKnown = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+            .mapNotNull { provider -> runCatching { lm.getLastKnownLocation(provider) }.getOrNull() }
+            .maxByOrNull { it.time }
+        if (lastKnown != null && now - lastKnown.time < maxAgeMs) return lastKnown
+
+        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+            ?: return lastKnown
+        val fresh = withTimeoutOrNull(5000L) {
+            suspendCancellableCoroutine<Location?> { cont ->
+                val signal = android.os.CancellationSignal()
+                cont.invokeOnCancellation { signal.cancel() }
+                runCatching {
+                    lm.getCurrentLocation(provider, signal, context.mainExecutor) { loc ->
+                        if (cont.isActive) cont.resume(loc)
+                    }
+                }.onFailure { if (cont.isActive) cont.resume(null) }
+            }
+        }
+        return fresh ?: lastKnown
+    }
+
+    private suspend fun cityName(lat: Double, lon: Double): String {
+        if (!Geocoder.isPresent()) return ""
+        return withTimeoutOrNull(3000L) {
+            suspendCancellableCoroutine<String> { cont ->
+                runCatching {
+                    Geocoder(context).getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                        override fun onGeocode(addresses: MutableList<android.location.Address>) {
+                            val a = addresses.firstOrNull()
+                            val name = a?.locality ?: a?.subAdminArea ?: a?.adminArea ?: ""
+                            if (cont.isActive) cont.resume(name)
+                        }
+
+                        override fun onError(errorMessage: String?) {
+                            if (cont.isActive) cont.resume("")
+                        }
+                    })
+                }.onFailure { if (cont.isActive) cont.resume("") }
+            }
+        } ?: ""
+    }
+
 
     @Volatile private var cached: LiveWeatherInfo? = null
     @Volatile private var fetchedAtMs: Long = 0L
@@ -71,7 +164,21 @@ class WeatherRepository @Inject constructor() {
         var lat: Double? = null
         var lon: Double? = null
         var city = ""
-        runCatching {
+        val settings = settingsDataStore.settingsFlow.first()
+        val fixedLat = settings.weatherCityLat
+        val fixedLon = settings.weatherCityLon
+        // A fixed city wins: the device location is never read
+        val device = if (fixedLat != null && fixedLon != null) null else deviceLocation()
+        if (fixedLat != null && fixedLon != null) {
+            lat = fixedLat
+            lon = fixedLon
+            city = settings.weatherCityName.orEmpty()
+        } else if (device != null) {
+            // Round to about 1 km before anything leaves the phone
+            lat = roundCoordinate(device.latitude)
+            lon = roundCoordinate(device.longitude)
+            city = cityName(device.latitude, device.longitude)
+        } else runCatching {
             val conn = URL("https://ipwho.is/").openConnection() as HttpURLConnection
             conn.connectTimeout = 2500
             conn.readTimeout = 2500
@@ -229,5 +336,42 @@ class WeatherRepository @Inject constructor() {
         cached = fresh
         fetchedAtMs = now
         fresh
+    }
+}
+
+/** Rounds a coordinate to 2 decimals (about 1 km) so the weather service never gets an exact position. */
+internal fun roundCoordinate(value: Double): Double = kotlin.math.round(value * 100.0) / 100.0
+
+data class WeatherCity(
+    val name: String,
+    val region: String,
+    val country: String,
+    val latitude: Double,
+    val longitude: Double
+) {
+    /** "Flanders, Belgium" style line shown under the city name so same-named places are easy to tell apart. */
+    val detail: String get() = listOf(region, country).filter { it.isNotBlank() }.distinct().joinToString(", ")
+}
+
+/** Parses an Open-Meteo geocoding response. Places without a name or coordinates are skipped. */
+internal fun parseGeocodingResults(body: String): List<WeatherCity> {
+    val arr = JSONObject(body).optJSONArray("results") ?: return emptyList()
+    return buildList {
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val lat = o.optDouble("latitude", Double.NaN)
+            val lon = o.optDouble("longitude", Double.NaN)
+            val name = o.optString("name")
+            if (lat.isNaN() || lon.isNaN() || name.isBlank()) continue
+            add(
+                WeatherCity(
+                    name = name,
+                    region = o.optString("admin1"),
+                    country = o.optString("country"),
+                    latitude = lat,
+                    longitude = lon
+                )
+            )
+        }
     }
 }

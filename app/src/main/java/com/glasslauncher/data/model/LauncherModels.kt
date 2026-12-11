@@ -122,6 +122,7 @@ enum class LauncherFont(val displayName: String) {
 
 @Immutable
 data class LauncherSettings(
+    /** Always null: Orvyn only ever shows the native Android wallpaper. */
     val wallpaperFilePath: String? = null,
     val wallpaperDimAlpha: Float = 0.14f,
     val parallaxEnabled: Boolean = true,
@@ -131,6 +132,8 @@ data class LauncherSettings(
     val specularBorderAlpha: Float = 0.52f,
     val widgetStackHeightDp: Int = 92,
     val mediaPlayerStyle: MediaPlayerStyle = MediaPlayerStyle.VINYL_STRIP,
+    /** Glass card behind the Vinyl player. */
+    val mediaCardBackground: Boolean = true,
     val font: LauncherFont = LauncherFont.INTER,
     val clockStyle: ClockStyle = ClockStyle.MINIMAL_LIGHT,
     val clockSizeScale: Float = 1.0f,
@@ -138,6 +141,10 @@ data class LauncherSettings(
     val showDateInHeader: Boolean = true,
     val showWeatherInHeader: Boolean = true,
     val weatherPosition: WeatherPosition = WeatherPosition.RIGHT,
+    /** Fixed weather city chosen by the user. When set, Orvyn never reads the device location. */
+    val weatherCityName: String? = null,
+    val weatherCityLat: Double? = null,
+    val weatherCityLon: Double? = null,
     val showStatusBar: Boolean = true,
     val clockLaunchPackage: String? = null,
     val iconPackPackage: String? = null,

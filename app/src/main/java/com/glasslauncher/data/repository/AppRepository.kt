@@ -5,8 +5,10 @@ import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.net.Uri
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -131,6 +133,28 @@ class AppRepository @Inject constructor(
                 recentAppDao.upsert(RecentAppEntity(app.componentKey, System.currentTimeMillis()))
             }
         }
+    }
+
+    /** True when the app is a user-installed package that can be removed (not a system or folder entry). */
+    fun canUninstall(app: AppInfo): Boolean {
+        if (app.componentKey.startsWith("folder:")) return false
+        val user = userManager.getUserForSerialNumber(app.userSerial) ?: Process.myUserHandle()
+        val info = runCatching { launcherApps.getApplicationInfo(app.packageName, 0, user) }.getOrNull()
+            ?: return false
+        return isUserUninstallable(info.flags)
+    }
+
+    /** Opens the system uninstall confirmation for the app's package and profile. */
+    fun requestUninstall(app: AppInfo): Boolean {
+        val user = userManager.getUserForSerialNumber(app.userSerial) ?: Process.myUserHandle()
+        val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)).apply {
+            putExtra(Intent.EXTRA_USER, user)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
     }
 
     fun launchPackage(packageName: String): Boolean {
@@ -283,3 +307,6 @@ class AppRepository @Inject constructor(
         Json.decodeFromString<List<String>>(json)
     }.getOrDefault(emptyList())
 }
+
+/** System apps cannot be uninstalled by the user; only their updates can be removed from App info. */
+internal fun isUserUninstallable(flags: Int): Boolean = (flags and ApplicationInfo.FLAG_SYSTEM) == 0

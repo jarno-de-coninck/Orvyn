@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -44,6 +45,7 @@ class SettingsDataStore @Inject constructor(
         val SPECULAR_ALPHA = floatPreferencesKey("specular_alpha")
         val WIDGET_HEIGHT_DP = intPreferencesKey("widget_height_dp")
         val MEDIA_STYLE = stringPreferencesKey("media_player_style")
+        val MEDIA_CARD_BG = booleanPreferencesKey("media_card_background")
         val FONT_FAMILY = stringPreferencesKey("launcher_font")
         val CLOCK_LAUNCH_PKG = stringPreferencesKey("clock_launch_pkg")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
@@ -52,6 +54,9 @@ class SettingsDataStore @Inject constructor(
         val SHOW_DATE_HEADER = booleanPreferencesKey("show_date_header")
         val SHOW_WEATHER_HEADER = booleanPreferencesKey("show_weather_header")
         val WEATHER_POSITION = stringPreferencesKey("weather_position")
+        val WEATHER_CITY_NAME = stringPreferencesKey("weather_city_name")
+        val WEATHER_CITY_LAT = doublePreferencesKey("weather_city_lat")
+        val WEATHER_CITY_LON = doublePreferencesKey("weather_city_lon")
         val SHOW_STATUS_BAR = booleanPreferencesKey("show_status_bar")
         val ICON_PACK_PKG = stringPreferencesKey("icon_pack_pkg")
         val ICON_FILTER_STYLE = stringPreferencesKey("icon_filter_style")
@@ -86,7 +91,8 @@ class SettingsDataStore @Inject constructor(
     val settingsFlow: Flow<LauncherSettings> = context.settingsDataStore.data.map { prefs ->
         val defaults = LauncherSettings()
         LauncherSettings(
-            wallpaperFilePath = prefs[Keys.WALLPAPER_PATH],
+            // Orvyn always shows the native Android wallpaper; it never draws its own
+            wallpaperFilePath = null,
             wallpaperDimAlpha = prefs[Keys.WALLPAPER_DIM] ?: defaults.wallpaperDimAlpha,
             parallaxEnabled = prefs[Keys.PARALLAX_ENABLED] ?: defaults.parallaxEnabled,
             parallaxIntensity = prefs[Keys.PARALLAX_INTENSITY] ?: defaults.parallaxIntensity,
@@ -97,6 +103,7 @@ class SettingsDataStore @Inject constructor(
             mediaPlayerStyle = prefs[Keys.MEDIA_STYLE]?.let { name ->
                 runCatching { MediaPlayerStyle.valueOf(name) }.getOrNull()
             } ?: defaults.mediaPlayerStyle,
+            mediaCardBackground = prefs[Keys.MEDIA_CARD_BG] ?: defaults.mediaCardBackground,
             font = prefs[Keys.FONT_FAMILY]?.let { name ->
                 runCatching { LauncherFont.valueOf(name) }.getOrNull()
             } ?: defaults.font,
@@ -112,6 +119,9 @@ class SettingsDataStore @Inject constructor(
             weatherPosition = prefs[Keys.WEATHER_POSITION]?.let { name ->
                 runCatching { WeatherPosition.valueOf(name) }.getOrNull()
             } ?: defaults.weatherPosition,
+            weatherCityName = prefs[Keys.WEATHER_CITY_NAME],
+            weatherCityLat = prefs[Keys.WEATHER_CITY_LAT],
+            weatherCityLon = prefs[Keys.WEATHER_CITY_LON],
             showStatusBar = prefs[Keys.SHOW_STATUS_BAR] ?: defaults.showStatusBar,
             iconPackPackage = if (prefs.contains(Keys.ICON_PACK_PKG)) {
                 prefs[Keys.ICON_PACK_PKG]?.takeIf { it.isNotBlank() }
@@ -158,13 +168,10 @@ class SettingsDataStore @Inject constructor(
         )
     }
 
-    suspend fun updateWallpaper(path: String?, palette: GlassPalette) {
+    /** Updates the glass palette. The wallpaper itself always lives in Android, so no path is stored. */
+    suspend fun updateWallpaper(@Suppress("UNUSED_PARAMETER") path: String?, palette: GlassPalette) {
         context.settingsDataStore.edit { prefs ->
-            if (path.isNullOrBlank()) {
-                prefs.remove(Keys.WALLPAPER_PATH)
-            } else {
-                prefs[Keys.WALLPAPER_PATH] = path
-            }
+            prefs.remove(Keys.WALLPAPER_PATH)
             prefs[Keys.PALETTE_TINT] = palette.tintArgb
             prefs[Keys.PALETTE_ACCENT] = palette.accentArgb
             prefs[Keys.PALETTE_IS_DARK] = palette.isDarkWallpaper
@@ -233,6 +240,10 @@ class SettingsDataStore @Inject constructor(
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.AUTO_HIDE_ALPHABET] = enabled
         }
+    }
+
+    suspend fun updateMediaCardBackground(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.MEDIA_CARD_BG] = enabled }
     }
 
     suspend fun updateMediaPlayerStyle(style: MediaPlayerStyle) {
@@ -359,6 +370,21 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun updateDrawerOnlineSearch(enabled: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.DRAWER_ONLINE_SEARCH] = enabled }
+    }
+
+    /** Pass null to go back to automatic location. */
+    suspend fun updateWeatherCity(name: String?, lat: Double?, lon: Double?) {
+        context.settingsDataStore.edit { prefs ->
+            if (name.isNullOrBlank() || lat == null || lon == null) {
+                prefs.remove(Keys.WEATHER_CITY_NAME)
+                prefs.remove(Keys.WEATHER_CITY_LAT)
+                prefs.remove(Keys.WEATHER_CITY_LON)
+            } else {
+                prefs[Keys.WEATHER_CITY_NAME] = name
+                prefs[Keys.WEATHER_CITY_LAT] = lat
+                prefs[Keys.WEATHER_CITY_LON] = lon
+            }
+        }
     }
 
     suspend fun updateWeatherPosition(position: WeatherPosition) {

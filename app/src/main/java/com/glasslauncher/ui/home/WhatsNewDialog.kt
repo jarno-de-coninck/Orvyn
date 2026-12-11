@@ -45,6 +45,21 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
+        version = "v1.4.6",
+        highlights = listOf(
+            "Uninstall apps by long-pressing them on the Home screen or in the App Drawer",
+            "Long-press in the App Drawer now opens the full app menu instead of toggling Favorite",
+            "Orvyn always shows your Android wallpaper. Themes and photos you pick are set as your Android wallpaper",
+            "Weather uses your approximate location, so it stays correct on a VPN",
+            "New weather location picker: search any city or postcode, or keep using your approximate location",
+            "Drawer search keeps typing on your phone while it matches an app, and ranks names that start with your text first",
+            "Slightly bigger music disc",
+            "Compact long-press menu with one row of round buttons",
+            "Matching glass cards for all widgets, and see-through pop-ups again",
+            "Swipe through live music player previews in Settings"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.4.5",
         highlights = listOf(
             "Implemented Android GestureNavContract (gesture_nav_contract_v1) with live Home icon bounds for smoother app-close animations across Android 13 to 16+",

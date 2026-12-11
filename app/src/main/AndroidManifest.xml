@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Optional: Google Calendar pill via CalendarContract.Instances -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Optional: approximate location for local weather (coarse only, never GPS) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Optional: Quick Contacts search in App Drawer -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Optional: Most Used Apps home screen mode -->
@@ -18,6 +20,8 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- Seamless in-app APK updater via Android PackageInstaller -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Uninstall apps from the long-press menu via the system confirmation dialog -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
         android:name=".LauncherApplication"

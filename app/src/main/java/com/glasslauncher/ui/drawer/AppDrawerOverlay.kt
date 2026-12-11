@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Call
@@ -56,6 +57,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -126,7 +132,7 @@ fun AppDrawerOverlay(
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     onQueryChanged: (String) -> Unit,
     onLaunchApp: (AppInfo) -> Unit,
-    onToggleFavorite: (AppInfo) -> Unit,
+    onAppLongPress: (AppInfo, Float) -> Unit,
     onDialContact: (String) -> Unit,
     onWhatsAppContact: (String) -> Unit,
     onToggleFlashlight: () -> Unit,
@@ -140,10 +146,7 @@ fun AppDrawerOverlay(
     modifier: Modifier = Modifier
 ) {
     val trimmed = query.trim()
-    val filteredApps = remember(trimmed, allApps) {
-        if (trimmed.isEmpty()) emptyList()
-        else allApps.filter { it.label.contains(trimmed, ignoreCase = true) }
-    }
+    val filteredApps = remember(trimmed, allApps) { rankAppMatches(allApps, trimmed) }
 
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -493,11 +496,33 @@ fun AppDrawerOverlay(
                     }
 
                     if (filteredApps.isNotEmpty()) {
+                        if (settings.drawerOnlineSearch) {
+                            item(key = "privacy_note") {
+                                Row(
+                                    modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        tint = Color.White.copy(alpha = 0.50f),
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "Stays on your phone while an app matches",
+                                        color = Color.White.copy(alpha = 0.50f),
+                                        fontSize = 11.5.sp
+                                    )
+                                }
+                            }
+                        }
                         item(key = "hdr_matches") {
                             DrawerSectionHeader("Apps")
                         }
                         items(filteredApps, key = { "m_${it.componentKey}" }) { app ->
                             DrawerAppRow(
+                                highlighted = app == filteredApps.first(),
                                 app = app,
                                 isFavorite = app.componentKey in favoriteKeys,
                                 iconPackKey = settings.iconPackPackage,
@@ -506,7 +531,8 @@ fun AppDrawerOverlay(
                                 cachedIconProvider = cachedIconProvider,
                                 loadIcon = loadIcon,
                                 onLaunch = { onLaunchApp(app) },
-                                onToggleFavorite = { onToggleFavorite(app) }
+                                hapticsEnabled = settings.hapticFeedbackEnabled,
+                                onLongPress = { y -> onAppLongPress(app, y) }
                             )
                         }
                     }
@@ -559,7 +585,8 @@ fun AppDrawerOverlay(
                                 cachedIconProvider = cachedIconProvider,
                                 loadIcon = loadIcon,
                                 onLaunch = { onLaunchApp(app) },
-                                onToggleFavorite = { onToggleFavorite(app) }
+                                hapticsEnabled = settings.hapticFeedbackEnabled,
+                                onLongPress = { y -> onAppLongPress(app, y) }
                             )
                         }
                         item(key = "sp_recent") {
@@ -580,7 +607,8 @@ fun AppDrawerOverlay(
                             cachedIconProvider = cachedIconProvider,
                             loadIcon = loadIcon,
                             onLaunch = { onLaunchApp(app) },
-                            onToggleFavorite = { onToggleFavorite(app) }
+                            hapticsEnabled = settings.hapticFeedbackEnabled,
+                                onLongPress = { y -> onAppLongPress(app, y) }
                         )
                     }
                 }
@@ -720,8 +748,12 @@ private fun DrawerAppRow(
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     onLaunch: () -> Unit,
-    onToggleFavorite: () -> Unit
+    hapticsEnabled: Boolean,
+    onLongPress: (Float) -> Unit,
+    highlighted: Boolean = false
 ) {
+    val view = LocalView.current
+    var rowCenterY by remember { mutableFloatStateOf(0f) }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -736,16 +768,26 @@ private fun DrawerAppRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { coords ->
+                val pos = coords.positionInRoot()
+                rowCenterY = pos.y + coords.size.height / 2f
+            }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
             .clip(RoundedCornerShape(14.dp))
+            .then(
+                if (highlighted) Modifier.background(Color.White.copy(alpha = 0.10f)) else Modifier
+            )
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onLaunch,
-                onLongClick = onToggleFavorite
+                onLongClick = {
+                    if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onLongPress(rowCenterY)
+                }
             )
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -847,4 +889,36 @@ private fun DrawerActionRow(
             }
         }
     }
+}
+
+/**
+ * Ranks drawer search results so what you are typing toward comes first:
+ * 1. label starts with the query ("re" -> Reddit)
+ * 2. a word inside the label starts with it ("mu" -> YT Music)
+ * 3. the query appears anywhere in the label
+ * 4. the letters appear in order, for small typos ("wtsap" -> WhatsApp)
+ * Ties keep alphabetical order.
+ */
+internal fun rankAppMatches(apps: List<AppInfo>, query: String): List<AppInfo> {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return emptyList()
+    return apps.mapNotNull { app ->
+        val label = app.label.lowercase()
+        val tier = when {
+            label.startsWith(q) -> 0
+            label.split(' ', '-', '_', '.').any { it.startsWith(q) } -> 1
+            label.contains(q) -> 2
+            q.length >= 3 && isSubsequence(q, label) -> 3
+            else -> return@mapNotNull null
+        }
+        tier to app
+    }.sortedWith(compareBy({ it.first }, { it.second.label.lowercase() })).map { it.second }
+}
+
+private fun isSubsequence(needle: String, haystack: String): Boolean {
+    var i = 0
+    for (c in haystack) {
+        if (i < needle.length && c == needle[i]) i++
+    }
+    return i == needle.length
 }

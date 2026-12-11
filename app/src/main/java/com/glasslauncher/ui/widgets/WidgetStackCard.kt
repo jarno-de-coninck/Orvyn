@@ -34,6 +34,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -179,6 +180,7 @@ fun WidgetStackCard(
                         WidgetType.BUILT_IN_MEDIA -> MediaWidgetHost(
                             mediaState = mediaState,
                             style = settings.mediaPlayerStyle,
+                            showCard = settings.mediaCardBackground,
                             accentColor = Color(settings.palette.accentArgb),
                             onPlayPause = onMediaPlayPause,
                             onNext = onMediaNext,
@@ -189,27 +191,18 @@ fun WidgetStackCard(
                             onOpenMusic = onOpenMusic,
                             onEnableMediaAccess = onEnableMediaAccess
                         )
-                        WidgetType.BUILT_IN_WEATHER -> CompactWeatherWidget(onLongPress = onOpenWidgetManager)
+                        WidgetType.BUILT_IN_WEATHER -> CompactWeatherWidget(showCard = settings.mediaCardBackground, onLongPress = onOpenWidgetManager)
                         WidgetType.BUILT_IN_AGENDA -> CompactAgendaWidget(
                             nextEvent = nextEvent,
                             accentColor = Color(settings.palette.accentArgb),
+                            showCard = settings.mediaCardBackground,
                             onOpenCalendar = onOpenCalendar,
                             onLongPress = onOpenWidgetManager
                         )
                         WidgetType.APP_WIDGET -> {
                             val widgetId = item.appWidgetId
                             if (widgetId != null) {
-                                LiquidGlassSurface(
-                                    hazeState = hazeState,
-                                    cornerRadius = 24.dp,
-                                    blurRadius = settings.glassBlurRadiusDp.dp,
-                                    tintColor = Color(settings.palette.tintArgb),
-                                    tintAlpha = settings.glassTintAlpha,
-                                    specularAlpha = settings.specularBorderAlpha,
-                                    tiltXProvider = tiltXProvider,
-                                    tiltYProvider = tiltYProvider,
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
+                                Box(modifier = Modifier.fillMaxSize().orvynWidgetCard(true)) {
                                     HostedAppWidgetPage(
                                         appWidgetId = widgetId,
                                         label = item.label,
@@ -262,10 +255,59 @@ fun WidgetStackCard(
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+/** The shared glass card look used by the player, weather, agenda and Android widgets. */
+internal fun Modifier.orvynWidgetCard(enabled: Boolean): Modifier =
+    if (!enabled) this else {
+        val shape = RoundedCornerShape(20.dp)
+        this
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+            .padding(horizontal = 6.dp)
+    }
+
+/** Live, non-interactive preview of a media player style with sample data, used in Settings. */
+@Composable
+fun MediaStylePreview(
+    style: MediaPlayerStyle,
+    showCard: Boolean,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val sample = remember {
+        MediaPlaybackState(
+            hasNotificationAccess = true,
+            isActive = true,
+            isPlaying = false,
+            title = "Song title that is quite long",
+            artist = "Artist name",
+            positionMs = 62_000L,
+            durationMs = 190_000L
+        )
+    }
+    Box(modifier = modifier.height(92.dp)) {
+        MediaWidgetHost(
+            mediaState = sample,
+            style = style,
+            showCard = showCard,
+            accentColor = accentColor,
+            onPlayPause = {},
+            onNext = {},
+            onPrev = {},
+            onSeek = {},
+            onScrubActiveChanged = {},
+            onCycleStyle = {},
+            onOpenMusic = {},
+            onEnableMediaAccess = {}
+        )
+    }
+}
+
 @Composable
 private fun MediaWidgetHost(
     mediaState: MediaPlaybackState,
     style: MediaPlayerStyle,
+    showCard: Boolean,
     accentColor: Color,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -364,6 +406,7 @@ private fun MediaWidgetHost(
             when (activeStyle) {
                 MediaPlayerStyle.VINYL_STRIP -> VinylStripMediaLayout(
                     mediaState = mediaState,
+                    showCard = showCard,
                     livePositionMs = displayedPositionMs,
                     progress = displayedProgress,
                     isScrubbing = isScrubbing,
@@ -422,6 +465,7 @@ private fun MediaWidgetHost(
 @Composable
 private fun VinylStripMediaLayout(
     mediaState: MediaPlaybackState,
+    showCard: Boolean,
     livePositionMs: Long,
     progress: Float,
     isScrubbing: Boolean,
@@ -520,15 +564,19 @@ private fun VinylStripMediaLayout(
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                .orvynWidgetCard(showCard)
                 .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Concept A: Spinning Vinyl Disc + Rim Circular Progress Ring (hold + drag left/right anywhere to seek!)
-            Box(
-                modifier = Modifier.size(64.dp),
+            // Size ring + disc from the space the card really has, so the ring stays a perfect circle
+            BoxWithConstraints(
+                modifier = Modifier.size(70.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
+                val ringDiameter = minOf(maxWidth, maxHeight)
+                val discDiameter = ringDiameter * (60f / 70f)
+                Canvas(modifier = Modifier.size(ringDiameter)) {
                     val strokePx = (if (isScrubbing) 3.6.dp else 2.2.dp).toPx()
                     val inset = strokePx / 2f
                     val arcSize = androidx.compose.ui.geometry.Size(
@@ -571,7 +619,7 @@ private fun VinylStripMediaLayout(
                 }
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(discDiameter)
                         .graphicsLayer {
                             scaleX = discScale
                             scaleY = discScale
@@ -589,7 +637,7 @@ private fun VinylStripMediaLayout(
                     )
                     Box(
                         modifier = Modifier
-                            .size(13.dp)
+                            .size(14.dp)
                             .clip(CircleShape)
                             .background(Color(0xE6080A0E))
                             .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
@@ -657,11 +705,7 @@ private fun VinylStripMediaLayout(
                                 )
                             ),
                             maxLines = 1,
-                            modifier = Modifier.basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                initialDelayMillis = 1600,
-                                velocity = 24.dp
-                            )
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -1362,7 +1406,7 @@ private suspend fun fetchLiveWeather(): LiveWeatherState = kotlinx.coroutines.wi
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CompactWeatherWidget(onLongPress: () -> Unit) {
+private fun CompactWeatherWidget(showCard: Boolean, onLongPress: () -> Unit) {
     var weather by remember { mutableStateOf(WeatherMemoryCache.cached ?: LiveWeatherState()) }
 
     LaunchedEffect(Unit) {
@@ -1380,6 +1424,7 @@ private fun CompactWeatherWidget(onLongPress: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxSize()
+            .orvynWidgetCard(showCard)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1467,12 +1512,14 @@ private fun CompactWeatherWidget(onLongPress: () -> Unit) {
 private fun CompactAgendaWidget(
     nextEvent: CalendarEventInfo?,
     accentColor: Color,
+    showCard: Boolean,
     onOpenCalendar: () -> Unit,
     onLongPress: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxSize()
+            .orvynWidgetCard(showCard)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

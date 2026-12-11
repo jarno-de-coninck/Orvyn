@@ -2,6 +2,21 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.6
+- **Uninstall from Long-Press**: Long-press any app on the Home screen or in the App Drawer and tap **Uninstall** to remove it. System apps hide the button.
+- **Native Wallpaper Only**: Orvyn now always shows your Android wallpaper and never draws its own art on top. A photo or theme you pick in Orvyn is set as your Android wallpaper. Switching parallax on no longer pushes an old saved image back.
+- **Accurate Local Weather**: Weather now uses your approximate location (rounded to about 1 km) instead of guessing from your IP, so it stays right on a VPN. Grant it from onboarding or the weather popup.
+- **Weather Location Picker**: Tap the location line in the weather popup, or Settings → Clock & Header → Weather Location, to search any city, town or postcode. Results show region and country so you pick the right place. Choose a fixed city and your location is never read.
+- **Private Drawer Search**: Nothing you type is sent online while it still matches an app or contact. Google suggestions only appear for real web searches.
+- **Smarter App Ranking**: Apps whose name starts with what you type come first, then word matches, then anywhere in the name, then small typos.
+- **Bigger Vinyl Disc**: The music player disc is slightly larger.
+- **Compact Long-Press Menu**: One row of equal round buttons (Pin, Folder, Hide, Info, Uninstall). Tap the app name to rename a favorite. Spacing and Home settings moved to small links at the bottom.
+- **Matching Widget Cards**: The music player, weather, agenda and Android widgets share one glass card look. Turn it on or off with **Glass Card Behind Widgets** in Settings → Widgets & Media. Long artist lines now end with … instead of scrolling.
+- **See-Through Pop-Ups Again**: Menus, folders and sheets are frosted and let your blurred wallpaper show through instead of a solid tint.
+- **Live Player Style Previews**: Settings → Widgets & Media has a swipeable live preview of the music player. Swipe left or right to switch styles.
+- **Drawer Top Match**: The first search result is highlighted (Enter opens it), with a small note that nothing leaves your phone while an app matches.
+- **App Drawer Long-Press Menu**: Long-pressing an app in the drawer now opens the full action menu (Favorite, Folder, Hide, App info, Uninstall) instead of instantly toggling Favorite.
+
 ## v1.4.5
 - **Android GestureNavContract & Icon Source Bounds**: Implemented Android's `gesture_nav_contract_v1` handshake with live Home icon screen-bounds tracking and native `LauncherApps` icon source bounds on app launch so closing apps animate cleanly back toward their icon on Android 13, 14, 15, and 16+.
 - **Faster App-Return Resume**: Removed the conflicting `overrideActivityTransition` call that triggered OxygenOS transition warnings and deferred widget host binding past Frame 0.

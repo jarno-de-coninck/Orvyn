@@ -5,8 +5,14 @@ import com.glasslauncher.data.model.SwipeDownAction
 import com.glasslauncher.data.model.WeatherPosition
 import com.glasslauncher.data.repository.InstantAnswerRepository
 import com.glasslauncher.data.repository.UpdateRepository
+import com.glasslauncher.data.repository.isUserUninstallable
 import com.glasslauncher.system.GestureNavContractHandler
+import com.glasslauncher.data.model.AppInfo
+import com.glasslauncher.data.repository.parseGeocodingResults
+import com.glasslauncher.data.repository.roundCoordinate
 import com.glasslauncher.ui.drawer.computeDrawerScrollEnabled
+import com.glasslauncher.ui.drawer.rankAppMatches
+import com.glasslauncher.ui.home.shouldQueryOnline
 import com.glasslauncher.ui.home.CHANGELOG_ENTRIES
 import com.glasslauncher.ui.home.cleanCalendarTitle
 import com.glasslauncher.ui.settings.LOOK_PRESETS
@@ -185,5 +191,76 @@ class LauncherCoreTests {
         assertEquals("gesture_nav_contract_v1", GestureNavContractHandler.EXTRA_GESTURE_CONTRACT)
         assertEquals("gesture_nav_contract_icon_position", GestureNavContractHandler.EXTRA_ICON_POSITION)
         assertEquals("android.intent.extra.REMOTE_CALLBACK", GestureNavContractHandler.EXTRA_REMOTE_CALLBACK)
+    }
+
+    // --- Uninstall eligibility ---
+
+    @Test
+    fun `user installed apps can be uninstalled but system apps cannot`() {
+        val flagSystem = android.content.pm.ApplicationInfo.FLAG_SYSTEM
+        val flagUpdatedSystem = android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+        assertTrue(isUserUninstallable(0))
+        assertFalse(isUserUninstallable(flagSystem))
+        assertFalse(isUserUninstallable(flagSystem or flagUpdatedSystem))
+    }
+
+    // --- System wallpaper safety ---
+
+    @Test
+    fun `orvyn never draws its own wallpaper over the android one`() {
+        assertNull(LauncherSettings().wallpaperFilePath)
+    }
+
+    // --- Drawer search ranking & privacy ---
+
+    private fun app(label: String) = AppInfo(
+        componentKey = label, packageName = "pkg.$label", className = "Main",
+        userSerial = 0L, label = label, sortKey = label.first().uppercaseChar()
+    )
+
+    @Test
+    fun `apps starting with the query rank above apps that only contain it`() {
+        val apps = listOf(app("Calendar Store"), app("Fire"), app("Reddit"), app("YT Music"), app("Messenger"))
+        val re = rankAppMatches(apps, "re").map { it.label }
+        assertEquals("Reddit", re.first())
+        assertTrue(re.containsAll(listOf("Calendar Store", "Fire")))
+
+        assertEquals(listOf("YT Music"), rankAppMatches(apps, "mu").map { it.label })
+        assertEquals("Messenger", rankAppMatches(apps, "msngr").firstOrNull()?.label)
+        assertTrue(rankAppMatches(apps, "").isEmpty())
+    }
+
+    @Test
+    fun `nothing is sent online while the query matches a local app or contact`() {
+        assertFalse(shouldQueryOnline(true, "re", hasLocalAppMatch = true, hasContactMatch = false))
+        assertFalse(shouldQueryOnline(true, "jan", hasLocalAppMatch = false, hasContactMatch = true))
+        assertFalse(shouldQueryOnline(false, "weather paris", hasLocalAppMatch = false, hasContactMatch = false))
+        assertFalse(shouldQueryOnline(true, "w", hasLocalAppMatch = false, hasContactMatch = false))
+        assertTrue(shouldQueryOnline(true, "weather paris", hasLocalAppMatch = false, hasContactMatch = false))
+    }
+
+    @Test
+    fun `weather coordinates are rounded to about one kilometre`() {
+        assertEquals(51.05, roundCoordinate(51.054321), 1e-9)
+        assertEquals(3.72, roundCoordinate(3.7174), 1e-9)
+    }
+
+    @Test
+    fun `city search lists every match with region and country`() {
+        val body = """{"results":[
+            {"name":"Ghent","latitude":51.05,"longitude":3.71667,"admin1":"Flanders","country":"Belgium"},
+            {"name":"Gendt","latitude":51.8775,"longitude":5.97083,"admin1":"Gelderland","country":"The Netherlands"},
+            {"name":"Broken","country":"Nowhere"}
+        ]}"""
+        val cities = parseGeocodingResults(body)
+        assertEquals(listOf("Ghent", "Gendt"), cities.map { it.name })
+        assertEquals("Flanders, Belgium", cities[0].detail)
+        assertEquals(51.05, cities[0].latitude, 1e-9)
+        assertTrue(parseGeocodingResults("""{"generationtime_ms":0.5}""").isEmpty())
+    }
+
+    @Test
+    fun `music player glass card is on by default`() {
+        assertTrue(LauncherSettings().mediaCardBackground)
     }
 }

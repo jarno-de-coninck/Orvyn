@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -25,12 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -85,6 +86,8 @@ fun AppActionSheetOverlay(
     onRename: (String?) -> Unit,
     onHide: () -> Unit,
     onAppInfo: () -> Unit,
+    canUninstall: Boolean,
+    onUninstall: () -> Unit,
     onOpenLayoutEditMode: () -> Unit,
     onOpenLauncherSettings: () -> Unit,
     onDismiss: () -> Unit
@@ -161,24 +164,23 @@ fun AppActionSheetOverlay(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = isFavorite) { isRenaming = !isRenaming }
+                            .padding(vertical = 4.dp)
                     )
                     if (isFavorite) {
-                        Box(
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = "Rename",
+                            tint = Color.White.copy(alpha = 0.55f),
                             modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color.White.copy(alpha = if (isRenaming) 0.22f else 0.10f))
-                                .clickable { isRenaming = !isRenaming },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Rename",
-                                tint = Color.White.copy(alpha = 0.88f),
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { isRenaming = !isRenaming }
+                                .padding(6.dp)
+                        )
                     }
                 }
 
@@ -228,123 +230,72 @@ fun AppActionSheetOverlay(
                     }
                 }
 
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
 
-                // Primary 2-column quick action tiles
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GlassActionPill(
-                        icon = Icons.Rounded.FolderOpen,
-                        label = "Folder",
-                        onClick = { onDismiss(); onOpenPopupFolder() },
-                        modifier = Modifier.weight(1f)
-                    )
-                    GlassActionPill(
+                // One compact row of equal round actions
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    val cell = Modifier.weight(1f)
+                    RoundAction(
                         icon = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                        label = if (isFavorite) "Unpin" else "Favorite",
-                        onClick = { onDismiss(); onToggleFavorite() },
-                        modifier = Modifier.weight(1f)
+                        label = if (isFavorite) "Unpin" else "Pin",
+                        modifier = cell,
+                        onClick = { onDismiss(); onToggleFavorite() }
                     )
-                }
-
-                if (isFavorite) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        GlassActionPill(
-                            icon = Icons.Rounded.ArrowUpward,
-                            label = "Move up",
-                            onClick = { onDismiss(); onMoveUp() },
-                            modifier = Modifier.weight(1f)
-                        )
-                        GlassActionPill(
-                            icon = Icons.Rounded.ArrowDownward,
-                            label = "Move down",
-                            onClick = { onDismiss(); onMoveDown() },
-                            modifier = Modifier.weight(1f)
+                    RoundAction(Icons.Rounded.FolderOpen, "Folder", modifier = cell, onClick = { onDismiss(); onOpenPopupFolder() })
+                    RoundAction(Icons.Rounded.VisibilityOff, "Hide", modifier = cell, onClick = { onDismiss(); onHide() })
+                    RoundAction(Icons.Rounded.Info, "Info", modifier = cell, onClick = { onDismiss(); onAppInfo() })
+                    if (canUninstall) {
+                        RoundAction(
+                            icon = Icons.Rounded.Delete,
+                            label = "Uninstall",
+                            tint = Color(0xFFFFB4AB),
+                            modifier = cell,
+                            onClick = { onDismiss(); onUninstall() }
                         )
                     }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GlassActionPill(
-                        icon = Icons.Rounded.VisibilityOff,
-                        label = "Hide app",
-                        onClick = { onDismiss(); onHide() },
-                        modifier = Modifier.weight(1f)
-                    )
-                    GlassActionPill(
-                        icon = Icons.Rounded.Info,
-                        label = "App info",
-                        onClick = { onDismiss(); onAppInfo() },
-                        modifier = Modifier.weight(1f)
-                    )
                 }
 
                 HorizontalDivider(
                     color = Color.White.copy(alpha = 0.10f),
-                    modifier = Modifier.padding(vertical = 4.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
 
-                // Direct entry to Edit Layout & Launcher Settings (side-by-side, accent-tinted)
+                // Footer: reorder arrows for favorites, plus small links
                 val accent = Color(settings.palette.accentArgb)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .clickable {
-                                onDismiss()
-                                onOpenLayoutEditMode()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "↕ Spacing",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1.25f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(accent.copy(alpha = 0.18f))
-                            .clickable {
-                                onDismiss()
-                                onOpenLauncherSettings()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tune,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(15.dp)
-                        )
+                    if (isFavorite) {
+                        SmallIconButton(Icons.Rounded.ArrowUpward, "Move up") { onDismiss(); onMoveUp() }
                         Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Settings",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        SmallIconButton(Icons.Rounded.ArrowDownward, "Move down") { onDismiss(); onMoveDown() }
                     }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = "↕ Spacing",
+                        color = Color.White.copy(alpha = 0.80f),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onDismiss(); onOpenLayoutEditMode() }
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    )
+                    Text(
+                        text = "Settings ›",
+                        color = accent,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onDismiss(); onOpenLauncherSettings() }
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    )
                 }
             }
         }
@@ -352,35 +303,50 @@ fun AppActionSheetOverlay(
 }
 
 @Composable
-private fun GlassActionPill(
+private fun RoundAction(
     icon: ImageVector,
     label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+    onClick: () -> Unit
 ) {
-    Row(
+    Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.08f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.86f),
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(tint?.copy(alpha = 0.20f) ?: Color.White.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = tint ?: Color.White.copy(alpha = 0.92f), modifier = Modifier.size(19.dp))
+        }
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.92f),
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium,
+            color = tint ?: Color.White.copy(alpha = 0.90f),
+            fontSize = 11.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            softWrap = false
         )
+    }
+}
+
+@Composable
+private fun SmallIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.08f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = description, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
     }
 }

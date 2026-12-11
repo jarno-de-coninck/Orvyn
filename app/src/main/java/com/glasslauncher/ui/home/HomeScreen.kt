@@ -153,7 +153,6 @@ fun HomeScreen(
     val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
     val updateDownloadProgress by viewModel.updateDownloadProgress.collectAsStateWithLifecycle()
     val savedThemes by viewModel.savedThemes.collectAsStateWithLifecycle()
-    val parallaxNeedsPhotoHint by viewModel.parallaxNeedsPhotoHint.collectAsStateWithLifecycle()
     var dismissedUpdateVersion by remember { mutableStateOf<String?>(null) }
     var dismissedDefaultLauncherBanner by remember { mutableStateOf(false) }
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
@@ -174,11 +173,13 @@ fun HomeScreen(
     var isWidgetManagerOpen by remember { mutableStateOf(false) }
     var isCalendarPopupOpen by remember { mutableStateOf(false) }
     var isWeatherPopupOpen by remember { mutableStateOf(false) }
+    var isWeatherLocationOpen by remember { mutableStateOf(false) }
     var forceShowOnboarding by remember { mutableStateOf(false) }
     var forceShowWhatsNew by remember { mutableStateOf(false) }
     var popupFolderParent by remember { mutableStateOf<AppInfo?>(null) }
     var actionSheetApp by remember { mutableStateOf<AppInfo?>(null) }
     var overlayAnchorY by remember { mutableFloatStateOf(0f) }
+    val citySearch by viewModel.citySearch.collectAsStateWithLifecycle()
     var pendingBindWidget by remember { mutableStateOf<Pair<Int, AvailableWidgetInfo>?>(null) }
 
     // Continuous 0f (closed) .. 1f (open) drawer progress
@@ -230,6 +231,7 @@ fun HomeScreen(
             isWidgetManagerOpen = false
             isCalendarPopupOpen = false
             isWeatherPopupOpen = false
+            isWeatherLocationOpen = false
             popupFolderParent = null
             actionSheetApp = null
             activeScrubLetter = null
@@ -284,6 +286,10 @@ fun HomeScreen(
     ) { granted ->
         if (granted) viewModel.refreshContextSignals()
     }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> viewModel.onLocationPermissionResult() }
 
     val contactsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -348,7 +354,7 @@ fun HomeScreen(
 
     // Blur the live Android system wallpaper behind the window whenever any pop-up, sheet, or drawer is open
     val anyOverlayOpen = isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen ||
-        isWeatherPopupOpen || popupFolderParent != null || actionSheetApp != null ||
+        isWeatherPopupOpen || isWeatherLocationOpen || popupFolderParent != null || actionSheetApp != null ||
         !settings.onboardingCompleted || forceShowOnboarding || forceShowWhatsNew || isDrawerFullyOpen
     LaunchedEffect(anyOverlayOpen, settings.wallpaperFilePath) {
         val window = (context as? Activity)?.window ?: return@LaunchedEffect
@@ -886,7 +892,10 @@ fun HomeScreen(
                     viewModel.launchApp(app)
                     animateDrawerTo(0f)
                 },
-                onToggleFavorite = viewModel::toggleFavorite,
+                onAppLongPress = { app, anchorY ->
+                    overlayAnchorY = anchorY
+                    actionSheetApp = app
+                },
                 onDialContact = { phone ->
                     viewModel.dialContact(phone)
                     animateDrawerTo(0f)
@@ -955,9 +964,15 @@ fun HomeScreen(
                     hazeState = hazeState,
                     settings = settings,
                     weather = weatherState,
+                    locationLabel = when {
+                        settings.weatherCityName != null -> "${settings.weatherCityName} (fixed city)"
+                        permissions.hasLocation -> "Approximate location"
+                        else -> "Guessed from your network. Tap to set"
+                    },
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
                     onRefresh = { viewModel.refreshWeather(force = true) },
+                    onChangeLocation = { isWeatherLocationOpen = true },
                     onDismiss = { isWeatherPopupOpen = false }
                 )
             }
@@ -1016,15 +1031,26 @@ fun HomeScreen(
                         tiltYProvider = tiltYProvider,
                         cachedIconProvider = viewModel::getCachedIcon,
                         loadIcon = viewModel::loadIcon,
-                        onOpenPopupFolder = { popupFolderParent = sheetApp },
+                        onOpenPopupFolder = {
+                            animateDrawerTo(0f)
+                            popupFolderParent = sheetApp
+                        },
                         onMoveUp = { viewModel.moveFavorite(sheetApp, -1) },
                         onMoveDown = { viewModel.moveFavorite(sheetApp, 1) },
                         onToggleFavorite = { viewModel.toggleFavorite(sheetApp) },
                         onRename = { newName -> viewModel.renameFavorite(sheetApp, newName) },
                         onHide = { viewModel.hideApp(sheetApp) },
                         onAppInfo = { viewModel.openAppInfo(sheetApp) },
-                        onOpenLayoutEditMode = { isLayoutEditMode = true },
-                        onOpenLauncherSettings = { isSettingsOpen = true },
+                        canUninstall = remember(sheetApp) { viewModel.canUninstall(sheetApp) },
+                        onUninstall = { viewModel.uninstallApp(sheetApp) },
+                        onOpenLayoutEditMode = {
+                            animateDrawerTo(0f)
+                            isLayoutEditMode = true
+                        },
+                        onOpenLauncherSettings = {
+                            animateDrawerTo(0f)
+                            isSettingsOpen = true
+                        },
                         onDismiss = { actionSheetApp = null }
                     )
                 }
@@ -1068,7 +1094,6 @@ fun HomeScreen(
                     installedIconPacks = uiState.installedIconPacks,
                     hiddenApps = uiState.hiddenAppsList,
                     savedThemes = savedThemes,
-                    parallaxNeedsPhotoHint = parallaxNeedsPhotoHint,
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
                     updateInfo = updateInfo,
@@ -1080,9 +1105,6 @@ fun HomeScreen(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
-                    onUseSystemWallpaper = viewModel::setUseSystemWallpaper,
-                    onUseParallaxWallpaper = viewModel::activateParallaxWallpaper,
-                    onUseStockWallpaper = viewModel::setUseStockWallpaper,
                     onSaveTheme = viewModel::saveCurrentTheme,
                     onApplySavedTheme = viewModel::applySavedTheme,
                     onDeleteSavedTheme = viewModel::deleteSavedTheme,
@@ -1117,6 +1139,7 @@ fun HomeScreen(
                     onSetUse24HourClock = viewModel::setUse24HourClock,
                     onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
                     onSetWeatherPosition = viewModel::setWeatherPosition,
+                    onOpenWeatherLocation = { isWeatherLocationOpen = true },
                     onSetClockLaunchPackage = viewModel::setClockLaunchPackage,
                     onSetCalendarPillEnabled = viewModel::setCalendarPillEnabled,
                     onSetShowNextAlarm = viewModel::setShowNextAlarm,
@@ -1139,6 +1162,7 @@ fun HomeScreen(
                     onSetAutoHideAlphabet = viewModel::setAutoHideAlphabet,
                     onSelectFont = viewModel::setFont,
                     onSelectMediaStyle = viewModel::setMediaPlayerStyle,
+                    onSetMediaCardBackground = viewModel::setMediaCardBackground,
                     onSelectIconPack = viewModel::selectIconPack,
                     onSelectIconFilter = viewModel::setIconFilterStyle,
                     onDismiss = { isSettingsOpen = false }
@@ -1177,6 +1201,36 @@ fun HomeScreen(
                     onDismiss = { isLookPreviewOpen = false }
                 )
             }
+            // 10b. Weather location picker (search field pinned to the top so the keyboard never covers it)
+            AnimatedVisibility(
+                visible = isWeatherLocationOpen,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(140))
+            ) {
+                WeatherLocationPicker(
+                    hazeState = hazeState,
+                    settings = settings,
+                    search = citySearch,
+                    hasLocationPermission = permissions.hasLocation,
+                    onQueryChanged = viewModel::onCitySearchChanged,
+                    onSelectCity = { city ->
+                        viewModel.selectWeatherCity(city)
+                        isWeatherLocationOpen = false
+                    },
+                    onUseAutomatic = {
+                        viewModel.useAutomaticWeatherLocation()
+                        if (!permissions.hasLocation) {
+                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        }
+                        isWeatherLocationOpen = false
+                    },
+                    onDismiss = {
+                        viewModel.onCitySearchChanged("")
+                        isWeatherLocationOpen = false
+                    }
+                )
+            }
+
             // 11. First-Run Intro & Permissions Guide
             val showOnboarding = !settings.onboardingCompleted || forceShowOnboarding
             AnimatedVisibility(
@@ -1194,6 +1248,7 @@ fun HomeScreen(
                     hasNotificationAccess = permissions.hasNotificationAccess,
                     hasAccessibilityEnabled = permissions.hasAccessibility,
                     hasUsageStatsPermission = permissions.hasUsageStats,
+                    hasLocationPermission = permissions.hasLocation,
                     isDefaultLauncher = permissions.isDefaultLauncher,
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
@@ -1214,6 +1269,9 @@ fun HomeScreen(
                     },
                     onRequestContacts = {
                         contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                    },
+                    onRequestLocation = {
+                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                     },
                     onOpenNotificationAccess = viewModel::openNotificationAccessSettings,
                     onOpenAccessibility = viewModel::openAccessibilitySettings,

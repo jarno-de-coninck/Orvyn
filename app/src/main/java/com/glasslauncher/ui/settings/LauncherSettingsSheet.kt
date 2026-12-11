@@ -37,6 +37,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
@@ -135,7 +136,6 @@ fun LauncherSettingsSheet(
     installedIconPacks: ImmutableList<IconPackInfo>,
     hiddenApps: ImmutableList<AppInfo>,
     savedThemes: ImmutableList<SavedTheme>,
-    parallaxNeedsPhotoHint: Boolean,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     updateInfo: UpdateInfo?,
@@ -144,9 +144,6 @@ fun LauncherSettingsSheet(
     tiltXProvider: () -> Float,
     tiltYProvider: () -> Float,
     onPickWallpaper: () -> Unit,
-    onUseSystemWallpaper: () -> Unit,
-    onUseParallaxWallpaper: () -> Unit,
-    onUseStockWallpaper: () -> Unit,
     onSaveTheme: (String) -> Unit,
     onApplySavedTheme: (SavedTheme) -> Unit,
     onDeleteSavedTheme: (String) -> Unit,
@@ -175,6 +172,7 @@ fun LauncherSettingsSheet(
     onSetUse24HourClock: (Boolean) -> Unit,
     onSetShowWeatherInHeader: (Boolean) -> Unit,
     onSetWeatherPosition: (WeatherPosition) -> Unit,
+    onOpenWeatherLocation: () -> Unit,
     onSetClockLaunchPackage: (String?) -> Unit,
     onSetCalendarPillEnabled: (Boolean) -> Unit,
     onSetShowNextAlarm: (Boolean) -> Unit,
@@ -197,6 +195,7 @@ fun LauncherSettingsSheet(
     onSetAutoHideAlphabet: (Boolean) -> Unit,
     onSelectFont: (LauncherFont) -> Unit,
     onSelectMediaStyle: (MediaPlayerStyle) -> Unit,
+    onSetMediaCardBackground: (Boolean) -> Unit,
     onSelectIconPack: (String?) -> Unit,
     onSelectIconFilter: (IconFilterStyle) -> Unit,
     onDismiss: () -> Unit
@@ -444,12 +443,7 @@ fun LauncherSettingsSheet(
                                 }
 
                                 // 7 Clean Organized Category Rows
-                                val wallpaperSub = when {
-                                    settings.wallpaperFilePath.isNullOrBlank() -> "Default Android Wallpaper"
-                                    settings.wallpaperFilePath == "__STOCK__" -> "Built-In Dark Backdrop"
-                                    settings.wallpaperFilePath.startsWith("__THEME__:") -> "Theme Wallpaper · ${savedThemes.size} saved"
-                                    else -> "Parallax Photo · ${savedThemes.size} saved"
-                                }
+                                val wallpaperSub = "Android Wallpaper · ${savedThemes.size} saved"
                                 val iconSub = if (settings.iconPackPackage != null) {
                                     installedIconPacks.firstOrNull { it.packageName == settings.iconPackPackage }?.label ?: "Custom Icon Pack"
                                 } else {
@@ -508,29 +502,12 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.WALLPAPER -> {
-                                SettingsSectionCard("Wallpaper Mode") {
-                                    val isThemeWallpaper = settings.wallpaperFilePath?.startsWith("__THEME__:") == true
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        SegmentPill("Default", settings.wallpaperFilePath.isNullOrBlank(), accent, onUseSystemWallpaper, Modifier.weight(1f))
-                                        SegmentPill(
-                                            "Parallax",
-                                            !settings.wallpaperFilePath.isNullOrBlank() && settings.wallpaperFilePath != "__STOCK__" && !isThemeWallpaper,
-                                            accent,
-                                            onUseParallaxWallpaper,
-                                            Modifier.weight(1f)
-                                        )
-                                        SegmentPill("Dark", settings.wallpaperFilePath == "__STOCK__", accent, onUseStockWallpaper, Modifier.weight(1f))
-                                    }
-                                    if (parallaxNeedsPhotoHint) {
-                                        Text(
-                                            text = "Android 14 blocks reading the system wallpaper directly — tap below once to import your photo for full 3D parallax.",
-                                            fontSize = 11.5.sp,
-                                            color = accent.copy(alpha = 0.92f)
-                                        )
-                                    }
+                                SettingsSectionCard("Wallpaper") {
+                                    Text(
+                                        text = "Orvyn always shows your Android wallpaper. A photo or theme you pick here is set as your Android wallpaper.",
+                                        fontSize = 11.5.sp,
+                                        color = Color.White.copy(alpha = 0.62f)
+                                    )
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -544,7 +521,7 @@ fun LauncherSettingsSheet(
                                     ) {
                                         Icon(Icons.Rounded.PhotoLibrary, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(7.dp))
-                                        Text("Select New Wallpaper Photo", fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                        Text("Set Photo as Android Wallpaper", fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = Color.White)
                                     }
                                     SettingSwitchRow("3D Gyroscope Parallax", settings.parallaxEnabled, accent, onSetParallax)
                                     if (settings.parallaxEnabled) {
@@ -715,6 +692,13 @@ fun LauncherSettingsSheet(
                                                 SegmentPill(pos.displayName, settings.weatherPosition == pos, accent, { onSetWeatherPosition(pos) }, Modifier.weight(1f))
                                             }
                                         }
+                                        CategoryMenuRow(
+                                            icon = Icons.Rounded.LocationOn,
+                                            title = "Weather Location",
+                                            subtitle = settings.weatherCityName ?: "Automatic",
+                                            accent = accent,
+                                            onClick = onOpenWeatherLocation
+                                        )
                                     }
                                     SettingSwitchRow("Show Next Calendar Event", settings.calendarPillEnabled, accent, onSetCalendarPillEnabled)
                                     SettingSwitchRow("Show Next Alarm", settings.showNextAlarm, accent, onSetShowNextAlarm)
@@ -889,11 +873,13 @@ fun LauncherSettingsSheet(
                             SettingsCategory.BEHAVIOR -> {
                                 SettingsSectionCard("Widgets & Media") {
                                     ActionLinkRow("Manage Widget Stack", "Layer built-in cards & Android widgets") { onDismiss(); onOpenWidgetManager() }
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        MediaPlayerStyle.entries.forEach { style ->
-                                            SegmentPill(style.displayName, settings.mediaPlayerStyle == style, accent, { onSelectMediaStyle(style) }, Modifier.weight(1f))
-                                        }
-                                    }
+                                    MediaStyleCarousel(
+                                        selected = settings.mediaPlayerStyle,
+                                        showCard = settings.mediaCardBackground,
+                                        accent = accent,
+                                        onSelect = onSelectMediaStyle
+                                    )
+                                    SettingSwitchRow("Glass Card Behind Widgets", settings.mediaCardBackground, accent, onSetMediaCardBackground)
                                     SettingSwitchRow("Hide Media Player When Idle", settings.hideMediaWhenIdle, accent, onSetHideMediaWhenIdle)
                                 }
 
@@ -1385,5 +1371,81 @@ private fun ActionLinkRow(
             Text(subtitle, fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.58f))
         }
         Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Swipe left/right through live previews of each music player style; the one you land on is used. */
+@Composable
+private fun MediaStyleCarousel(
+    selected: MediaPlayerStyle,
+    showCard: Boolean,
+    accent: Color,
+    onSelect: (MediaPlayerStyle) -> Unit
+) {
+    val styles = MediaPlayerStyle.entries
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(
+        initialPage = styles.indexOf(selected).coerceAtLeast(0)
+    ) { styles.size }
+    val latestOnSelect by androidx.compose.runtime.rememberUpdatedState(onSelect)
+    androidx.compose.runtime.LaunchedEffect(pagerState) {
+        androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.collect { page ->
+            styles.getOrNull(page)?.let { if (it != selected) latestOnSelect(it) }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Music Player · ${styles[pagerState.currentPage].displayName}",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.weight(1f)
+            )
+            Text("Swipe to change", fontSize = 11.sp, color = Color.White.copy(alpha = 0.50f))
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.Black.copy(alpha = 0.22f))
+                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+        ) {
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth()
+            ) { page ->
+                Box(modifier = Modifier.padding(10.dp)) {
+                    com.glasslauncher.ui.widgets.MediaStylePreview(
+                        style = styles[page],
+                        showCard = showCard,
+                        accentColor = accent,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // Previews are look-only: swallow taps so the sample controls stay inert
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {}
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            styles.indices.forEach { i ->
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 3.dp)
+                        .size(width = if (i == pagerState.currentPage) 16.dp else 5.dp, height = 5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (i == pagerState.currentPage) accent else Color.White.copy(alpha = 0.35f))
+                )
+            }
+        }
     }
 }

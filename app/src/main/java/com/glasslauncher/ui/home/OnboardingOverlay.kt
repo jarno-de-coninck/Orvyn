@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.SwipeDown
 import androidx.compose.material.icons.rounded.SwipeRight
@@ -79,6 +80,7 @@ fun OnboardingOverlay(
     hasNotificationAccess: Boolean,
     hasAccessibilityEnabled: Boolean,
     hasUsageStatsPermission: Boolean,
+    hasLocationPermission: Boolean,
     isDefaultLauncher: Boolean,
     tiltXProvider: () -> Float,
     tiltYProvider: () -> Float,
@@ -90,6 +92,7 @@ fun OnboardingOverlay(
     onPickWallpaper: () -> Unit,
     onRequestCalendar: () -> Unit,
     onRequestContacts: () -> Unit,
+    onRequestLocation: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenUsageAccess: () -> Unit,
@@ -184,7 +187,7 @@ fun OnboardingOverlay(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "A minimal, one-handed launcher built around frosted Liquid Glass, 16 full-screen themes, 3D parallax, live spacing controls, and instant search — 100% on-device.",
+                                text = "A minimal, one-handed launcher built around frosted Liquid Glass, 16 full-screen themes, 3D parallax, live spacing controls, and instant search.",
                                 color = Color.White.copy(alpha = 0.74f),
                                 fontSize = 13.5.sp,
                                 lineHeight = 19.sp
@@ -199,9 +202,9 @@ fun OnboardingOverlay(
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Image,
-                                title = "Pick your wallpaper",
-                                subtitle = "Optional — keep your current Android wallpaper or explore 16 themes in Settings",
-                                done = !settings.wallpaperFilePath.isNullOrBlank(),
+                                title = "Change your wallpaper",
+                                subtitle = "Optional. Orvyn uses your Android wallpaper. A photo picked here is set as it",
+                                done = false,
                                 onClick = onPickWallpaper
                             )
                         }
@@ -339,7 +342,7 @@ fun OnboardingOverlay(
                             GestureTipRow(
                                 icon = Icons.Rounded.TouchApp,
                                 title = "Long-press any app",
-                                subtitle = "Pin, rename, open Live Spacing Editor (↕ Spacing), or Orvyn Settings"
+                                subtitle = "Pin, rename, hide, uninstall, or open ↕ Spacing and Orvyn Settings"
                             )
                         }
 
@@ -351,7 +354,7 @@ fun OnboardingOverlay(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Tap any item to enable it now — nothing is uploaded or tracked.",
+                                text = "Tap any item to enable it now. Nothing is tracked.",
                                 color = Color.White.copy(alpha = 0.64f),
                                 fontSize = 12.sp
                             )
@@ -368,6 +371,13 @@ fun OnboardingOverlay(
                                 subtitle = "1-tap Call & WhatsApp search inside the App Drawer",
                                 done = hasContactsPermission,
                                 onClick = onRequestContacts
+                            )
+                            OnboardingActionTile(
+                                icon = Icons.Rounded.LocationOn,
+                                title = if (hasLocationPermission) "Location Connected" else "Approximate Location",
+                                subtitle = "Accurate weather, even on a VPN. Rounded to about 1 km, or set a fixed city in Settings",
+                                done = hasLocationPermission,
+                                onClick = onRequestLocation
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.NotificationsActive,

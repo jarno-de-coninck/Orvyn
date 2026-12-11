@@ -47,6 +47,7 @@ import com.glasslauncher.system.LauncherAccessibilityService
 import com.glasslauncher.system.LoadedAppIcon
 import com.glasslauncher.system.MediaPlaybackState
 import com.glasslauncher.system.MediaSessionMonitor
+import com.glasslauncher.ui.drawer.rankAppMatches
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -82,7 +83,16 @@ data class PermissionSnapshot(
     val hasNotificationAccess: Boolean = false,
     val hasAccessibility: Boolean = false,
     val hasUsageStats: Boolean = false,
+    val hasLocation: Boolean = false,
     val isDefaultLauncher: Boolean = true
+)
+
+@Immutable
+data class CitySearchState(
+    val query: String = "",
+    val results: ImmutableList<com.glasslauncher.data.repository.WeatherCity> = persistentListOf(),
+    val isSearching: Boolean = false,
+    val failed: Boolean = false
 )
 
 @Immutable
@@ -189,6 +199,12 @@ class HomeViewModel @Inject constructor(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(intent) }
+    }
+
+    fun canUninstall(app: AppInfo): Boolean = appRepository.canUninstall(app)
+
+    fun uninstallApp(app: AppInfo) {
+        if (!appRepository.requestUninstall(app)) openAppInfo(app)
     }
 
     private val _upcomingEvents = MutableStateFlow<List<CalendarEventInfo>>(emptyList())
@@ -351,7 +367,14 @@ class HomeViewModel @Inject constructor(
             .onEach { q ->
                 _matchingContacts.value = contactRepository.searchContacts(q).toImmutableList()
 
-                val rawSuggestions = if (uiState.value.settings.drawerOnlineSearch) {
+                // Privacy: while the text still finds an app or contact, nothing is sent online
+                val allowOnline = shouldQueryOnline(
+                    onlineEnabled = uiState.value.settings.drawerOnlineSearch,
+                    query = q,
+                    hasLocalAppMatch = rankAppMatches(uiState.value.allApps, q).isNotEmpty(),
+                    hasContactMatch = _matchingContacts.value.isNotEmpty()
+                )
+                val rawSuggestions = if (allowOnline) {
                     googleSuggestRepository.fetchSuggestions(q)
                 } else emptyList()
                 val googleAnswer = rawSuggestions.firstOrNull { it.trimStart().startsWith("= ") }
@@ -369,7 +392,7 @@ class HomeViewModel @Inject constructor(
                         copyText = cleanValue,
                         badge = "Answer"
                     )
-                } else if (uiState.value.settings.drawerOnlineSearch && q.trim().length >= 3) {
+                } else if (allowOnline && q.trim().length >= 3) {
                     val online = instantAnswerRepository.fetchOnlineAnswer(q)
                     if (_drawerSearchQuery.value == q) {
                         _instantAnswer.value = online
@@ -424,6 +447,7 @@ class HomeViewModel @Inject constructor(
             hasNotificationAccess = enabledListeners.contains(context.packageName),
             hasAccessibility = LauncherAccessibilityService.isConnected(),
             hasUsageStats = appRepository.hasUsageStatsPermission(),
+            hasLocation = weatherRepository.hasLocationPermission(),
             isDefaultLauncher = checkIsDefaultLauncher()
         )
     }
@@ -602,6 +626,10 @@ class HomeViewModel @Inject constructor(
 
     fun mediaSeekTo(positionMs: Long) = mediaSessionMonitor.seekTo(positionMs)
 
+    fun setMediaCardBackground(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateMediaCardBackground(enabled) }
+    }
+
     fun setMediaPlayerStyle(style: MediaPlayerStyle) {
         viewModelScope.launch { settingsDataStore.updateMediaPlayerStyle(style) }
     }
@@ -669,6 +697,50 @@ class HomeViewModel @Inject constructor(
 
     fun renameFavorite(app: AppInfo, newLabel: String?) {
         viewModelScope.launch { appRepository.renameFavorite(app, newLabel) }
+    }
+
+    private val _citySearch = MutableStateFlow(CitySearchState())
+    val citySearch: StateFlow<CitySearchState> = _citySearch.asStateFlow()
+    private var citySearchJob: kotlinx.coroutines.Job? = null
+
+    fun onCitySearchChanged(query: String) {
+        _citySearch.value = _citySearch.value.copy(query = query)
+        citySearchJob?.cancel()
+        if (query.trim().length < 2) {
+            _citySearch.value = CitySearchState(query = query)
+            return
+        }
+        citySearchJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(300)
+            _citySearch.value = _citySearch.value.copy(isSearching = true, failed = false)
+            val results = weatherRepository.searchCities(query)
+            _citySearch.value = CitySearchState(
+                query = query,
+                results = (results ?: emptyList()).toImmutableList(),
+                failed = results == null
+            )
+        }
+    }
+
+    fun selectWeatherCity(city: com.glasslauncher.data.repository.WeatherCity) {
+        viewModelScope.launch {
+            settingsDataStore.updateWeatherCity(city.name, city.latitude, city.longitude)
+            _citySearch.value = CitySearchState()
+            _weatherState.value = weatherRepository.fetchWeather(force = true)
+        }
+    }
+
+    fun useAutomaticWeatherLocation() {
+        viewModelScope.launch {
+            settingsDataStore.updateWeatherCity(null, null, null)
+            _citySearch.value = CitySearchState()
+            _weatherState.value = weatherRepository.fetchWeather(force = true)
+        }
+    }
+
+    fun onLocationPermissionResult() {
+        refreshPermissions()
+        refreshWeather(force = true)
     }
 
     fun refreshWeather(force: Boolean = false) {
@@ -779,21 +851,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun activateParallaxWallpaper() {
-        viewModelScope.launch {
-            settingsDataStore.updateParallax(true)
-            val currentPath = uiState.value.settings.wallpaperFilePath
-            // If already on a procedural theme wallpaper, keep it with parallax enabled (never ask for photo!)
-            if (currentPath != null && currentPath.startsWith("__THEME__:")) {
-                _parallaxNeedsPhotoHint.value = false
-                return@launch
-            }
-            val activated = wallpaperRepository.activateSavedParallaxOrImportSystem()
-            // Never yank open the gallery unexpectedly; show a gentle inline hint only if Android 14 blocked reading system wallpaper
-            _parallaxNeedsPhotoHint.value = !activated
-        }
-    }
-
     fun updateGlassStyle(
         blurDp: Float? = null,
         tintAlpha: Float? = null,
@@ -847,7 +904,7 @@ class HomeViewModel @Inject constructor(
                     path = "__THEME__:${themeArtwork.name}",
                     palette = nextPalette
                 )
-                // Actually set the high-res rendered theme artwork as Android's real system wallpaper!
+                // Picking a theme is an explicit choice: set it as the Android wallpaper
                 com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer.applyThemeAsSystemWallpaper(
                     context = context,
                     artwork = themeArtwork
@@ -1020,3 +1077,14 @@ class HomeViewModel @Inject constructor(
         val iconPacks: List<IconPackInfo>
     )
 }
+
+/**
+ * Online suggestions only fire for real web searches: never while the text still matches an
+ * installed app or contact, so launching apps never leaks keystrokes to Google.
+ */
+internal fun shouldQueryOnline(
+    onlineEnabled: Boolean,
+    query: String,
+    hasLocalAppMatch: Boolean,
+    hasContactMatch: Boolean
+): Boolean = onlineEnabled && query.trim().length >= 2 && !hasLocalAppMatch && !hasContactMatch

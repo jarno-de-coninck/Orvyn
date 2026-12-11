@@ -26,45 +26,6 @@ class WallpaperRepository @Inject constructor(
     private val settingsDataStore: SettingsDataStore
 ) {
     /**
-     * Re-activates the user's previously saved custom parallax photo immediately (no gallery popup)
-     * and syncs it back to Android's system wallpaper, or tries to capture the current system
-     * wallpaper if the OS allows it. Never forces a gallery popup.
-     */
-    @SuppressLint("MissingPermission")
-    suspend fun activateSavedParallaxOrImportSystem(): Boolean = withContext(Dispatchers.IO) {
-        val dir = File(context.filesDir, "wallpapers")
-        val existing = dir.listFiles()
-            ?.filter { it.isFile && it.length() > 0L }
-            ?.maxByOrNull { it.lastModified() }
-        if (existing != null) {
-            val bmp = runCatching { android.graphics.BitmapFactory.decodeFile(existing.absolutePath) }.getOrNull()
-            val palette = if (bmp != null) {
-                runCatching {
-                    WallpaperManager.getInstance(context)
-                        .setBitmap(bmp, null, true, WallpaperManager.FLAG_SYSTEM)
-                }
-                extractGlassPalette(bmp).also { bmp.recycle() }
-            } else {
-                GlassPalette()
-            }
-            settingsDataStore.updateWallpaper(existing.absolutePath, palette)
-            return@withContext true
-        }
-        runCatching {
-            val wm = WallpaperManager.getInstance(context)
-            val drawable = wm.peekDrawable() ?: wm.drawable ?: return@withContext false
-            val rawW = drawable.intrinsicWidth.takeIf { it > 0 } ?: 1080
-            val rawH = drawable.intrinsicHeight.takeIf { it > 0 } ?: 2400
-            val scale = max(1f, max(rawW / 1200f, rawH / 2640f))
-            val targetW = (rawW / scale).toInt().coerceAtLeast(1)
-            val targetH = (rawH / scale).toInt().coerceAtLeast(1)
-            val bitmap = drawable.toBitmap(width = targetW, height = targetH, config = Bitmap.Config.ARGB_8888)
-            saveBitmapAndActivate(bitmap, syncToSystem = false)
-            true
-        }.getOrDefault(false)
-    }
-
-    /**
      * Decodes the Photo Picker image using Android's native ImageDecoder (which respects EXIF
      * rotation and scales cleanly with parallax overscan), caches it locally as WebP, syncs it
      * to Android's WallpaperManager, and extracts a dynamic GlassPalette.
