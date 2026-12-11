@@ -68,10 +68,11 @@ fun LiquidGlassSurface(
         // Orvyn shows the native wallpaper, which Android blurs behind the window when a pop-up
         // is open. Keep the glass light so that blurred wallpaper shows through instead of a solid tint.
         HazeStyle(
-            backgroundColor = tintColor.copy(alpha = (tintAlpha * 0.6f).coerceAtMost(0.14f)),
+            // Scales with Glass Tint so Crystal, Smoked and Obsidian stay clearly different
+            backgroundColor = tintColor.copy(alpha = glassBaseAlpha(tintAlpha)),
             tints = listOf(
-                HazeTint(tintColor.copy(alpha = (tintAlpha + 0.06f).coerceAtMost(0.22f))),
-                HazeTint(Color.White.copy(alpha = (tintAlpha * 0.40f).coerceAtMost(0.10f)))
+                HazeTint(tintColor.copy(alpha = glassTintLayerAlpha(tintAlpha))),
+                HazeTint(Color.White.copy(alpha = (tintAlpha * 0.30f).coerceAtMost(0.10f)))
             ),
             blurRadius = blurRadius,
             noiseFactor = 0.04f
@@ -115,3 +116,9 @@ fun LiquidGlassSurface(
         content = content
     )
 }
+
+/** Base fill of the glass for a Glass Tint value: light enough for the blurred wallpaper to show through. */
+internal fun glassBaseAlpha(tintAlpha: Float): Float = (tintAlpha * 0.7f).coerceIn(0f, 0.5f)
+
+/** Coloured tint layer on top of the base fill. */
+internal fun glassTintLayerAlpha(tintAlpha: Float): Float = (tintAlpha * 0.5f).coerceIn(0f, 0.4f)

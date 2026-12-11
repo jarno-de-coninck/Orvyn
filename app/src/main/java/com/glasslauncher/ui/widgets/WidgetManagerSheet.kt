@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,14 +55,19 @@ fun WidgetManagerSheet(
     onRemoveWidget: (WidgetStackItemEntity) -> Unit,
     onAddBuiltIn: (WidgetType, String) -> Unit,
     onPickAndroidWidget: (AvailableWidgetInfo) -> Unit,
+    tintColor: Color,
     onDismiss: () -> Unit
 ) {
     var pickingAndroidWidget by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0C1017),
-        contentColor = Color.White
+        // Same frosted look as the other sheets: translucent tint over the blurred wallpaper
+        containerColor = lerp(Color(0xFF10141C), tintColor, 0.35f).copy(alpha = 0.72f),
+        contentColor = Color.White,
+        scrimColor = Color.Black.copy(alpha = 0.30f),
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier

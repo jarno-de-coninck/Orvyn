@@ -13,6 +13,8 @@ import com.glasslauncher.data.repository.roundCoordinate
 import com.glasslauncher.ui.drawer.computeDrawerScrollEnabled
 import com.glasslauncher.ui.drawer.rankAppMatches
 import com.glasslauncher.ui.home.shouldQueryOnline
+import com.glasslauncher.ui.home.windowBlurRadiusPx
+import com.glasslauncher.ui.glass.glassBaseAlpha
 import com.glasslauncher.ui.home.CHANGELOG_ENTRIES
 import com.glasslauncher.ui.home.cleanCalendarTitle
 import com.glasslauncher.ui.settings.LOOK_PRESETS
@@ -262,5 +264,16 @@ class LauncherCoreTests {
     @Test
     fun `music player glass card is on by default`() {
         assertTrue(LauncherSettings().mediaCardBackground)
+    }
+
+    @Test
+    fun `glass materials stay visibly different`() {
+        val crystal = glassBaseAlpha(0.08f)
+        val smoked = glassBaseAlpha(0.16f)
+        val obsidian = glassBaseAlpha(0.26f)
+        assertTrue(crystal < smoked && smoked < obsidian)
+        assertTrue(obsidian - crystal > 0.1f)
+        assertTrue(windowBlurRadiusPx(4f) < windowBlurRadiusPx(16f))
+        assertTrue(windowBlurRadiusPx(16f) < windowBlurRadiusPx(28f))
     }
 }

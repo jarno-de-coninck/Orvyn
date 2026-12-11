@@ -353,17 +353,19 @@ fun HomeScreen(
     }
 
     // Blur the live Android system wallpaper behind the window whenever any pop-up, sheet, or drawer is open
-    val anyOverlayOpen = isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen ||
+    val anyOverlayOpen = isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen || isWidgetManagerOpen ||
         isWeatherPopupOpen || isWeatherLocationOpen || popupFolderParent != null || actionSheetApp != null ||
         !settings.onboardingCompleted || forceShowOnboarding || forceShowWhatsNew || isDrawerFullyOpen
-    LaunchedEffect(anyOverlayOpen, settings.wallpaperFilePath) {
+    LaunchedEffect(anyOverlayOpen, settings.wallpaperFilePath, settings.glassBlurRadiusDp) {
         val window = (context as? Activity)?.window ?: return@LaunchedEffect
         runCatching {
             val useSystemBlur = anyOverlayOpen && settings.wallpaperFilePath.isNullOrBlank()
             if (useSystemBlur) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                window.attributes = window.attributes.apply { blurBehindRadius = 56 }
-                window.setBackgroundBlurRadius(56)
+                // Glass Blur slider (4 to 28 dp) drives how strongly the wallpaper behind pop-ups is blurred
+                val blurPx = windowBlurRadiusPx(settings.glassBlurRadiusDp)
+                window.attributes = window.attributes.apply { blurBehindRadius = blurPx }
+                window.setBackgroundBlurRadius(blurPx)
             } else {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 window.attributes = window.attributes.apply { blurBehindRadius = 0 }
@@ -388,17 +390,17 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(settings.doubleTapToLock, isHomeInteractive, isLayoutEditMode) {
+                .pointerInput(settings.doubleTapToLock, isHomeInteractive, isLayoutEditMode, anyOverlayOpen) {
                     detectTapGestures(
                         onDoubleTap = {
-                            if (settings.doubleTapToLock && isHomeInteractive && !isLayoutEditMode) {
+                            if (settings.doubleTapToLock && isHomeInteractive && !isLayoutEditMode && !anyOverlayOpen) {
                                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                 viewModel.triggerLockScreen()
                             }
                         }
                     )
                 }
-                .pointerInput(isSettingsOpen, isLookPreviewOpen, isLayoutEditMode, isCalendarPopupOpen, isWeatherPopupOpen, popupFolderParent, actionSheetApp, swipeThresholdPx, settings.swipeDownAction) {
+                .pointerInput(anyOverlayOpen, isLayoutEditMode, swipeThresholdPx, settings.swipeDownAction) {
                     var cumulativeDy = 0f
                     var crossedUp = false
                     var triggeredDown = false
@@ -409,9 +411,8 @@ fun HomeScreen(
                             triggeredDown = false
                         },
                         onVerticalDrag = { _, dragAmount ->
-                            if (isSettingsOpen || isLookPreviewOpen || isLayoutEditMode || isCalendarPopupOpen || isWeatherPopupOpen ||
-                                popupFolderParent != null || actionSheetApp != null || drawerProgress.value > 0.05f
-                            ) {
+                            // Any sheet, pop-up, tutorial or What's New blocks home swipes underneath it
+                            if (anyOverlayOpen || isLayoutEditMode || drawerProgress.value > 0.05f) {
                                 return@detectVerticalDragGestures
                             }
                             cumulativeDy += dragAmount
@@ -978,7 +979,8 @@ fun HomeScreen(
             }
 
             // 6. Liquid Glass Pop-Up Folder & App Shortcuts
-            val activeFolderApp = popupFolderParent
+            // Re-read from favorites so a rename shows right away
+            val activeFolderApp = popupFolderParent?.let { p -> uiState.favorites.firstOrNull { it.componentKey == p.componentKey } ?: p }
             AnimatedVisibility(
                 visible = activeFolderApp != null,
                 enter = fadeIn(tween(170)) + scaleIn(initialScale = 0.92f, animationSpec = tween(210)),
@@ -1008,13 +1010,14 @@ fun HomeScreen(
                         onSendQuickReply = viewModel::sendQuickReply,
                         onAddAppToFolder = { child -> viewModel.addAppToFolder(activeFolderApp, child) },
                         onRemoveAppFromFolder = { child -> viewModel.removeAppFromFolder(activeFolderApp, child) },
+                        onRename = { newName -> viewModel.renameFavorite(activeFolderApp, newName) },
                         onDismiss = { popupFolderParent = null }
                     )
                 }
             }
 
             // 7. Liquid Glass App Long-Press Action Sheet (with direct Launcher Settings button)
-            val sheetApp = actionSheetApp
+            val sheetApp = actionSheetApp?.let { a -> uiState.favorites.firstOrNull { it.componentKey == a.componentKey } ?: a }
             AnimatedVisibility(
                 visible = sheetApp != null,
                 enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.92f, animationSpec = tween(200)),
@@ -1065,6 +1068,7 @@ fun HomeScreen(
                     onMoveWidget = viewModel::moveWidget,
                     onRemoveWidget = viewModel::removeWidget,
                     onAddBuiltIn = viewModel::addBuiltInWidget,
+                    tintColor = Color(settings.palette.tintArgb),
                     onPickAndroidWidget = { info ->
                         val widgetId = appWidgetHostManager.allocateWidgetId()
                         if (appWidgetHostManager.bindWidgetIfAllowed(widgetId, info.provider)) {
@@ -2321,3 +2325,6 @@ private fun HomeAppRow(
         }
     }
 }
+
+/** Window blur behind pop-ups for a Glass Blur setting in dp. */
+internal fun windowBlurRadiusPx(glassBlurDp: Float): Int = (glassBlurDp * 3.5f).toInt().coerceIn(12, 110)

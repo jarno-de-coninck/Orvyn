@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Star
@@ -45,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -96,7 +96,6 @@ fun AppActionSheetOverlay(
     val density = LocalDensity.current
     var cardHeightPx by remember { mutableIntStateOf(0) }
     var isRenaming by remember { mutableStateOf(false) }
-    var renameText by remember(app.componentKey) { mutableStateOf(app.label) }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -147,87 +146,35 @@ fun AppActionSheetOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SquircleAppIcon(
-                        app = app,
-                        iconPackKey = settings.iconPackPackage,
-                        loadIcon = loadIcon,
-                        size = 34.dp,
-                        iconFilter = settings.iconFilterStyle,
-                        iconShape = settings.iconShape,
-                        cachedIconProvider = cachedIconProvider
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = app.label,
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(enabled = isFavorite) { isRenaming = !isRenaming }
-                            .padding(vertical = 4.dp)
-                    )
-                    if (isFavorite) {
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Rename",
-                            tint = Color.White.copy(alpha = 0.55f),
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { isRenaming = !isRenaming }
-                                .padding(6.dp)
-                        )
-                    }
-                }
-
-                if (isRenaming && isFavorite) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.Black.copy(alpha = 0.26f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(enabled = isFavorite) { isRenaming = true }
                     ) {
-                        BasicTextField(
-                            value = renameText,
-                            onValueChange = { renameText = it },
-                            singleLine = true,
-                            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                            cursorBrush = SolidColor(Color(settings.palette.accentArgb)),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(
-                                onDone = {
-                                    onRename(renameText)
-                                    onDismiss()
-                                }
-                            ),
-                            modifier = Modifier.weight(1f)
+                        SquircleAppIcon(
+                            app = app,
+                            iconPackKey = settings.iconPackPackage,
+                            loadIcon = loadIcon,
+                            size = 34.dp,
+                            iconFilter = settings.iconFilterStyle,
+                            iconShape = settings.iconShape,
+                            cachedIconProvider = cachedIconProvider
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(Color(settings.palette.accentArgb))
-                                .clickable {
-                                    onRename(renameText)
-                                    onDismiss()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = "Save name",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
                     }
+                    Spacer(Modifier.width(12.dp))
+                    InlineEditableTitle(
+                        text = app.label,
+                        isEditing = isRenaming && isFavorite,
+                        editable = isFavorite,
+                        accent = Color(settings.palette.accentArgb),
+                        fontSize = 16.sp,
+                        onStartEditing = { isRenaming = true },
+                        onSave = { newName ->
+                            onRename(newName)
+                            isRenaming = false
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 Spacer(Modifier.height(4.dp))
@@ -348,5 +295,67 @@ private fun SmallIconButton(icon: ImageVector, description: String, onClick: () 
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = description, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
+    }
+}
+
+/**
+ * A title that turns into a text field in the same spot when tapped. Saves on the keyboard's
+ * Done key or the check mark; an empty name resets to the original.
+ */
+@Composable
+internal fun InlineEditableTitle(
+    text: String,
+    isEditing: Boolean,
+    editable: Boolean,
+    accent: Color,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    onStartEditing: () -> Unit,
+    onSave: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val style = TextStyle(color = Color.White, fontSize = fontSize, fontWeight = FontWeight.SemiBold)
+    if (!isEditing) {
+        Text(
+            text = text,
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(enabled = editable, onClick = onStartEditing)
+                .padding(vertical = 4.dp)
+        )
+        return
+    }
+    var value by remember(text) {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(0, text.length)))
+    }
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            value = value,
+            onValueChange = { value = it },
+            singleLine = true,
+            textStyle = style,
+            cursorBrush = SolidColor(accent),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSave(value.text) }),
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focusRequester)
+                .padding(vertical = 4.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(accent)
+                .clickable { onSave(value.text) },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Check, contentDescription = "Save name", tint = Color.White, modifier = Modifier.size(16.dp))
+        }
     }
 }

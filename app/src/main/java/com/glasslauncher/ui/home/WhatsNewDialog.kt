@@ -56,6 +56,7 @@ internal val CHANGELOG_ENTRIES = listOf(
             "Slightly bigger music disc",
             "Compact long-press menu with one row of round buttons",
             "Matching glass cards for all widgets, and see-through pop-ups again",
+            "Rename apps and folders in place by tapping their name",
             "Swipe through live music player previews in Settings"
         )
     ),

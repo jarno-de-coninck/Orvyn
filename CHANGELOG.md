@@ -12,7 +12,10 @@ All notable changes to Orvyn Launcher are documented here.
 - **Bigger Vinyl Disc**: The music player disc is slightly larger.
 - **Compact Long-Press Menu**: One row of equal round buttons (Pin, Folder, Hide, Info, Uninstall). Tap the app name to rename a favorite. Spacing and Home settings moved to small links at the bottom.
 - **Matching Widget Cards**: The music player, weather, agenda and Android widgets share one glass card look. Turn it on or off with **Glass Card Behind Widgets** in Settings → Widgets & Media. Long artist lines now end with … instead of scrolling.
-- **See-Through Pop-Ups Again**: Menus, folders and sheets are frosted and let your blurred wallpaper show through instead of a solid tint.
+- **See-Through Pop-Ups Again**: Menus, folders and sheets are frosted and let your blurred wallpaper show through instead of a solid tint. Crystal, Smoked and Obsidian look clearly different again, and Glass Blur controls how strongly the wallpaper behind pop-ups is blurred.
+- **Tutorial Blocks the Home Screen**: Swipes during the tutorial, What's New and other sheets no longer open the drawer or notification shade behind them.
+- **Rename in Place**: Tap an app's icon or name in the long-press menu, or a folder's title in its pop-up, to rename it right there.
+- **Frosted Widget Stack Sheet**: The widget manager now uses the same glass look as the rest of Orvyn.
 - **Live Player Style Previews**: Settings → Widgets & Media has a swipeable live preview of the music player. Swipe left or right to switch styles.
 - **Drawer Top Match**: The first search result is highlighted (Enter opens it), with a small note that nothing leaves your phone while an app matches.
 - **App Drawer Long-Press Menu**: Long-pressing an app in the drawer now opens the full action menu (Favorite, Folder, Hide, App info, Uninstall) instead of instantly toggling Favorite.

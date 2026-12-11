@@ -100,9 +100,11 @@ fun PopupFolderOverlay(
     onSendQuickReply: (String, String) -> Unit,
     onAddAppToFolder: (AppInfo) -> Unit,
     onRemoveAppFromFolder: (AppInfo) -> Unit,
+    onRename: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var isEditing by remember { mutableStateOf(false) }
+    var isRenaming by remember { mutableStateOf(false) }
     var isAddingApp by remember { mutableStateOf(false) }
 
     BackHandler {
@@ -177,24 +179,46 @@ fun PopupFolderOverlay(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
                     ) {
-                        SquircleAppIcon(
-                            app = parentApp,
-                            iconPackKey = settings.iconPackPackage,
-                            loadIcon = loadIcon,
-                            size = 26.dp,
-                            iconFilter = settings.iconFilterStyle,
-                            iconShape = settings.iconShape,
-                            cachedIconProvider = cachedIconProvider
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = !isAddingApp) { isRenaming = true }
+                        ) {
+                            SquircleAppIcon(
+                                app = parentApp,
+                                iconPackKey = settings.iconPackPackage,
+                                loadIcon = loadIcon,
+                                size = 26.dp,
+                                iconFilter = settings.iconFilterStyle,
+                                iconShape = settings.iconShape,
+                                cachedIconProvider = cachedIconProvider
+                            )
+                        }
                         Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = if (isAddingApp) "Add to ${parentApp.label}" else parentApp.label,
-                            color = Color.White,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (isAddingApp) {
+                            Text(
+                                text = "Add to ${parentApp.label}",
+                                color = Color.White,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            InlineEditableTitle(
+                                text = parentApp.label,
+                                isEditing = isRenaming,
+                                editable = true,
+                                accent = Color(settings.palette.accentArgb),
+                                fontSize = 15.5.sp,
+                                onStartEditing = { isRenaming = true },
+                                onSave = { newName ->
+                                    onRename(newName)
+                                    isRenaming = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
 
                     if (isEditing || isAddingApp) {
