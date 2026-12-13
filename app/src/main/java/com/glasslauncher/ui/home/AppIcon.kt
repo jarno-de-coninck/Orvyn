@@ -144,6 +144,34 @@ fun SquircleAppIcon(
         IconFilterStyle.ORIGINAL -> Color.White
     }
 
+    val revision = com.glasslauncher.system.CustomIconRevision.value
+    var loaded by remember(app.componentKey, iconPackKey, revision) {
+        mutableStateOf(cachedIconProvider?.invoke(app))
+    }
+    LaunchedEffect(app.componentKey, iconPackKey, revision) {
+        if (loaded == null) {
+            loaded = loadIcon(app)
+        }
+    }
+
+    // A picture the user picked for this app or folder: always shown as-is in the chosen shape
+    loaded?.takeIf { it.isCustom }?.let { custom ->
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(shape)
+                .border(0.6.dp, Color.White.copy(alpha = 0.22f), shape)
+        ) {
+            Image(
+                bitmap = custom.bitmap,
+                contentDescription = app.label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
+
     // Virtual standalone Folder rendered in the exact active icon style
     if (app.componentKey.startsWith("folder:")) {
         StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
@@ -155,16 +183,6 @@ fun SquircleAppIcon(
             )
         }
         return
-    }
-
-    var loaded by remember(app.componentKey, iconPackKey) {
-        mutableStateOf(cachedIconProvider?.invoke(app))
-    }
-
-    LaunchedEffect(app.componentKey, iconPackKey) {
-        if (loaded == null) {
-            loaded = loadIcon(app)
-        }
     }
 
     val icon = loaded

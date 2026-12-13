@@ -14,6 +14,18 @@ import com.glasslauncher.ui.drawer.computeDrawerScrollEnabled
 import com.glasslauncher.ui.drawer.rankAppMatches
 import com.glasslauncher.ui.home.shouldQueryOnline
 import com.glasslauncher.ui.home.windowBlurRadiusPx
+import com.glasslauncher.ui.home.weatherExtraLabel
+import com.glasslauncher.ui.home.reorderSteps
+import com.glasslauncher.system.customIconFileName
+import com.glasslauncher.data.repository.paletteFromWallpaperColors
+import com.glasslauncher.data.repository.luminanceOf
+import com.glasslauncher.data.repository.LiveWeatherInfo
+import com.glasslauncher.data.model.WeatherDetail
+import com.glasslauncher.ui.wallpaper.wallpaperCropBox
+import com.glasslauncher.ui.wallpaper.clampWallpaperOffset
+import com.glasslauncher.data.repository.historyFileName
+import com.glasslauncher.data.repository.parseHistoryFile
+import com.glasslauncher.data.repository.keysToClear
 import com.glasslauncher.ui.glass.glassBaseAlpha
 import com.glasslauncher.ui.home.CHANGELOG_ENTRIES
 import com.glasslauncher.ui.home.cleanCalendarTitle
@@ -275,5 +287,82 @@ class LauncherCoreTests {
         assertTrue(obsidian - crystal > 0.1f)
         assertTrue(windowBlurRadiusPx(4f) < windowBlurRadiusPx(16f))
         assertTrue(windowBlurRadiusPx(16f) < windowBlurRadiusPx(28f))
+    }
+
+    @Test
+    fun `weather line shows the chosen detail`() {
+        val w = LiveWeatherInfo(tempC = 8, feelsLikeC = 5, windKmh = 21)
+        assertNull(weatherExtraLabel(WeatherDetail.RAIN, w))
+        assertEquals("Feels like 5°", weatherExtraLabel(WeatherDetail.FEELS_LIKE, w))
+        assertEquals("Wind 21 km/h", weatherExtraLabel(WeatherDetail.WIND, w))
+        assertEquals("", weatherExtraLabel(WeatherDetail.NONE, w))
+        assertEquals("", weatherExtraLabel(WeatherDetail.FEELS_LIKE, LiveWeatherInfo()))
+    }
+
+    @Test
+    fun `dragging an app moves it by whole rows`() {
+        assertEquals(0, reorderSteps(20f, 100f))
+        assertEquals(1, reorderSteps(60f, 100f))
+        assertEquals(-2, reorderSteps(-190f, 100f))
+        assertEquals(0, reorderSteps(500f, 0f))
+    }
+
+    @Test
+    fun `custom icon file names are safe`() {
+        val name = customIconFileName("com.app", "folder:My Stuff/1")
+        assertTrue(name.endsWith(".png"))
+        assertFalse(name.contains("/") || name.contains(":") || name.contains(" "))
+    }
+
+    @Test
+    fun `wallpaper colors give a readable accent and a dark tint`() {
+        val p = paletteFromWallpaperColors(primary = 0xFF203040.toInt(), secondary = 0xFF1E3A8A.toInt(), tertiary = null)
+        assertTrue(luminanceOf(p.accentArgb.toInt()) >= 0.45)
+        assertTrue(luminanceOf(p.tintArgb.toInt()) < 0.1)
+    }
+
+    @Test
+    fun `new customization defaults keep things as they were`() {
+        val s = LauncherSettings()
+        assertEquals(WeatherDetail.RAIN, s.weatherDetail)
+        assertNull(s.swipeLeftPackage)
+        assertNull(s.swipeRightPackage)
+        assertTrue(s.autoWallpaperColors)
+    }
+
+    @Test
+    fun `wallpaper crop matches what the editor shows`() {
+        // 2000x2000 photo on a 1000x2000 screen: covers by height, centered horizontally
+        val c = wallpaperCropBox(2000f, 2000f, 1000f, 2000f, zoom = 1f, offsetX = 0f, offsetY = 0f)
+        assertEquals(500f, c.left, 0.01f)
+        assertEquals(0f, c.top, 0.01f)
+        assertEquals(1000f, c.width, 0.01f)
+        assertEquals(2000f, c.height, 0.01f)
+        // Zoom 2x shows half as much
+        val z = wallpaperCropBox(2000f, 2000f, 1000f, 2000f, zoom = 2f, offsetX = 0f, offsetY = 0f)
+        assertEquals(500f, z.width, 0.01f)
+        // Can't drag past the photo's edges
+        val (x, y) = clampWallpaperOffset(2000f, 2000f, 1000f, 2000f, 1f, 9999f, 9999f)
+        assertEquals(500f, x, 0.01f)
+        assertEquals(0f, y, 0.01f)
+    }
+
+    @Test
+    fun `wallpaper history remembers where each image went`() {
+        val name = historyFileName(1700000000000L, home = true, lock = false)
+        val item = parseHistoryFile(java.io.File(name))
+        assertNotNull(item)
+        assertTrue(item!!.home)
+        assertFalse(item.lock)
+        assertEquals(1700000000000L, item.appliedAt)
+        assertTrue(parseHistoryFile(java.io.File(historyFileName(5L, true, true)))!!.lock)
+        assertNull(parseHistoryFile(java.io.File("random.png")))
+    }
+
+    @Test
+    fun `clearing a preview clears the whole app's notifications`() {
+        val byApp = mapOf("chat.app" to listOf("k1", "k2", "summary"), "other.app" to listOf("x"))
+        assertEquals(listOf("k1", "k2", "summary"), keysToClear("k1", "chat.app", byApp))
+        assertEquals(listOf("solo"), keysToClear("solo", null, byApp))
     }
 }

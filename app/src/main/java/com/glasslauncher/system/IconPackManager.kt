@@ -11,6 +11,8 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.LruCache
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.glasslauncher.data.model.IconPackInfo
@@ -29,8 +31,19 @@ import kotlin.math.min
 data class LoadedAppIcon(
     val bitmap: ImageBitmap,
     val glyphBitmap: ImageBitmap,
-    val isFromIconPack: Boolean
+    val isFromIconPack: Boolean,
+    /** A picture the user picked for this app or folder; always drawn as-is. */
+    val isCustom: Boolean = false
 )
+
+/** Bumped whenever a custom icon changes so every icon on screen reloads. */
+object CustomIconRevision {
+    var value by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+/** File name for a custom icon, safe for any package/class name. */
+internal fun customIconFileName(packageName: String, className: String): String =
+    "${packageName}__$className".replace(Regex("[^A-Za-z0-9._-]"), "_") + ".png"
 
 @Singleton
 class IconPackManager @Inject constructor(
@@ -144,6 +157,51 @@ class IconPackManager @Inject constructor(
         }
     }
 
+    private fun customIconFile(packageName: String, className: String): java.io.File =
+        java.io.File(java.io.File(context.filesDir, "custom_icons"), customIconFileName(packageName, className))
+
+    fun hasCustomIcon(packageName: String, className: String): Boolean =
+        customIconFile(packageName, className).exists()
+
+    /** Crops the picked image to a square, saves it and refreshes every icon on screen. */
+    suspend fun setCustomIcon(packageName: String, className: String, uri: android.net.Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
+                val decoded = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    val minSide = min(info.size.width, info.size.height).coerceAtLeast(1)
+                    val scale = 256f / minSide
+                    if (scale < 1f) {
+                        decoder.setTargetSize(
+                            (info.size.width * scale).toInt().coerceAtLeast(1),
+                            (info.size.height * scale).toInt().coerceAtLeast(1)
+                        )
+                    }
+                }
+                val side = min(decoded.width, decoded.height)
+                val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
+                val file = customIconFile(packageName, className)
+                file.parentFile?.mkdirs()
+                file.outputStream().use { square.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                evictIcon(packageName, className)
+                true
+            }.getOrDefault(false)
+        }.also { if (it) withContext(Dispatchers.Main) { CustomIconRevision.value++ } }
+
+    suspend fun clearCustomIcon(packageName: String, className: String) {
+        withContext(Dispatchers.IO) {
+            customIconFile(packageName, className).delete()
+            evictIcon(packageName, className)
+        }
+        withContext(Dispatchers.Main) { CustomIconRevision.value++ }
+    }
+
+    private fun evictIcon(packageName: String, className: String) {
+        val suffix = "|$packageName/$className"
+        iconCache.snapshot().keys.filter { it.endsWith(suffix) }.forEach { iconCache.remove(it) }
+    }
+
     fun getCachedIcon(packageName: String, className: String): LoadedAppIcon? {
         val cacheKey = "${activePackPackage.orEmpty()}|$packageName/$className"
         return iconCache.get(cacheKey)
@@ -158,6 +216,14 @@ class IconPackManager @Inject constructor(
         iconCache.get(cacheKey)?.let { return it }
 
         return withContext(Dispatchers.IO) {
+            customIconFile(packageName, className).takeIf { it.exists() }?.let { file ->
+                android.graphics.BitmapFactory.decodeFile(file.absolutePath)?.let { bmp ->
+                    val image = bmp.asImageBitmap()
+                    val custom = LoadedAppIcon(bitmap = image, glyphBitmap = image, isFromIconPack = true, isCustom = true)
+                    iconCache.put(cacheKey, custom)
+                    return@withContext custom
+                }
+            }
             val packDrawable = loadFromActivePack(packageName, className)
             val isThemed = packDrawable != null
             val drawable = packDrawable ?: fallbackLoader() ?: return@withContext null

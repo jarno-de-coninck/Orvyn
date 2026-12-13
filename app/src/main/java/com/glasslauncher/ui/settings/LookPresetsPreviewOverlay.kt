@@ -269,7 +269,8 @@ fun LookPresetsPreviewOverlay(
         LauncherFont, IconFilterStyle, PresetArtwork?, Long?, Long?,
         IconShapeStyle, ClockStyle, Boolean
     ) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    startIndex: Int? = null
 ) {
     BackHandler(onBack = onDismiss)
 
@@ -281,7 +282,8 @@ fun LookPresetsPreviewOverlay(
             ?.removePrefix("__THEME__:")
             ?.let { artName -> LOOK_PRESETS.indexOfFirst { it.artwork.name == artName } }
             ?: -1
-        if (byWallpaper >= 0) byWallpaper
+        if (startIndex != null) startIndex.coerceIn(0, LOOK_PRESETS.lastIndex)
+        else if (byWallpaper >= 0) byWallpaper
         else LOOK_PRESETS.indexOfFirst {
             it.iconFilter == settings.iconFilterStyle && it.clockStyle == settings.clockStyle
         }.coerceAtLeast(0)

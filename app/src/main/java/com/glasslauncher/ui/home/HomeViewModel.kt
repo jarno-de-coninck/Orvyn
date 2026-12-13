@@ -402,6 +402,8 @@ class HomeViewModel @Inject constructor(
             .launchIn(viewModelScope)
 
         refreshContextSignals()
+        startFollowingWallpaperColors()
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { wallpaperRepository.refreshHistory() }
         _iconPacks.value = iconPackManager.discoverInstalledIconPacks()
         checkForUpdates()
         viewModelScope.launch { savedThemeRepository.loadAll() }
@@ -580,8 +582,19 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsDataStore.setDoubleTapToLock(enabled) }
     }
 
-    fun triggerLockScreen() {
-        LauncherAccessibilityService.triggerLockScreen()
+    /**
+     * Android only lets a launcher lock the screen through its accessibility service. When that's
+     * off, say so and open the page to turn it on instead of silently doing nothing.
+     */
+    fun triggerLockScreen(): Boolean {
+        if (LauncherAccessibilityService.triggerLockScreen()) return true
+        android.widget.Toast.makeText(
+            context,
+            "Turn on Orvyn in Accessibility to lock with a gesture",
+            android.widget.Toast.LENGTH_LONG
+        ).show()
+        openAccessibilitySettings()
+        return false
     }
 
     fun openUsageAccessSettings() {
@@ -826,7 +839,8 @@ class HomeViewModel @Inject constructor(
 
     fun saveCurrentTheme(name: String) {
         viewModelScope.launch {
-            savedThemeRepository.saveCurrentTheme(name, uiState.value.settings)
+            val latestHomeWallpaper = wallpaperRepository.history.value.firstOrNull { it.home }?.file
+            savedThemeRepository.saveCurrentTheme(name, uiState.value.settings, latestHomeWallpaper)
         }
     }
 
@@ -899,6 +913,7 @@ class HomeViewModel @Inject constructor(
                 accentArgb = accentArgb ?: currentPalette.accentArgb,
                 isDarkWallpaper = true
             )
+            if (accentArgb != null || themeArtwork != null) settingsDataStore.updateAutoWallpaperColors(false)
             if (themeArtwork != null) {
                 settingsDataStore.updateWallpaper(
                     path = "__THEME__:${themeArtwork.name}",
@@ -935,7 +950,42 @@ class HomeViewModel @Inject constructor(
     }
 
     fun setAccentColor(accentArgb: Long) {
-        viewModelScope.launch { settingsDataStore.updateAccentColor(accentArgb) }
+        viewModelScope.launch {
+            // Picking an accent yourself stops it following the wallpaper
+            settingsDataStore.updateAutoWallpaperColors(false)
+            settingsDataStore.updateAccentColor(accentArgb)
+        }
+    }
+
+    fun setAutoWallpaperColors(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsDataStore.updateAutoWallpaperColors(enabled)
+            if (enabled) wallpaperRepository.applyWallpaperColors()
+        }
+    }
+
+    // Lazy: the init block (above in this file) starts listening before plain properties down here exist
+    private val wallpaperColorsListener by lazy {
+        android.app.WallpaperManager.OnColorsChangedListener { _, which ->
+            if (which and android.app.WallpaperManager.FLAG_SYSTEM != 0 && uiState.value.settings.autoWallpaperColors) {
+                viewModelScope.launch { wallpaperRepository.applyWallpaperColors() }
+            }
+        }
+    }
+
+    private fun startFollowingWallpaperColors() {
+        runCatching {
+            android.app.WallpaperManager.getInstance(context)
+                .addOnColorsChangedListener(wallpaperColorsListener, android.os.Handler(android.os.Looper.getMainLooper()))
+        }
+        viewModelScope.launch {
+            if (settingsDataStore.settingsFlow.first().autoWallpaperColors) wallpaperRepository.applyWallpaperColors()
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { android.app.WallpaperManager.getInstance(context).removeOnColorsChangedListener(wallpaperColorsListener) }
+        super.onCleared()
     }
 
     fun setClockStyle(style: com.glasslauncher.data.model.ClockStyle) {
@@ -1041,6 +1091,62 @@ class HomeViewModel @Inject constructor(
     fun setWeatherPosition(position: com.glasslauncher.data.model.WeatherPosition) {
         viewModelScope.launch { settingsDataStore.updateWeatherPosition(position) }
     }
+
+    /** A picked photo waiting in the zoom/position editor, and where it will go. */
+    data class PendingWallpaper(val bitmap: android.graphics.Bitmap, val home: Boolean, val lock: Boolean)
+
+    private val _pendingWallpaper = MutableStateFlow<PendingWallpaper?>(null)
+    val pendingWallpaper: StateFlow<PendingWallpaper?> = _pendingWallpaper.asStateFlow()
+
+    val wallpaperHistory: StateFlow<List<com.glasslauncher.data.repository.WallpaperHistoryItem>>
+        get() = wallpaperRepository.history
+
+    fun onWallpaperPhotoChosen(uri: Uri, home: Boolean, lock: Boolean) {
+        viewModelScope.launch {
+            val bmp = wallpaperRepository.decodeForEditing(uri) ?: return@launch
+            _pendingWallpaper.value = PendingWallpaper(bmp, home, lock)
+        }
+    }
+
+    fun applyPendingWallpaper(box: com.glasslauncher.ui.wallpaper.CropBox, width: Int, height: Int) {
+        val pending = _pendingWallpaper.value ?: return
+        _pendingWallpaper.value = null
+        viewModelScope.launch {
+            wallpaperRepository.applyCropped(pending.bitmap, box, width, height, pending.home, pending.lock)
+        }
+    }
+
+    fun cancelPendingWallpaper() {
+        _pendingWallpaper.value = null
+    }
+
+    fun applyWallpaperFromHistory(item: com.glasslauncher.data.repository.WallpaperHistoryItem) {
+        viewModelScope.launch { wallpaperRepository.applyFromHistory(item) }
+    }
+
+    fun deleteWallpaperFromHistory(item: com.glasslauncher.data.repository.WallpaperHistoryItem) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { wallpaperRepository.deleteFromHistory(item) }
+    }
+
+    fun hasCustomIcon(app: AppInfo): Boolean = iconPackManager.hasCustomIcon(app.packageName, app.className)
+
+    fun setCustomIcon(app: AppInfo, uri: Uri) {
+        viewModelScope.launch { iconPackManager.setCustomIcon(app.packageName, app.className, uri) }
+    }
+
+    fun resetCustomIcon(app: AppInfo) {
+        viewModelScope.launch { iconPackManager.clearCustomIcon(app.packageName, app.className) }
+    }
+
+    fun setWeatherDetail(detail: com.glasslauncher.data.model.WeatherDetail) {
+        viewModelScope.launch { settingsDataStore.updateWeatherDetail(detail) }
+    }
+
+    fun setSwipeApp(left: Boolean, packageName: String?) {
+        viewModelScope.launch { settingsDataStore.updateSwipeApp(left, packageName) }
+    }
+
+    fun launchPackage(packageName: String): Boolean = appRepository.launchPackage(packageName)
 
     fun setClockLaunchPackage(packageName: String?) {
         viewModelScope.launch { settingsDataStore.updateClockLaunchPackage(packageName) }

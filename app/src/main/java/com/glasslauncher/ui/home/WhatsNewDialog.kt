@@ -57,6 +57,11 @@ internal val CHANGELOG_ENTRIES = listOf(
             "Compact long-press menu with one row of round buttons",
             "Matching glass cards for all widgets, and see-through pop-ups again",
             "Rename apps and folders in place by tapping their name",
+            "Custom icons for apps and folders, and hold-and-drag to reorder",
+            "Colors that follow your wallpaper, a new Themes page and weather line options",
+            "Swipe down opens notifications without Accessibility, plus optional swipe left and right",
+            "Zoom and place wallpaper photos, with a one-tap wallpaper history",
+            "Clearing a notification preview clears that app from the shade, and tidier gesture settings",
             "Swipe through live music player previews in Settings"
         )
     ),

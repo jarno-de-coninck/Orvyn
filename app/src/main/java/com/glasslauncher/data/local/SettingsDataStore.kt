@@ -54,6 +54,10 @@ class SettingsDataStore @Inject constructor(
         val SHOW_DATE_HEADER = booleanPreferencesKey("show_date_header")
         val SHOW_WEATHER_HEADER = booleanPreferencesKey("show_weather_header")
         val WEATHER_POSITION = stringPreferencesKey("weather_position")
+        val WEATHER_DETAIL = stringPreferencesKey("weather_detail")
+        val AUTO_WALLPAPER_COLORS = booleanPreferencesKey("auto_wallpaper_colors")
+        val SWIPE_LEFT_PKG = stringPreferencesKey("swipe_left_pkg")
+        val SWIPE_RIGHT_PKG = stringPreferencesKey("swipe_right_pkg")
         val WEATHER_CITY_NAME = stringPreferencesKey("weather_city_name")
         val WEATHER_CITY_LAT = doublePreferencesKey("weather_city_lat")
         val WEATHER_CITY_LON = doublePreferencesKey("weather_city_lon")
@@ -120,6 +124,12 @@ class SettingsDataStore @Inject constructor(
                 runCatching { WeatherPosition.valueOf(name) }.getOrNull()
             } ?: defaults.weatherPosition,
             weatherCityName = prefs[Keys.WEATHER_CITY_NAME],
+            weatherDetail = prefs[Keys.WEATHER_DETAIL]?.let { name ->
+                runCatching { com.glasslauncher.data.model.WeatherDetail.valueOf(name) }.getOrNull()
+            } ?: defaults.weatherDetail,
+            autoWallpaperColors = prefs[Keys.AUTO_WALLPAPER_COLORS] ?: defaults.autoWallpaperColors,
+            swipeLeftPackage = prefs[Keys.SWIPE_LEFT_PKG]?.takeIf { it.isNotBlank() },
+            swipeRightPackage = prefs[Keys.SWIPE_RIGHT_PKG]?.takeIf { it.isNotBlank() },
             weatherCityLat = prefs[Keys.WEATHER_CITY_LAT],
             weatherCityLon = prefs[Keys.WEATHER_CITY_LON],
             showStatusBar = prefs[Keys.SHOW_STATUS_BAR] ?: defaults.showStatusBar,
@@ -384,6 +394,22 @@ class SettingsDataStore @Inject constructor(
                 prefs[Keys.WEATHER_CITY_LAT] = lat
                 prefs[Keys.WEATHER_CITY_LON] = lon
             }
+        }
+    }
+
+    suspend fun updateAutoWallpaperColors(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.AUTO_WALLPAPER_COLORS] = enabled }
+    }
+
+    suspend fun updateWeatherDetail(detail: com.glasslauncher.data.model.WeatherDetail) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.WEATHER_DETAIL] = detail.name }
+    }
+
+    /** left = true for swipe left. Null package turns the gesture off. */
+    suspend fun updateSwipeApp(left: Boolean, packageName: String?) {
+        val key = if (left) Keys.SWIPE_LEFT_PKG else Keys.SWIPE_RIGHT_PKG
+        context.settingsDataStore.edit { prefs ->
+            if (packageName.isNullOrBlank()) prefs.remove(key) else prefs[key] = packageName
         }
     }
 

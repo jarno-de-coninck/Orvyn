@@ -40,12 +40,20 @@ class NotificationRepository @Inject constructor() {
 
     private val replyActions = ConcurrentHashMap<String, Pair<Notification.Action, RemoteInput>>()
 
+    /** Every clearable notification key per app, group summaries included. */
+    @Volatile
+    private var clearableKeysByPackage: Map<String, List<String>> = emptyMap()
+
     fun updateActiveNotifications(active: Array<StatusBarNotification>?) {
         if (active == null) {
             replyActions.clear()
+            clearableKeysByPackage = emptyMap()
             _notificationsByPackage.value = persistentMapOf()
             return
         }
+        clearableKeysByPackage = active
+            .filter { it.isClearable }
+            .groupBy({ it.packageName }, { it.key })
         val map = linkedMapOf<String, InlineNotificationInfo>()
         val newReplies = HashMap<String, Pair<Notification.Action, RemoteInput>>()
         // Newest first, skip ongoing media/foreground-service notifications
@@ -102,12 +110,22 @@ class NotificationRepository @Inject constructor() {
         }.getOrDefault(false)
     }
 
+    /**
+     * Clears the app's notifications from the shade, not just the one shown in the preview:
+     * apps post several plus a group summary, and clearing one left the rest behind.
+     */
     fun dismissNotification(key: String) {
+        val pkg = _notificationsByPackage.value.values.firstOrNull { it.key == key }?.packageName
+        val keys = keysToClear(key, pkg, clearableKeysByPackage)
         // Optimistic instant removal
-        val updated = _notificationsByPackage.value.filterValues { it.key != key }.toImmutableMap()
-        _notificationsByPackage.value = updated
-        if (!com.glasslauncher.system.GlassNotificationListenerService.cancelByKey(key)) {
-            cancelCallback?.invoke(key)
+        _notificationsByPackage.value = _notificationsByPackage.value
+            .filterKeys { it != pkg }
+            .filterValues { it.key != key }
+            .toImmutableMap()
+        keys.forEach { k ->
+            if (!com.glasslauncher.system.GlassNotificationListenerService.cancelByKey(k)) {
+                cancelCallback?.invoke(k)
+            }
         }
     }
 
@@ -119,4 +137,10 @@ class NotificationRepository @Inject constructor() {
     init {
         instance = this
     }
+}
+
+/** The shown notification plus every other clearable one from the same app. */
+internal fun keysToClear(shownKey: String, packageName: String?, clearableByPackage: Map<String, List<String>>): List<String> {
+    val sameApp = packageName?.let { clearableByPackage[it] }.orEmpty()
+    return (listOf(shownKey) + sameApp).distinct()
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -101,6 +102,7 @@ fun PopupFolderOverlay(
     onAddAppToFolder: (AppInfo) -> Unit,
     onRemoveAppFromFolder: (AppInfo) -> Unit,
     onRename: (String) -> Unit,
+    onChangeIcon: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var isEditing by remember { mutableStateOf(false) }
@@ -132,7 +134,9 @@ fun PopupFolderOverlay(
     ) {
         val screenHeightPx = with(density) { maxHeight.toPx() }
         val topSafePx = with(density) { 56.dp.toPx() }
-        val bottomSafePx = with(density) { 56.dp.toPx() }
+        // Keep the card above the keyboard while renaming (the window itself never resizes for it)
+        val imeBottomPx = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density).toFloat()
+        val bottomSafePx = maxOf(with(density) { 56.dp.toPx() }, imeBottomPx + with(density) { 12.dp.toPx() })
         val effectiveAnchor = if (anchorYPx > 0f) anchorYPx else screenHeightPx * 0.5f
         val maxTopPx = (screenHeightPx - bottomSafePx - cardHeightPx).coerceAtLeast(topSafePx)
         val topOffsetPx = (effectiveAnchor - cardHeightPx * 0.5f).coerceIn(topSafePx, maxTopPx)
@@ -182,7 +186,7 @@ fun PopupFolderOverlay(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = !isAddingApp) { isRenaming = true }
+                                .clickable(enabled = !isAddingApp) { onChangeIcon() }
                         ) {
                             SquircleAppIcon(
                                 app = parentApp,

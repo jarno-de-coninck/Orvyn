@@ -79,12 +79,21 @@ class SavedThemeRepository @Inject constructor(
         _savedThemes.value = loaded
     }
 
-    suspend fun saveCurrentTheme(name: String, settings: LauncherSettings): SavedTheme = withContext(Dispatchers.IO) {
+    /**
+     * [currentWallpaper] is the image Orvyn last set on the home screen (Android 14 doesn't let apps
+     * read the wallpaper itself). A private copy is kept so applying the theme can set it again.
+     */
+    suspend fun saveCurrentTheme(name: String, settings: LauncherSettings, currentWallpaper: File? = null): SavedTheme = withContext(Dispatchers.IO) {
         val cleanName = name.trim().ifBlank { "My Theme ${_savedThemes.value.size + 1}" }
         val id = "theme_${System.currentTimeMillis()}"
 
         // Preserve a dedicated copy of any custom photo wallpaper so later changes never overwrite it
         val preservedWallpaperPath: String? = when {
+            currentWallpaper != null && currentWallpaper.exists() -> {
+                val copy = File(dir, "wall_$id.webp")
+                runCatching { currentWallpaper.copyTo(copy, overwrite = true) }
+                if (copy.exists()) copy.absolutePath else null
+            }
             settings.wallpaperFilePath.isNullOrBlank() -> null
             settings.wallpaperFilePath == "__STOCK__" -> "__STOCK__"
             settings.wallpaperFilePath.startsWith("__THEME__:") -> settings.wallpaperFilePath
@@ -143,6 +152,8 @@ class SavedThemeRepository @Inject constructor(
             isDarkWallpaper = theme.paletteIsDark
         )
         settingsDataStore.updateWallpaper(theme.wallpaperPath, palette)
+        // A saved theme brings its own colors, so stop following the wallpaper's
+        settingsDataStore.updateAutoWallpaperColors(false)
         settingsDataStore.updateGlassStyle(
             blurDp = theme.glassBlurRadiusDp,
             tintAlpha = theme.glassTintAlpha,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,8 +24,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -80,15 +81,15 @@ fun AppActionSheetOverlay(
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     onOpenPopupFolder: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
     onToggleFavorite: () -> Unit,
     onRename: (String?) -> Unit,
     onHide: () -> Unit,
     onAppInfo: () -> Unit,
     canUninstall: Boolean,
     onUninstall: () -> Unit,
-    onOpenLayoutEditMode: () -> Unit,
+    hasCustomIcon: Boolean,
+    onChangeIcon: () -> Unit,
+    onResetIcon: () -> Unit,
     onOpenLauncherSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -111,7 +112,9 @@ fun AppActionSheetOverlay(
     ) {
         val screenHeightPx = with(density) { maxHeight.toPx() }
         val topSafePx = with(density) { 56.dp.toPx() }
-        val bottomSafePx = with(density) { 56.dp.toPx() }
+        // Keep the card above the keyboard while renaming (the window itself never resizes for it)
+        val imeBottomPx = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density).toFloat()
+        val bottomSafePx = maxOf(with(density) { 56.dp.toPx() }, imeBottomPx + with(density) { 12.dp.toPx() })
         val effectiveAnchor = if (anchorYPx > 0f) anchorYPx else screenHeightPx * 0.5f
         val maxTopPx = (screenHeightPx - bottomSafePx - cardHeightPx).coerceAtLeast(topSafePx)
         val topOffsetPx = (effectiveAnchor - cardHeightPx * 0.5f).coerceIn(topSafePx, maxTopPx)
@@ -149,7 +152,7 @@ fun AppActionSheetOverlay(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable(enabled = isFavorite) { isRenaming = true }
+                            .clickable { onChangeIcon() }
                     ) {
                         SquircleAppIcon(
                             app = app,
@@ -162,19 +165,49 @@ fun AppActionSheetOverlay(
                         )
                     }
                     Spacer(Modifier.width(12.dp))
-                    InlineEditableTitle(
-                        text = app.label,
-                        isEditing = isRenaming && isFavorite,
-                        editable = isFavorite,
-                        accent = Color(settings.palette.accentArgb),
-                        fontSize = 16.sp,
-                        onStartEditing = { isRenaming = true },
-                        onSave = { newName ->
-                            onRename(newName)
-                            isRenaming = false
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        InlineEditableTitle(
+                            text = app.label,
+                            isEditing = isRenaming && isFavorite,
+                            editable = isFavorite,
+                            accent = Color(settings.palette.accentArgb),
+                            fontSize = 16.sp,
+                            onStartEditing = { isRenaming = true },
+                            onSave = { newName ->
+                                onRename(newName)
+                                isRenaming = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (!isRenaming) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = when {
+                                        hasCustomIcon -> "Tap to edit"
+                                        isFavorite -> "Tap icon or name to edit"
+                                        else -> "Tap icon to change it"
+                                    },
+                                    color = Color.White.copy(alpha = 0.55f),
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1
+                                )
+                                if (hasCustomIcon) {
+                                    Text(" · ", color = Color.White.copy(alpha = 0.40f), fontSize = 11.5.sp)
+                                    Text(
+                                        text = "Reset icon",
+                                        color = Color(settings.palette.accentArgb),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .clickable { onResetIcon() }
+                                            .padding(vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(4.dp))
@@ -207,41 +240,35 @@ fun AppActionSheetOverlay(
                     modifier = Modifier.padding(top = 4.dp)
                 )
 
-                // Footer: reorder arrows for favorites, plus small links
-                val accent = Color(settings.palette.accentArgb)
+                // One quiet row to the launcher settings (per-app actions stay above)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onDismiss(); onOpenLauncherSettings() }
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isFavorite) {
-                        SmallIconButton(Icons.Rounded.ArrowUpward, "Move up") { onDismiss(); onMoveUp() }
-                        Spacer(Modifier.width(6.dp))
-                        SmallIconButton(Icons.Rounded.ArrowDownward, "Move down") { onDismiss(); onMoveDown() }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = "↕ Spacing",
-                        color = Color.White.copy(alpha = 0.80f),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onDismiss(); onOpenLayoutEditMode() }
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.80f),
+                        modifier = Modifier.size(18.dp)
                     )
+                    Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "Settings ›",
-                        color = accent,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onDismiss(); onOpenLauncherSettings() }
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                        text = "Home settings",
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.55f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -284,19 +311,6 @@ private fun RoundAction(
     }
 }
 
-@Composable
-private fun SmallIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.White.copy(alpha = 0.08f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = description, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
-    }
-}
 
 /**
  * A title that turns into a text field in the same spot when tapped. Saves on the keyboard's

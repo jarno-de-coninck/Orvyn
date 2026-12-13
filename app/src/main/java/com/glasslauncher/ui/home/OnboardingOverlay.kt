@@ -336,13 +336,13 @@ fun OnboardingOverlay(
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.Lock,
-                                title = "Hold & drag vinyl · Double-tap space",
-                                subtitle = "Scrub music timeline smoothly, or double-tap wallpaper to lock"
+                                title = "Hold or double-tap empty space",
+                                subtitle = "Hold to open Settings, double-tap to lock. Hold and drag the music disc to scrub"
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.TouchApp,
                                 title = "Long-press any app",
-                                subtitle = "Pin, rename, hide, uninstall, or open ↕ Spacing and Orvyn Settings"
+                                subtitle = "Rename, change the icon, hide or uninstall. Keep holding and drag to reorder"
                             )
                         }
 

@@ -105,6 +105,14 @@ enum class SwipeDownAction(val displayName: String) {
     NONE("Off")
 }
 
+/** What the small line next to the temperature shows. */
+enum class WeatherDetail(val displayName: String) {
+    RAIN("Rain"),
+    FEELS_LIKE("Feels like"),
+    WIND("Wind"),
+    NONE("Off")
+}
+
 enum class WeatherPosition(val displayName: String) {
     RIGHT("Top Right"),
     INLINE("With Date")
@@ -141,6 +149,12 @@ data class LauncherSettings(
     val showDateInHeader: Boolean = true,
     val showWeatherInHeader: Boolean = true,
     val weatherPosition: WeatherPosition = WeatherPosition.RIGHT,
+    val weatherDetail: WeatherDetail = WeatherDetail.RAIN,
+    /** Accent and glass tint follow the Android wallpaper's colors. Off once you pick an accent yourself. */
+    val autoWallpaperColors: Boolean = true,
+    /** Apps opened by swiping left / right on empty Home space. Null = off. */
+    val swipeLeftPackage: String? = null,
+    val swipeRightPackage: String? = null,
     /** Fixed weather city chosen by the user. When set, Orvyn never reads the device location. */
     val weatherCityName: String? = null,
     val weatherCityLat: Double? = null,

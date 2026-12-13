@@ -10,11 +10,25 @@ All notable changes to Orvyn Launcher are documented here.
 - **Private Drawer Search**: Nothing you type is sent online while it still matches an app or contact. Google suggestions only appear for real web searches.
 - **Smarter App Ranking**: Apps whose name starts with what you type come first, then word matches, then anywhere in the name, then small typos.
 - **Bigger Vinyl Disc**: The music player disc is slightly larger.
-- **Compact Long-Press Menu**: One row of equal round buttons (Pin, Folder, Hide, Info, Uninstall). Tap the app name to rename a favorite. Spacing and Home settings moved to small links at the bottom.
+- **Cleaner Long-Press Menu**: Three clear parts: the app (tap its icon or name to edit), one row of equal round actions with Uninstall last in red, and a single Home settings row. Move up/down is replaced by hold and drag. Hold empty Home space to open Settings too.
 - **Matching Widget Cards**: The music player, weather, agenda and Android widgets share one glass card look. Turn it on or off with **Glass Card Behind Widgets** in Settings → Widgets & Media. Long artist lines now end with … instead of scrolling.
 - **See-Through Pop-Ups Again**: Menus, folders and sheets are frosted and let your blurred wallpaper show through instead of a solid tint. Crystal, Smoked and Obsidian look clearly different again, and Glass Blur controls how strongly the wallpaper behind pop-ups is blurred.
 - **Tutorial Blocks the Home Screen**: Swipes during the tutorial, What's New and other sheets no longer open the drawer or notification shade behind them.
-- **Rename in Place**: Tap an app's icon or name in the long-press menu, or a folder's title in its pop-up, to rename it right there.
+- **Custom Icons**: Tap an app's icon in the long-press menu, or a folder's icon in its pop-up, to pick any picture as its icon. Reset icon brings back the original.
+- **Hold and Drag to Reorder**: Hold an app on Home and drag it up or down to move it. The menu closes as soon as you start dragging.
+- **Colors from Wallpaper**: Orvyn's accent and glass tint now follow your Android wallpaper and update when it changes. Picking an accent or theme yourself turns this off; switch it back on in Settings → Colors & Liquid Glass.
+- **Themes Page**: A new Themes page in Settings shows Orvyn's built-in themes and your saved themes in one place.
+- **Clearing Notifications Works**: Clearing a notification from an app's preview now removes all of that app's notifications from the shade, not just the newest one.
+- **Tidier Settings**: Gestures, Widgets & Media and Home & Drawer each have their own page. Every gesture uses the same row: what you do, and what it does underneath.
+- **Lock Gestures Explain Themselves**: If Orvyn's accessibility service is off, double-tap (or swipe down set to Lock) tells you and opens the page to turn it on, instead of doing nothing.
+- **Swipe Down Fixed**: Swipe down on Home now opens the notification shade even when the Accessibility service is off.
+- **Swipe Left and Right**: Optionally open any app by swiping left or right on empty Home space (Settings → Widgets, Gestures & Drawer).
+- **Weather Line Options**: Choose what shows next to the temperature: rain, feels-like temperature, wind, or nothing.
+- **Wallpaper Editor**: Settings → Wallpaper → Set Wallpaper Photo asks Home, Lock or Both, then lets you pinch to zoom and drag to place the photo before applying.
+- **Wallpaper History**: Your recent wallpapers appear under the button. Tap one to put it back exactly as it was cropped, on the same screens; hold to remove it.
+- **Theme Previews**: Built-in and saved themes show as mini Home screens with their clock font, colors, and your own apps in the theme's icon style.
+- **Saved Themes Keep Their Wallpaper**: Saving a theme stores the last wallpaper you set through Orvyn, and applying the theme sets it again.
+- **Rename in Place**: Tap an app's name in the long-press menu, or a folder's title in its pop-up, to rename it right there. The menu moves up above the keyboard while you type.
 - **Frosted Widget Stack Sheet**: The widget manager now uses the same glass look as the rest of Orvyn.
 - **Live Player Style Previews**: Settings → Widgets & Media has a swipeable live preview of the music player. Swipe left or right to switch styles.
 - **Drawer Top Match**: The first search result is highlighted (Enter opens it), with a small note that nothing leaves your phone while an app matches.

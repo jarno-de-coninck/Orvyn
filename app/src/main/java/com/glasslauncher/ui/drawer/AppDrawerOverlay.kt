@@ -279,9 +279,11 @@ fun AppDrawerOverlay(
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
                             Text(
-                                text = "Search apps, Play Store, Google…",
+                                text = "Search apps and the web",
                                 color = Color.White.copy(alpha = 0.48f),
-                                fontSize = 14.5.sp
+                                fontSize = 14.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         BasicTextField(

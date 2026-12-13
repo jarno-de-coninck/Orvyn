@@ -31,6 +31,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -79,6 +80,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -169,6 +172,11 @@ fun HomeScreen(
     var activeScrubLetter by remember { mutableStateOf<Char?>(null) }
     var isSettingsOpen by remember { mutableStateOf(false) }
     var isLookPreviewOpen by remember { mutableStateOf(false) }
+    var lookPreviewStart by remember { mutableStateOf<Int?>(null) }
+    // Hold-and-drag reorder of home apps
+    var reorderKey by remember { mutableStateOf<String?>(null) }
+    var reorderOffsetY by remember { mutableFloatStateOf(0f) }
+    var reorderPitchPx by remember { mutableFloatStateOf(1f) }
     var isLayoutEditMode by remember { mutableStateOf(false) }
     var isWidgetManagerOpen by remember { mutableStateOf(false) }
     var isCalendarPopupOpen by remember { mutableStateOf(false) }
@@ -180,6 +188,8 @@ fun HomeScreen(
     var actionSheetApp by remember { mutableStateOf<AppInfo?>(null) }
     var overlayAnchorY by remember { mutableFloatStateOf(0f) }
     val citySearch by viewModel.citySearch.collectAsStateWithLifecycle()
+    val pendingWallpaper by viewModel.pendingWallpaper.collectAsStateWithLifecycle()
+    val wallpaperHistory by viewModel.wallpaperHistory.collectAsStateWithLifecycle()
     var pendingBindWidget by remember { mutableStateOf<Pair<Int, AvailableWidgetInfo>?>(null) }
 
     // Continuous 0f (closed) .. 1f (open) drawer progress
@@ -279,6 +289,27 @@ fun HomeScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) viewModel.onWallpaperPicked(uri)
+    }
+
+    // Settings asks "Home, Lock or Both" first, then this picker runs with that choice
+    var wallpaperTarget by remember { mutableStateOf(true to false) }
+    val wallpaperTargetPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val (home, lock) = wallpaperTarget
+            viewModel.onWallpaperPhotoChosen(uri, home, lock)
+        }
+    }
+
+    // Tapping an app's or folder's icon picks a picture for it
+    var iconPickTarget by remember { mutableStateOf<AppInfo?>(null) }
+    val iconPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val target = iconPickTarget
+        if (uri != null && target != null) viewModel.setCustomIcon(target, uri)
+        iconPickTarget = null
     }
 
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
@@ -390,13 +421,41 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(settings.doubleTapToLock, isHomeInteractive, isLayoutEditMode, anyOverlayOpen) {
+                .pointerInput(settings.doubleTapToLock, isHomeInteractive, isLayoutEditMode, anyOverlayOpen, settings.hapticFeedbackEnabled) {
                     detectTapGestures(
+                        onLongPress = {
+                            if (isHomeInteractive && !isLayoutEditMode && !anyOverlayOpen) {
+                                if (settings.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                isSettingsOpen = true
+                            }
+                        },
                         onDoubleTap = {
                             if (settings.doubleTapToLock && isHomeInteractive && !isLayoutEditMode && !anyOverlayOpen) {
-                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                viewModel.triggerLockScreen()
+                                if (viewModel.triggerLockScreen() && settings.hapticFeedbackEnabled) {
+                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                }
                             }
+                        }
+                    )
+                }
+                // Optional: swipe left / right on empty Home space opens a chosen app
+                .pointerInput(anyOverlayOpen, isLayoutEditMode, settings.swipeLeftPackage, settings.swipeRightPackage) {
+                    if (settings.swipeLeftPackage == null && settings.swipeRightPackage == null) return@pointerInput
+                    var totalDx = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { totalDx = 0f },
+                        onHorizontalDrag = { _, dx -> totalDx += dx },
+                        onDragEnd = {
+                            if (!anyOverlayOpen && !isLayoutEditMode && isHomeInteractive &&
+                                kotlin.math.abs(totalDx) > swipeThresholdPx
+                            ) {
+                                val pkg = if (totalDx < 0f) settings.swipeLeftPackage else settings.swipeRightPackage
+                                if (pkg != null) {
+                                    if (settings.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    viewModel.launchPackage(pkg)
+                                }
+                            }
+                            totalDx = 0f
                         }
                     )
                 }
@@ -441,7 +500,7 @@ fun HomeScreen(
                                 when (settings.swipeDownAction) {
                                     com.glasslauncher.data.model.SwipeDownAction.NOTIFICATIONS -> viewModel.expandNotificationShade()
                                     com.glasslauncher.data.model.SwipeDownAction.SEARCH -> animateDrawerTo(1f)
-                                    com.glasslauncher.data.model.SwipeDownAction.LOCK_SCREEN -> viewModel.triggerLockScreen()
+                                    com.glasslauncher.data.model.SwipeDownAction.LOCK_SCREEN -> { viewModel.triggerLockScreen() }
                                     com.glasslauncher.data.model.SwipeDownAction.NONE -> Unit
                                 }
                                 scope.launch {
@@ -804,9 +863,25 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(settings.appListSpacingDp.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    val canReorder = !isLayoutEditMode && activeScrubLetter == null &&
+                        !(settings.useMostUsedApps && mostUsedApps.isNotEmpty())
+                    val spacingPx = with(density) { settings.appListSpacingDp.dp.toPx() }
                     displayedApps.forEach { app ->
                         val hasFolder = uiState.folderAppsByParent[app.componentKey]?.isNotEmpty() == true
                         val inlineNotif = if (settings.showNotificationPreviews) notifications[app.packageName] else null
+                        val isDraggingThis = reorderKey == app.componentKey
+                        Box(
+                            modifier = Modifier
+                                .onSizeChanged { reorderPitchPx = it.height + spacingPx }
+                                .zIndex(if (isDraggingThis) 1f else 0f)
+                                .graphicsLayer {
+                                    if (isDraggingThis) {
+                                        translationY = reorderOffsetY
+                                        scaleX = 1.03f
+                                        scaleY = 1.03f
+                                    }
+                                }
+                        ) {
                         HomeAppRow(
                             app = app,
                             hasFolderItems = hasFolder,
@@ -838,8 +913,21 @@ fun HomeScreen(
                                 overlayAnchorY = anchorY
                                 popupFolderParent = app
                             },
-                            onDismissNotification = { key -> viewModel.dismissNotification(key) }
+                            onDismissNotification = { key -> viewModel.dismissNotification(key) },
+                            reorderEnabled = canReorder,
+                            onReorderMove = { dy ->
+                                actionSheetApp = null
+                                reorderKey = app.componentKey
+                                reorderOffsetY = dy
+                            },
+                            onReorderEnd = {
+                                val delta = reorderSteps(reorderOffsetY, reorderPitchPx)
+                                if (delta != 0) viewModel.moveFavorite(app, delta)
+                                reorderKey = null
+                                reorderOffsetY = 0f
+                            }
                         )
+                        }
                     }
                 }
                     if (isLayoutEditMode) {
@@ -1011,6 +1099,10 @@ fun HomeScreen(
                         onAddAppToFolder = { child -> viewModel.addAppToFolder(activeFolderApp, child) },
                         onRemoveAppFromFolder = { child -> viewModel.removeAppFromFolder(activeFolderApp, child) },
                         onRename = { newName -> viewModel.renameFavorite(activeFolderApp, newName) },
+                        onChangeIcon = {
+                            iconPickTarget = activeFolderApp
+                            iconPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
                         onDismiss = { popupFolderParent = null }
                     )
                 }
@@ -1038,18 +1130,18 @@ fun HomeScreen(
                             animateDrawerTo(0f)
                             popupFolderParent = sheetApp
                         },
-                        onMoveUp = { viewModel.moveFavorite(sheetApp, -1) },
-                        onMoveDown = { viewModel.moveFavorite(sheetApp, 1) },
                         onToggleFavorite = { viewModel.toggleFavorite(sheetApp) },
                         onRename = { newName -> viewModel.renameFavorite(sheetApp, newName) },
                         onHide = { viewModel.hideApp(sheetApp) },
                         onAppInfo = { viewModel.openAppInfo(sheetApp) },
                         canUninstall = remember(sheetApp) { viewModel.canUninstall(sheetApp) },
                         onUninstall = { viewModel.uninstallApp(sheetApp) },
-                        onOpenLayoutEditMode = {
-                            animateDrawerTo(0f)
-                            isLayoutEditMode = true
+                        hasCustomIcon = remember(sheetApp, com.glasslauncher.system.CustomIconRevision.value) { viewModel.hasCustomIcon(sheetApp) },
+                        onChangeIcon = {
+                            iconPickTarget = sheetApp
+                            iconPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
+                        onResetIcon = { viewModel.resetCustomIcon(sheetApp) },
                         onOpenLauncherSettings = {
                             animateDrawerTo(0f)
                             isSettingsOpen = true
@@ -1104,15 +1196,22 @@ fun HomeScreen(
                     isCheckingUpdates = isCheckingUpdates,
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
-                    onPickWallpaper = {
-                        photoPicker.launch(
+                    wallpaperHistory = wallpaperHistory,
+                    onApplyWallpaperHistory = viewModel::applyWallpaperFromHistory,
+                    onDeleteWallpaperHistory = viewModel::deleteWallpaperFromHistory,
+                    onPickWallpaperPhoto = { home, lock ->
+                        wallpaperTarget = home to lock
+                        wallpaperTargetPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
                     onSaveTheme = viewModel::saveCurrentTheme,
                     onApplySavedTheme = viewModel::applySavedTheme,
                     onDeleteSavedTheme = viewModel::deleteSavedTheme,
-                    onOpenLookPreview = { isLookPreviewOpen = true },
+                    onOpenLookPreviewAt = { index ->
+                        lookPreviewStart = index
+                        isLookPreviewOpen = true
+                    },
                     onOpenLayoutEditMode = {
                         isSettingsOpen = false
                         isLayoutEditMode = true
@@ -1122,6 +1221,7 @@ fun HomeScreen(
                     onExportBackup = { exportBackupLauncher.launch("orvyn-backup.json") },
                     onImportBackup = { importBackupLauncher.launch(arrayOf("application/json")) },
                     onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
+                    accessibilityOn = permissions.hasAccessibility,
                     onCheckUpdates = viewModel::checkForUpdates,
                     onDownloadUpdate = { _ -> viewModel.installAvailableUpdate() },
                     updateDownloadProgress = updateDownloadProgress,
@@ -1138,11 +1238,14 @@ fun HomeScreen(
                     onSetParallax = viewModel::setParallaxEnabled,
                     onSetParallaxIntensity = viewModel::setParallaxIntensity,
                     onSetAccentColor = viewModel::setAccentColor,
+                    onSetAutoWallpaperColors = viewModel::setAutoWallpaperColors,
                     onSetClockStyle = viewModel::setClockStyle,
                     onSetClockSizeScale = viewModel::setClockSizeScale,
                     onSetUse24HourClock = viewModel::setUse24HourClock,
                     onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
                     onSetWeatherPosition = viewModel::setWeatherPosition,
+                    onSetWeatherDetail = viewModel::setWeatherDetail,
+                    onSetSwipeApp = viewModel::setSwipeApp,
                     onOpenWeatherLocation = { isWeatherLocationOpen = true },
                     onSetClockLaunchPackage = viewModel::setClockLaunchPackage,
                     onSetCalendarPillEnabled = viewModel::setCalendarPillEnabled,
@@ -1202,7 +1305,8 @@ fun HomeScreen(
                         isLookPreviewOpen = false
                         isSettingsOpen = false
                     },
-                    onDismiss = { isLookPreviewOpen = false }
+                    onDismiss = { isLookPreviewOpen = false },
+                    startIndex = lookPreviewStart
                 )
             }
             // 10b. Weather location picker (search field pinned to the top so the keyboard never covers it)
@@ -1232,6 +1336,21 @@ fun HomeScreen(
                         viewModel.onCitySearchChanged("")
                         isWeatherLocationOpen = false
                     }
+                )
+            }
+
+            // 10c. Wallpaper zoom & position editor (after picking a photo)
+            pendingWallpaper?.let { pending ->
+                com.glasslauncher.ui.wallpaper.WallpaperCropOverlay(
+                    bitmap = pending.bitmap,
+                    targetLabel = when {
+                        pending.home && pending.lock -> "Both"
+                        pending.lock -> "Lock Screen"
+                        else -> "Home Screen"
+                    },
+                    accent = Color(settings.palette.accentArgb),
+                    onApply = { box, w, h -> viewModel.applyPendingWallpaper(box, w, h) },
+                    onCancel = viewModel::cancelPendingWallpaper
                 )
             }
 
@@ -1886,7 +2005,8 @@ private fun ClockAndCalendarHeader(
                             )
                         )
                     }
-                    val subtitle = if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
+                    val subtitle = weatherExtraLabel(settings.weatherDetail, weather)
+                        ?: if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
                     if (subtitle.isNotBlank()) {
                         Spacer(Modifier.height(1.dp))
                         AnimatedContent(
@@ -2000,8 +2120,9 @@ private fun ClockAndCalendarHeader(
                                 color = Color.White.copy(alpha = 0.90f),
                                 fontSize = 13.5.sp
                             )
-                            val sub = if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
-                            if (sub.isNotBlank() && (weather.isRaining || weather.maxRainChanceNext6h >= 30)) {
+                            val custom = weatherExtraLabel(settings.weatherDetail, weather)
+                            val sub = custom ?: if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
+                            if (sub.isNotBlank() && (custom != null || weather.isRaining || weather.maxRainChanceNext6h >= 30)) {
                                 Text(
                                     text = sub,
                                     color = accentColor.copy(alpha = 0.92f),
@@ -2140,11 +2261,16 @@ private fun HomeAppRow(
     onLaunch: (Float) -> Unit,
     onLongPress: (Float) -> Unit,
     onOpenPopupFolder: (Float) -> Unit,
-    onDismissNotification: (String) -> Unit
+    onDismissNotification: (String) -> Unit,
+    reorderEnabled: Boolean = false,
+    onReorderMove: (Float) -> Unit = {},
+    onReorderEnd: () -> Unit = {}
 ) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     var rowCenterY by remember { mutableFloatStateOf(0f) }
+    // Set when a hold opened the menu, so letting go doesn't also count as a tap that opens the app
+    var holdConsumed by remember { mutableStateOf(false) }
 
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -2198,6 +2324,42 @@ private fun HomeAppRow(
                     }
                 )
             }
+            // Hold opens the menu; keep holding and drag up/down to reorder (menu closes as you move)
+            .then(
+                if (reorderEnabled) {
+                    Modifier.pointerInput(app.componentKey) {
+                        var dy = 0f
+                        var dragging = false
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                dy = 0f
+                                dragging = false
+                                holdConsumed = true
+                                if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                onLongPress(rowCenterY)
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dy += amount.y
+                                if (!dragging && kotlin.math.abs(dy) > 24f) dragging = true
+                                if (dragging) onReorderMove(dy)
+                            },
+                            onDragEnd = {
+                                if (dragging) onReorderEnd()
+                                dy = 0f
+                                dragging = false
+                                holdConsumed = false
+                            },
+                            onDragCancel = {
+                                if (dragging) onReorderEnd()
+                                dy = 0f
+                                dragging = false
+                                holdConsumed = false
+                            }
+                        )
+                    }
+                } else Modifier
+            )
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -2207,10 +2369,14 @@ private fun HomeAppRow(
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = { onLaunch(rowCenterY) },
-                onLongClick = {
-                    if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    onLongPress(rowCenterY)
+                onClick = {
+                    if (holdConsumed) holdConsumed = false else onLaunch(rowCenterY)
+                },
+                onLongClick = if (reorderEnabled) null else {
+                    {
+                        if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        onLongPress(rowCenterY)
+                    }
                 }
             )
             .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -2328,3 +2494,21 @@ private fun HomeAppRow(
 
 /** Window blur behind pop-ups for a Glass Blur setting in dp. */
 internal fun windowBlurRadiusPx(glassBlurDp: Float): Int = (glassBlurDp * 3.5f).toInt().coerceIn(12, 110)
+
+/**
+ * The small line next to the temperature for a chosen detail. Null means "use the rain line"
+ * (which keeps its own when-and-how-hard logic); an empty string hides the line.
+ */
+internal fun weatherExtraLabel(
+    detail: com.glasslauncher.data.model.WeatherDetail,
+    weather: com.glasslauncher.data.repository.LiveWeatherInfo
+): String? = when (detail) {
+    com.glasslauncher.data.model.WeatherDetail.RAIN -> null
+    com.glasslauncher.data.model.WeatherDetail.FEELS_LIKE -> weather.feelsLikeC?.let { "Feels like $it°" } ?: ""
+    com.glasslauncher.data.model.WeatherDetail.WIND -> weather.windKmh?.let { "Wind $it km/h" } ?: ""
+    com.glasslauncher.data.model.WeatherDetail.NONE -> ""
+}
+
+/** How many rows a dragged app moves for a drag distance and row height (rounded to the nearest row). */
+internal fun reorderSteps(offsetY: Float, rowPitchPx: Float): Int =
+    if (rowPitchPx <= 0f) 0 else kotlin.math.round(offsetY / rowPitchPx).toInt()
