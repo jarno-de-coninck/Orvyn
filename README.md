@@ -23,11 +23,14 @@
 
 ## Features
 
-- **One-handed home layout**: vertical favorites (or automatic Most Used Apps) list, right-edge alphabet scrubber, swipe-right pop-up folders with app shortcuts, and a live drag-to-adjust Spacing Editor with exact `0dp` rulers.
-- **Liquid Glass & 16 full-screen themes**: keep your current Android wallpaper, use a 3D gyroscope parallax photo, or switch between 16 built-in full-screen themes that set the system wallpaper, glass tint, clock style, and icon filter together. Snapshot and restore custom setups anytime under Saved Themes.
+- **One-handed home layout**: vertical favorites (or automatic Most Used Apps) list, right-edge alphabet scrubber, swipe-right pop-up folders with app shortcuts, hold and drag to reorder, and a live drag-to-adjust Spacing Editor with exact `0dp` rulers.
+- **Long-press menu**: pin, folder, hide, app info and uninstall in one row. Tap the icon to give any app or folder a custom picture, or the name to rename it in place.
+- **Your wallpaper, your colors**: Orvyn always shows your Android wallpaper and takes its accent and glass tint from it. Set a photo for Home, Lock or both with a zoom and position editor, and restore any recent wallpaper in one tap.
+- **Themes**: 16 built-in themes and your own saved looks, each previewed as a mini Home screen with its clock font, colors and icon style.
 - **Floating vinyl media player & widgets**: spinning vinyl art with hold-and-drag timeline scrubbing (including magnetic snap-back) and an AGSL dissolve transition on track changes. Stack third-party Android widgets alongside it.
-- **Weather, rain forecast & calendar**: clean clock/weather header (Top Right or inline With Date) with a scrollable 24-hour and 7-day forecast, plus a smart-shortened next-event line with room/location.
-- **Fast search drawer**: swipe up anywhere to search apps, contacts (call/WhatsApp), quick toggles (flashlight/sound), offline math and unit conversions, live currency rates, and Wikipedia summaries.
+- **Weather, rain forecast & calendar**: clean clock/weather header with a 24-hour and 7-day forecast. Choose what shows next to the temperature (rain, feels like, wind or nothing), and use your approximate location or a fixed city.
+- **Fast search drawer**: swipe up anywhere to search apps, contacts (call/WhatsApp), quick toggles (flashlight/sound), offline math and unit conversions, live currency rates, and Wikipedia summaries. Apps that start with what you type come first, and nothing is sent online while an app matches.
+- **Gestures**: swipe down for notifications, search or lock; optional swipe left and right to open any app; double-tap to lock; hold empty space for Settings.
 - **Icon engine**: Android 13+ monochrome/foreground glyph extraction across 6 shapes (`Pebble`, `Squircle`, `Circle`, `Rounded`, `Square`, `Teardrop`) and 7 built-in styles (`Liquid Glass`, `Original`, `Monochrome`, `Keycap`, `Cyber Neon`, `Game Boy`, `CRT`), plus third-party icon pack support.
 - **In-app updates & backups**: checks GitHub Releases automatically in the background with direct in-app APK installation, plus JSON export/import for settings.
 
@@ -47,8 +50,9 @@ Everything stays local on your phone. No analytics, no accounts, no tracking ser
 - **Internet**: used only for optional features (Open-Meteo weather, Google Suggest, Frankfurter currency rates, Wikipedia cards, and GitHub Releases update checks).
 - **Calendar** *(optional)*: reads upcoming events and locations from Android's local CalendarProvider.
 - **Contacts** *(optional)*: searches local contacts in the app drawer.
+- **Location** *(optional)*: approximate location only, rounded to about 1 km, for local weather. Set a fixed city instead and it is never read.
 - **Notification Access** *(optional)*: powers the media player controls and inline notification previews/quick-reply.
-- **Accessibility Service** *(optional)*: used only for the swipe-down notification shade and double-tap lock gestures.
+- **Accessibility Service** *(optional)*: used only to lock the screen with a gesture.
 
 ## Build from source
 
