@@ -33,7 +33,9 @@ data class LoadedAppIcon(
     val glyphBitmap: ImageBitmap,
     val isFromIconPack: Boolean,
     /** A picture the user picked for this app or folder; always drawn as-is. */
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    /** The app's own colored artwork with its background removed (the Sticker style). */
+    val stickerBitmap: ImageBitmap? = null
 )
 
 /** Bumped whenever a custom icon changes so every icon on screen reloads. */
@@ -229,10 +231,12 @@ class IconPackManager @Inject constructor(
             val drawable = packDrawable ?: fallbackLoader() ?: return@withContext null
             val fullBitmap = drawable.toFullColorBitmap(144)
             val glyphBitmap = drawable.toPureWhiteGlyphBitmap(144)
+            val stickerBitmap = runCatching { drawable.toColorCutoutBitmap(144) }.getOrNull()
             val loaded = LoadedAppIcon(
                 bitmap = fullBitmap.asImageBitmap(),
                 glyphBitmap = glyphBitmap.asImageBitmap(),
-                isFromIconPack = isThemed
+                isFromIconPack = isThemed,
+                stickerBitmap = stickerBitmap?.asImageBitmap()
             )
             iconCache.put(cacheKey, loaded)
             loaded
@@ -282,6 +286,48 @@ class IconPackManager @Inject constructor(
             }
         }
         return candidates.firstNotNullOfOrNull { packageToDrawable[it] }
+    }
+
+    /**
+     * The app's own artwork in full color with no background: the adaptive foreground layer, or a
+     * legacy icon with its flat corner color keyed out. Used by the Sticker style.
+     */
+    private fun Drawable.toColorCutoutBitmap(sizePx: Int): Bitmap {
+        var raw = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(raw)
+        if (this is AdaptiveIconDrawable && foreground != null) {
+            val bleed = (sizePx * 0.16f).toInt()
+            foreground.setBounds(-bleed, -bleed, sizePx + bleed, sizePx + bleed)
+            foreground.draw(c)
+            // Some apps keep the whole logo in the background layer and leave the foreground
+            // (almost) empty. Fall back to both layers and key out the plate instead.
+            if (opaqueFraction(raw) < MIN_STICKER_COVERAGE) {
+                raw.recycle()
+                raw = toFullColorBitmap(sizePx)
+            }
+        } else {
+            setBounds(0, 0, sizePx, sizePx)
+            draw(c)
+        }
+        if (hasTransparentCorners(raw)) return raw
+        // Background baked into the artwork: make pixels close to the corner color transparent
+        val bg = raw.getPixel(1, 1)
+        val pixels = IntArray(sizePx * sizePx)
+        raw.getPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
+        for (i in pixels.indices) {
+            val p = pixels[i]
+            val dr = abs(AndroidColor.red(p) - AndroidColor.red(bg))
+            val dg = abs(AndroidColor.green(p) - AndroidColor.green(bg))
+            val db = abs(AndroidColor.blue(p) - AndroidColor.blue(bg))
+            if (dr + dg + db < 48) pixels[i] = 0
+        }
+        raw.setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
+        // Safety guard: never return a blank icon if corner-keying erased the artwork
+        if (opaqueFraction(raw) < MIN_STICKER_COVERAGE) {
+            raw.recycle()
+            return toFullColorBitmap(sizePx)
+        }
+        return raw
     }
 
     private fun Drawable.toFullColorBitmap(sizePx: Int): Bitmap {
@@ -494,10 +540,27 @@ class IconPackManager @Inject constructor(
         return bmp
     }
 
+    private fun opaqueFraction(bmp: Bitmap): Float {
+        val w = bmp.width
+        val h = bmp.height
+        if (w <= 0 || h <= 0) return 0f
+        val pix = IntArray(w * h)
+        bmp.getPixels(pix, 0, w, 0, 0, w, h)
+        var opaque = 0
+        for (p in pix) {
+            if (((p ushr 24) and 0xFF) >= 32) opaque++
+        }
+        return opaque.toFloat() / pix.size.toFloat()
+    }
+
     private fun pixelLuminance(color: Int): Float {
         val r = AndroidColor.red(color) / 255f
         val g = AndroidColor.green(color) / 255f
         val b = AndroidColor.blue(color) / 255f
         return (0.299f * r + 0.587f * g + 0.114f * b).coerceIn(0f, 1f)
+    }
+
+    private companion object {
+        const val MIN_STICKER_COVERAGE = 0.04f
     }
 }

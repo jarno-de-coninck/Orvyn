@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.wallpaper
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -119,7 +121,7 @@ fun WallpaperCropOverlay(
         }
 
         Text(
-            text = "Pinch to zoom, drag to move",
+            text = stringResource(R.string.crop_hint),
             color = Color.White,
             fontSize = 13.sp,
             modifier = Modifier
@@ -148,7 +150,7 @@ fun WallpaperCropOverlay(
                         .clickable(onClick = onCancel),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Cancel", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.action_cancel), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
                 Box(
                     modifier = Modifier
@@ -165,7 +167,7 @@ fun WallpaperCropOverlay(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Set on $targetLabel", color = Color(0xFF0A0C12), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.crop_set_on, targetLabel), color = Color(0xFF0A0C12), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

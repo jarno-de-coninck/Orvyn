@@ -40,10 +40,24 @@ import dev.chrisbanes.haze.HazeState
 
 internal data class ChangelogEntry(
     val version: String,
-    val highlights: List<String>
+    /** English text; older versions are shown in English as history. */
+    val highlights: List<String>,
+    /** Translated lines for the latest version (a string array), shown instead when set. */
+    @androidx.annotation.ArrayRes val highlightsRes: Int? = null
 )
 
 internal val CHANGELOG_ENTRIES = listOf(
+    ChangelogEntry(
+        version = "v1.4.7",
+        highlightsRes = com.glasslauncher.R.array.whats_new_latest,
+        highlights = listOf(
+            "Orvyn speaks Dutch, French and German, and follows your phone's language",
+            "Settings grouped into Look, Home and System, and every visual choice shown as a mini Home preview",
+            "9 new themes and wallpapers (25 each), and set any built-in wallpaper on Home, Lock or both",
+            "New clock styles: Split, Neon, Outline and Words, plus date formats",
+            "Sticker icons, accent-colored icon styles, and new shapes (Hexagon, Diamond, Leaf, Flower)"
+        )
+    ),
     ChangelogEntry(
         version = "v1.4.6",
         highlights = listOf(
@@ -108,7 +122,7 @@ internal val CHANGELOG_ENTRIES = listOf(
             "Live Figma-style Spacing Editor (↕ Spacing) with exact 0dp rulers & smooth screen-space dragging",
             "Reorganized 7-category Settings hub with live mini home preview & real-icon style cards",
             "Smart-shortened calendar header, configurable Weather position, and custom Clock tap app picker",
-            "Automatic 30-minute background OTA update check with floating Liquid Glass update pill"
+            "Automatic 30-minute background OTA update check with a floating glass update pill"
         )
     ),
     ChangelogEntry(
@@ -143,7 +157,7 @@ internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
         version = "v1.0.0",
         highlights = listOf(
-            "Liquid Glass UI with Haze blur, gyroscope parallax, and AGSL specular borders",
+            "Frosted glass UI with Haze blur, gyroscope parallax, and AGSL specular borders",
             "Floating spinning vinyl player with AGSL burn-dissolve transitions",
             "App Drawer with instant math, units, currency, and Wikipedia/DuckDuckGo cards",
             "Live-synced calendar locations, Look Presets studio, and JSON backup/restore"
@@ -212,7 +226,7 @@ fun WhatsNewOverlay(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "What's New · v${BuildConfig.VERSION_NAME}",
+                            text = androidx.compose.ui.res.stringResource(com.glasslauncher.R.string.whats_new_title, BuildConfig.VERSION_NAME),
                             color = Color.White,
                             fontSize = 16.5.sp,
                             fontWeight = FontWeight.SemiBold
@@ -228,7 +242,7 @@ fun WhatsNewOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = androidx.compose.ui.res.stringResource(com.glasslauncher.R.string.action_close),
                             tint = Color.White.copy(alpha = 0.80f),
                             modifier = Modifier.size(15.dp)
                         )
@@ -257,7 +271,8 @@ fun WhatsNewOverlay(
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            entry.highlights.forEach { line ->
+                            val lines = entry.highlightsRes?.let { androidx.compose.ui.res.stringArrayResource(it).toList() } ?: entry.highlights
+                            lines.forEach { line ->
                                 Text(
                                     text = "• $line",
                                     color = Color.White.copy(alpha = 0.86f),
@@ -281,7 +296,7 @@ fun WhatsNewOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Got it",
+                        text = androidx.compose.ui.res.stringResource(com.glasslauncher.R.string.action_got_it),
                         color = Color(0xFF0A0C12),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold

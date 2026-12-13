@@ -55,6 +55,7 @@ class SettingsDataStore @Inject constructor(
         val SHOW_WEATHER_HEADER = booleanPreferencesKey("show_weather_header")
         val WEATHER_POSITION = stringPreferencesKey("weather_position")
         val WEATHER_DETAIL = stringPreferencesKey("weather_detail")
+        val DATE_STYLE = stringPreferencesKey("date_style")
         val AUTO_WALLPAPER_COLORS = booleanPreferencesKey("auto_wallpaper_colors")
         val SWIPE_LEFT_PKG = stringPreferencesKey("swipe_left_pkg")
         val SWIPE_RIGHT_PKG = stringPreferencesKey("swipe_right_pkg")
@@ -127,6 +128,9 @@ class SettingsDataStore @Inject constructor(
             weatherDetail = prefs[Keys.WEATHER_DETAIL]?.let { name ->
                 runCatching { com.glasslauncher.data.model.WeatherDetail.valueOf(name) }.getOrNull()
             } ?: defaults.weatherDetail,
+            dateStyle = prefs[Keys.DATE_STYLE]?.let { name ->
+                runCatching { com.glasslauncher.data.model.DateStyle.valueOf(name) }.getOrNull()
+            } ?: defaults.dateStyle,
             autoWallpaperColors = prefs[Keys.AUTO_WALLPAPER_COLORS] ?: defaults.autoWallpaperColors,
             swipeLeftPackage = prefs[Keys.SWIPE_LEFT_PKG]?.takeIf { it.isNotBlank() },
             swipeRightPackage = prefs[Keys.SWIPE_RIGHT_PKG]?.takeIf { it.isNotBlank() },
@@ -395,6 +399,10 @@ class SettingsDataStore @Inject constructor(
                 prefs[Keys.WEATHER_CITY_LON] = lon
             }
         }
+    }
+
+    suspend fun updateDateStyle(style: com.glasslauncher.data.model.DateStyle) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.DATE_STYLE] = style.name }
     }
 
     suspend fun updateAutoWallpaperColors(enabled: Boolean) {

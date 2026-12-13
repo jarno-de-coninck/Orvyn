@@ -84,7 +84,7 @@ class SavedThemeRepository @Inject constructor(
      * read the wallpaper itself). A private copy is kept so applying the theme can set it again.
      */
     suspend fun saveCurrentTheme(name: String, settings: LauncherSettings, currentWallpaper: File? = null): SavedTheme = withContext(Dispatchers.IO) {
-        val cleanName = name.trim().ifBlank { "My Theme ${_savedThemes.value.size + 1}" }
+        val cleanName = name.trim().ifBlank { context.getString(com.glasslauncher.R.string.theme_default_name, _savedThemes.value.size + 1) }
         val id = "theme_${System.currentTimeMillis()}"
 
         // Preserve a dedicated copy of any custom photo wallpaper so later changes never overwrite it

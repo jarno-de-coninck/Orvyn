@@ -1,5 +1,8 @@
 package com.glasslauncher.ui.home
 
+import androidx.compose.ui.res.pluralStringResource
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -167,7 +170,7 @@ fun OnboardingOverlay(
                         }
                     }
                     Text(
-                        text = "Skip",
+                        text = stringResource(R.string.action_skip),
                         color = Color.White.copy(alpha = 0.62f),
                         fontSize = 13.sp,
                         modifier = Modifier
@@ -181,13 +184,13 @@ fun OnboardingOverlay(
                     when (current) {
                         0 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                text = "Welcome to Orvyn",
+                                text = stringResource(R.string.ob_welcome_title),
                                 color = Color.White,
                                 fontSize = 21.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "A minimal, one-handed launcher built around frosted Liquid Glass, 16 full-screen themes, 3D parallax, live spacing controls, and instant search.",
+                                text = stringResource(R.string.ob_welcome_body),
                                 color = Color.White.copy(alpha = 0.74f),
                                 fontSize = 13.5.sp,
                                 lineHeight = 19.sp
@@ -195,15 +198,15 @@ fun OnboardingOverlay(
                             Spacer(Modifier.height(2.dp))
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Home,
-                                title = if (isDefaultLauncher) "Default Launcher Active" else "Set as Default Launcher",
-                                subtitle = if (isDefaultLauncher) "Orvyn is set as your Home app" else "Tap to make Orvyn your default Home screen",
+                                title = if (isDefaultLauncher) stringResource(R.string.ob_default_active) else stringResource(R.string.ob_set_default),
+                                subtitle = if (isDefaultLauncher) stringResource(R.string.ob_default_active_hint) else stringResource(R.string.ob_set_default_hint),
                                 done = isDefaultLauncher,
                                 onClick = onSetDefaultLauncher
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Image,
-                                title = "Change your wallpaper",
-                                subtitle = "Optional. Orvyn uses your Android wallpaper. A photo picked here is set as it",
+                                title = stringResource(R.string.ob_wallpaper),
+                                subtitle = stringResource(R.string.ob_wallpaper_hint),
                                 done = false,
                                 onClick = onPickWallpaper
                             )
@@ -211,7 +214,7 @@ fun OnboardingOverlay(
 
                         1 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = "Choose Your Home Apps",
+                                text = stringResource(R.string.ob_choose_apps),
                                 color = Color.White,
                                 fontSize = 19.5.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -228,13 +231,13 @@ fun OnboardingOverlay(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Use Most Used Apps",
+                                        text = stringResource(R.string.ob_most_used),
                                         color = Color.White,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                     Text(
-                                        text = "Automatically show your top 7 weekly apps",
+                                        text = stringResource(R.string.ob_most_used_hint),
                                         color = Color.White.copy(alpha = 0.60f),
                                         fontSize = 11.sp
                                     )
@@ -252,7 +255,7 @@ fun OnboardingOverlay(
 
                             if (!settings.useMostUsedApps) {
                                 Text(
-                                    text = "Tap apps to pin on Home (${favoriteKeys.size} selected)",
+                                    text = pluralStringResource(R.plurals.ob_pin_apps, favoriteKeys.size, favoriteKeys.size),
                                     color = Color.White.copy(alpha = 0.64f),
                                     fontSize = 12.sp
                                 )
@@ -301,7 +304,7 @@ fun OnboardingOverlay(
                                             if (selected) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Check,
-                                                    contentDescription = "Selected",
+                                                    contentDescription = stringResource(R.string.state_selected),
                                                     tint = Color(0xFF7DD3FC),
                                                     modifier = Modifier.size(18.dp)
                                                 )
@@ -314,90 +317,90 @@ fun OnboardingOverlay(
 
                         2 -> Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Text(
-                                text = "Gestures & Studio Tools",
+                                text = stringResource(R.string.ob_gestures_title),
                                 color = Color.White,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeUp,
-                                title = "Swipe up anywhere",
-                                subtitle = "App Drawer, instant math/units/currency, contacts & quick toggles"
+                                title = stringResource(R.string.ob_swipe_up),
+                                subtitle = stringResource(R.string.ob_swipe_up_hint)
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeRight,
-                                title = "Swipe right on an app",
-                                subtitle = "Pop-up folders, app shortcuts & swipeable inline notifications"
+                                title = stringResource(R.string.ob_swipe_right),
+                                subtitle = stringResource(R.string.ob_swipe_right_hint)
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeDown,
-                                title = "Swipe down anywhere",
-                                subtitle = "Notification shade, Search, or Lock (customizable in Settings)"
+                                title = stringResource(R.string.ob_swipe_down),
+                                subtitle = stringResource(R.string.ob_swipe_down_hint)
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.Lock,
-                                title = "Hold or double-tap empty space",
-                                subtitle = "Hold to open Settings, double-tap to lock. Hold and drag the music disc to scrub"
+                                title = stringResource(R.string.ob_hold_space),
+                                subtitle = stringResource(R.string.ob_hold_space_hint)
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.TouchApp,
-                                title = "Long-press any app",
-                                subtitle = "Rename, change the icon, hide or uninstall. Keep holding and drag to reorder"
+                                title = stringResource(R.string.ob_long_press),
+                                subtitle = stringResource(R.string.ob_long_press_hint)
                             )
                         }
 
                         else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Optional Permissions",
+                                text = stringResource(R.string.ob_permissions),
                                 color = Color.White,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Tap any item to enable it now. Nothing is tracked.",
+                                text = stringResource(R.string.ob_permissions_hint),
                                 color = Color.White.copy(alpha = 0.64f),
                                 fontSize = 12.sp
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.CalendarMonth,
-                                title = if (hasCalendarPermission) "Calendar Connected" else "Calendar Access",
-                                subtitle = "Upcoming classes/meetings & room locations under the date",
+                                title = if (hasCalendarPermission) stringResource(R.string.ob_calendar_on) else stringResource(R.string.ob_calendar),
+                                subtitle = stringResource(R.string.ob_calendar_hint),
                                 done = hasCalendarPermission,
                                 onClick = onRequestCalendar
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Contacts,
-                                title = if (hasContactsPermission) "Contacts Connected" else "Contacts Access",
-                                subtitle = "1-tap Call & WhatsApp search inside the App Drawer",
+                                title = if (hasContactsPermission) stringResource(R.string.ob_contacts_on) else stringResource(R.string.ob_contacts),
+                                subtitle = stringResource(R.string.ob_contacts_hint),
                                 done = hasContactsPermission,
                                 onClick = onRequestContacts
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.LocationOn,
-                                title = if (hasLocationPermission) "Location Connected" else "Approximate Location",
-                                subtitle = "Accurate weather, even on a VPN. Rounded to about 1 km, or set a fixed city in Settings",
+                                title = if (hasLocationPermission) stringResource(R.string.ob_location_on) else stringResource(R.string.ob_location),
+                                subtitle = stringResource(R.string.ob_location_hint),
                                 done = hasLocationPermission,
                                 onClick = onRequestLocation
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.NotificationsActive,
-                                title = if (hasNotificationAccess) "Notification Access On" else "Notification Access",
-                                subtitle = "Live vinyl media controls & inline quick-reply",
+                                title = if (hasNotificationAccess) stringResource(R.string.ob_notifications_on) else stringResource(R.string.ob_notifications),
+                                subtitle = stringResource(R.string.ob_notifications_hint),
                                 done = hasNotificationAccess,
                                 onClick = onOpenNotificationAccess
                             )
                             OnboardingActionTile(
                                 icon = Icons.Rounded.AccessibilityNew,
-                                title = if (hasAccessibilityEnabled) "Accessibility On" else "Accessibility Service",
-                                subtitle = "Swipe-down notification shade & double-tap to lock",
+                                title = if (hasAccessibilityEnabled) stringResource(R.string.ob_a11y_on) else stringResource(R.string.ob_a11y),
+                                subtitle = stringResource(R.string.ob_a11y_hint),
                                 done = hasAccessibilityEnabled,
                                 onClick = onOpenAccessibility
                             )
                             if (settings.useMostUsedApps) {
                                 OnboardingActionTile(
                                     icon = Icons.Rounded.AutoGraph,
-                                    title = if (hasUsageStatsPermission) "Usage Access On" else "Usage Access",
-                                    subtitle = "Powers Most Used Apps home screen mode",
+                                    title = if (hasUsageStatsPermission) stringResource(R.string.ob_usage_on) else stringResource(R.string.ob_usage),
+                                    subtitle = stringResource(R.string.ob_usage_hint),
                                     done = hasUsageStatsPermission,
                                     onClick = onOpenUsageAccess
                                 )
@@ -422,7 +425,7 @@ fun OnboardingOverlay(
                                 .padding(vertical = 13.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Back", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(stringResource(R.string.action_back), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                     Box(
@@ -437,7 +440,7 @@ fun OnboardingOverlay(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (step < totalSteps - 1) "Continue" else "Get Started",
+                            text = if (step < totalSteps - 1) stringResource(R.string.action_continue) else stringResource(R.string.ob_get_started),
                             color = Color(0xFF0A0C12),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold

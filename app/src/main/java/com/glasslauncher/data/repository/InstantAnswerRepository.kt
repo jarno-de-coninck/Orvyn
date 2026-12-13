@@ -26,7 +26,7 @@ data class InstantAnswer(
     val imageBitmap: ImageBitmap? = null,
     val copyText: String? = null,
     val openUrl: String? = null,
-    val badge: String = "Answer"
+    @androidx.annotation.StringRes val badgeRes: Int = com.glasslauncher.R.string.drawer_answer
 )
 
 @Singleton
@@ -56,14 +56,14 @@ class InstantAnswerRepository @Inject constructor() {
             val pct = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
             val base = m.groupValues[2].replace(',', '.').toDoubleOrNull() ?: return null
             val res = formatNumber(base * (pct / 100.0))
-            return InstantAnswer(title = res, subtitle = "${formatNumber(pct)}% of ${formatNumber(base)}", copyText = res, badge = "Math")
+            return InstantAnswer(title = res, subtitle = "${formatNumber(pct)}% × ${formatNumber(base)}", copyText = res, badgeRes = com.glasslauncher.R.string.badge_math)
         }
         val offRegex = Regex("^([+-]?\\d+(?:[.,]\\d+)?)%\\s+off\\s+([+-]?\\d+(?:[.,]\\d+)?)$", RegexOption.IGNORE_CASE)
         offRegex.matchEntire(input)?.let { m ->
             val pct = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
             val base = m.groupValues[2].replace(',', '.').toDoubleOrNull() ?: return null
             val res = formatNumber(base * (1.0 - pct / 100.0))
-            return InstantAnswer(title = res, subtitle = "${formatNumber(pct)}% off ${formatNumber(base)}", copyText = res, badge = "Math")
+            return InstantAnswer(title = res, subtitle = "${formatNumber(base)} − ${formatNumber(pct)}%", copyText = res, badgeRes = com.glasslauncher.R.string.badge_math)
         }
         return null
     }
@@ -112,7 +112,7 @@ class InstantAnswerRepository @Inject constructor() {
                     title = "$fmt $unit",
                     subtitle = "${feet.toInt()}'${formatNumber(inches)}\"",
                     copyText = "$fmt $unit",
-                    badge = "Convert"
+                    badgeRes = com.glasslauncher.R.string.badge_convert
                 )
             }
         }
@@ -145,7 +145,7 @@ class InstantAnswerRepository @Inject constructor() {
                 title = "$formatted $tempTo",
                 subtitle = "${formatNumber(value)} $tempFrom",
                 copyText = "$formatted $tempTo",
-                badge = "Convert"
+                badgeRes = com.glasslauncher.R.string.badge_convert
             )
         }
 
@@ -203,7 +203,7 @@ class InstantAnswerRepository @Inject constructor() {
                     title = "$formatted ${t.second}",
                     subtitle = "${formatNumber(value)} ${f.second}",
                     copyText = "$formatted ${t.second}",
-                    badge = "Convert"
+                    badgeRes = com.glasslauncher.R.string.badge_convert
                 )
             }
         }
@@ -227,7 +227,7 @@ class InstantAnswerRepository @Inject constructor() {
             val total = m.groupValues[2].toDoubleOrNull() ?: return null
             val res = (p / 100.0) * total
             val fmt = formatNumber(res)
-            return InstantAnswer(title = "= $fmt", subtitle = input, copyText = fmt, badge = "Math")
+            return InstantAnswer(title = "= $fmt", subtitle = input, copyText = fmt, badgeRes = com.glasslauncher.R.string.badge_math)
         }
 
         // Only evaluate expressions that contain at least one operator and only math characters
@@ -241,7 +241,7 @@ class InstantAnswerRepository @Inject constructor() {
             title = "= $fmt",
             subtitle = input,
             copyText = fmt,
-            badge = "Math"
+            badgeRes = com.glasslauncher.R.string.badge_math
         )
     }
 
@@ -266,9 +266,9 @@ class InstantAnswerRepository @Inject constructor() {
         val fmt = String.format(Locale.US, "%.2f", converted)
         return InstantAnswer(
             title = "$fmt $toUp",
-            subtitle = "${formatNumber(amount)} $fromUp · Live rate",
+            subtitle = "${formatNumber(amount)} $fromUp",
             copyText = "$fmt $toUp",
-            badge = "Currency"
+            badgeRes = com.glasslauncher.R.string.badge_currency
         )
     }
 
@@ -303,7 +303,7 @@ class InstantAnswerRepository @Inject constructor() {
                         detail = extract,
                         imageBitmap = imgBitmap,
                         openUrl = pageUrl ?: "https://en.wikipedia.org/wiki/${URLEncoder.encode(displayTitle.replace(' ', '_'), "UTF-8")}",
-                        badge = "Info"
+                        badgeRes = com.glasslauncher.R.string.badge_info
                     )
                 }
             }
@@ -328,15 +328,15 @@ class InstantAnswerRepository @Inject constructor() {
                 title = answer,
                 subtitle = query,
                 copyText = answer,
-                badge = "Answer"
+                badgeRes = com.glasslauncher.R.string.drawer_answer
             )
             heading.isNotBlank() && abstractText.isNotBlank() -> InstantAnswer(
                 title = heading,
-                subtitle = ddg.optString("AbstractSource").ifBlank { "Instant Info" },
+                subtitle = ddg.optString("AbstractSource"),
                 detail = abstractText,
                 imageBitmap = imgUrl?.let { downloadBitmap(it) },
                 openUrl = abstractUrl,
-                badge = "Info"
+                badgeRes = com.glasslauncher.R.string.badge_info
             )
             else -> null
         }

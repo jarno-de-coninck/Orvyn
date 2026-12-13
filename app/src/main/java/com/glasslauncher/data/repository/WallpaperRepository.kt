@@ -119,6 +119,15 @@ class WallpaperRepository @Inject constructor(
         }.getOrDefault(false)
     }
 
+    /** Sets a finished full-screen image (e.g. a built-in wallpaper) on home, lock or both, and records it. */
+    suspend fun applyBitmap(bitmap: Bitmap, home: Boolean, lock: Boolean): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            setOnScreens(bitmap, home, lock)
+            saveToHistory(bitmap, home, lock)
+            true
+        }.getOrDefault(false)
+    }
+
     /** Puts a wallpaper from history back, exactly as it was cropped, on the same screens. */
     suspend fun applyFromHistory(item: WallpaperHistoryItem): Boolean = withContext(Dispatchers.IO) {
         runCatching {

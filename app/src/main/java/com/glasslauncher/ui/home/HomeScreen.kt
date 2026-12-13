@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.home
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
@@ -123,6 +125,8 @@ import com.glasslauncher.ui.glass.LiquidGlassSurface
 import com.glasslauncher.ui.settings.LauncherSettingsSheet
 import com.glasslauncher.ui.settings.LookPresetsPreviewOverlay
 import com.glasslauncher.ui.theme.GlassLauncherTheme
+import com.glasslauncher.ui.theme.toFontFamily
+import com.glasslauncher.ui.i18n.formatterFor
 import com.glasslauncher.ui.wallpaper.ParallaxWallpaperLayer
 import com.glasslauncher.ui.widgets.WidgetManagerSheet
 import com.glasslauncher.ui.widgets.WidgetStackCard
@@ -348,6 +352,8 @@ fun HomeScreen(
     }
 
     val settings = uiState.settings
+    // Accent-based icon styles (Tinted Glass, Duotone, Outline) follow the current accent
+    androidx.compose.runtime.SideEffect { IconAccent.color = Color(settings.palette.accentArgb) }
     val tiltXProvider = { parallaxController.tiltX }
     val tiltYProvider = { parallaxController.tiltY }
 
@@ -630,7 +636,7 @@ fun HomeScreen(
                 if (isLayoutEditMode) {
                     LayoutRulerGap(
                         heightDp = liveClockTopDp,
-                        label = "${liveClockTopDp.toInt()}dp",
+                        label = stringResource(R.string.dp_value, liveClockTopDp.toInt()),
                         accent = editAccent,
                         highlighted = draggingSection == "clock",
                         onDragDeltaDp = { d ->
@@ -688,7 +694,7 @@ fun HomeScreen(
                     )
                     if (isLayoutEditMode) {
                         EditDragCaptureOverlay(
-                            badgeText = "↕ Drag Clock",
+                            badgeText = stringResource(R.string.edit_drag_clock),
                             accent = editAccent,
                             active = draggingSection == "clock",
                             onDragStart = { draggingSection = "clock" },
@@ -713,7 +719,7 @@ fun HomeScreen(
                         if (isLayoutEditMode) {
                             LayoutRulerGap(
                                 heightDp = liveWidgetGapDp,
-                                label = "${liveWidgetGapDp.toInt()}dp",
+                                label = stringResource(R.string.dp_value, liveWidgetGapDp.toInt()),
                                 accent = editAccent,
                                 highlighted = draggingSection == "widget",
                                 onDragDeltaDp = { d ->
@@ -769,7 +775,7 @@ fun HomeScreen(
                             )
                             if (isLayoutEditMode) {
                                 EditDragCaptureOverlay(
-                                    badgeText = "↕ Drag Widget",
+                                    badgeText = stringResource(R.string.edit_drag_widget),
                                     accent = editAccent,
                                     active = draggingSection == "widget",
                                     onDragStart = { draggingSection = "widget" },
@@ -788,7 +794,7 @@ fun HomeScreen(
                 if (isLayoutEditMode) {
                     LayoutRulerGap(
                         heightDp = liveAppsGapDp,
-                        label = "${liveAppsGapDp.toInt()}dp",
+                        label = stringResource(R.string.dp_value, liveAppsGapDp.toInt()),
                         accent = editAccent,
                         highlighted = draggingSection == "apps",
                         onDragDeltaDp = { d ->
@@ -831,7 +837,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "← Favorites · ${activeScrubLetter}",
+                            text = stringResource(R.string.scrub_back_favorites, activeScrubLetter.toString()),
                             color = Color.White.copy(alpha = 0.90f),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium
@@ -932,7 +938,7 @@ fun HomeScreen(
                 }
                     if (isLayoutEditMode) {
                         EditDragCaptureOverlay(
-                            badgeText = "↕ Drag Apps",
+                            badgeText = stringResource(R.string.edit_drag_apps),
                             accent = editAccent,
                             active = draggingSection == "apps",
                             onDragStart = { draggingSection = "apps" },
@@ -1054,9 +1060,9 @@ fun HomeScreen(
                     settings = settings,
                     weather = weatherState,
                     locationLabel = when {
-                        settings.weatherCityName != null -> "${settings.weatherCityName} (fixed city)"
-                        permissions.hasLocation -> "Approximate location"
-                        else -> "Guessed from your network. Tap to set"
+                        settings.weatherCityName != null -> stringResource(R.string.loc_fixed_city, settings.weatherCityName.orEmpty())
+                        permissions.hasLocation -> stringResource(R.string.loc_approximate)
+                        else -> stringResource(R.string.loc_guessed)
                     },
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
@@ -1245,6 +1251,8 @@ fun HomeScreen(
                     onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
                     onSetWeatherPosition = viewModel::setWeatherPosition,
                     onSetWeatherDetail = viewModel::setWeatherDetail,
+                    onSetDateStyle = viewModel::setDateStyle,
+                    onApplyBuiltInWallpaper = viewModel::applyBuiltInWallpaper,
                     onSetSwipeApp = viewModel::setSwipeApp,
                     onOpenWeatherLocation = { isWeatherLocationOpen = true },
                     onSetClockLaunchPackage = viewModel::setClockLaunchPackage,
@@ -1344,9 +1352,9 @@ fun HomeScreen(
                 com.glasslauncher.ui.wallpaper.WallpaperCropOverlay(
                     bitmap = pending.bitmap,
                     targetLabel = when {
-                        pending.home && pending.lock -> "Both"
-                        pending.lock -> "Lock Screen"
-                        else -> "Home Screen"
+                        pending.home && pending.lock -> stringResource(R.string.target_both)
+                        pending.lock -> stringResource(R.string.target_lock)
+                        else -> stringResource(R.string.target_home)
                     },
                     accent = Color(settings.palette.accentArgb),
                     onApply = { box, w, h -> viewModel.applyPendingWallpaper(box, w, h) },
@@ -1460,13 +1468,13 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Set Orvyn as default launcher",
+                            text = stringResource(R.string.default_banner_title),
                             color = Color.White,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Tap to make Orvyn your Home screen",
+                            text = stringResource(R.string.default_banner_hint),
                             color = Color.White.copy(alpha = 0.68f),
                             fontSize = 11.5.sp
                         )
@@ -1482,7 +1490,7 @@ fun HomeScreen(
                                 .border(1.dp, accent.copy(alpha = 0.65f), CircleShape)
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Set", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.action_set), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Box(
                             modifier = Modifier
@@ -1523,16 +1531,16 @@ fun HomeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Update v${info.latestVersion} available",
+                                text = stringResource(R.string.update_available, info.latestVersion),
                                 color = Color.White,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = if (updateDownloadProgress != null) {
-                                    "Downloading… ${(updateDownloadProgress!! * 100).toInt()}%"
+                                    stringResource(R.string.update_downloading, (updateDownloadProgress!! * 100).toInt())
                                 } else {
-                                    "Tap to download & install directly"
+                                    stringResource(R.string.update_tap_to_install)
                                 },
                                 color = accent.copy(alpha = 0.92f),
                                 fontSize = 11.5.sp
@@ -1543,7 +1551,7 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = if (updateDownloadProgress != null) "${(updateDownloadProgress!! * 100).toInt()}%" else "Install",
+                                text = if (updateDownloadProgress != null) stringResource(R.string.percent_value, (updateDownloadProgress!! * 100).toInt()) else stringResource(R.string.action_install),
                                 color = Color(0xFF0A0C12),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1628,9 +1636,9 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf(
-                            "clock" to "Clock ${liveClockTopDp.toInt()}dp",
-                            "widget" to "Widget ${liveWidgetGapDp.toInt()}dp",
-                            "apps" to "Apps ${liveAppsGapDp.toInt()}dp"
+                            "clock" to stringResource(R.string.edit_bar_clock, liveClockTopDp.toInt()),
+                            "widget" to stringResource(R.string.edit_bar_widget, liveWidgetGapDp.toInt()),
+                            "apps" to stringResource(R.string.edit_bar_apps, liveAppsGapDp.toInt())
                         ).forEach { (key, text) ->
                             val active = selectedEditZone == key
                             Box(
@@ -1664,7 +1672,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Reset",
+                            text = stringResource(R.string.action_reset),
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -1678,7 +1686,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("Rows", color = Color.White.copy(alpha = 0.65f), fontSize = 11.5.sp)
+                            Text(stringResource(R.string.edit_rows), color = Color.White.copy(alpha = 0.65f), fontSize = 11.5.sp)
                             Box(
                                 modifier = Modifier
                                     .size(26.dp)
@@ -1687,7 +1695,7 @@ fun HomeScreen(
                                     .clickable { viewModel.setAppListSpacingDp((settings.appListSpacingDp - 2).coerceAtLeast(0)) },
                                 contentAlignment = Alignment.Center
                             ) { Text("−", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
-                            Text("${settings.appListSpacingDp}dp", color = accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.dp_value, settings.appListSpacingDp), color = accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                             Box(
                                 modifier = Modifier
                                     .size(26.dp)
@@ -1698,7 +1706,7 @@ fun HomeScreen(
                             ) { Text("+", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
                         }
                         Text(
-                            text = "Done",
+                            text = stringResource(R.string.action_done),
                             color = Color(0xFF0A0C12),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1808,14 +1816,7 @@ private fun ClockAndCalendarHeader(
     onWeatherClick: () -> Unit,
     onCalendarClick: () -> Unit
 ) {
-    val timeFormatter = remember(settings.use24HourClock) {
-        DateTimeFormatter.ofPattern(if (settings.use24HourClock) "HH:mm" else "h:mm", Locale.getDefault())
-    }
-    val hourFormatter = remember(settings.use24HourClock) {
-        DateTimeFormatter.ofPattern(if (settings.use24HourClock) "HH" else "hh", Locale.getDefault())
-    }
-    val minuteFormatter = remember { DateTimeFormatter.ofPattern("mm", Locale.getDefault()) }
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()) }
+    val dateFormatter = remember(settings.dateStyle) { settings.dateStyle.formatterFor(Locale.getDefault()) }
     val accentColor = Color(settings.palette.accentArgb)
 
     val clockInteraction = remember { MutableInteractionSource() }
@@ -1875,88 +1876,16 @@ private fun ClockAndCalendarHeader(
                         )
                         .padding(vertical = 2.dp, horizontal = 2.dp)
                 ) {
-                    when (settings.clockStyle) {
-                        com.glasslauncher.data.model.ClockStyle.STACKED_VERTICAL -> {
-                            Column(verticalArrangement = Arrangement.spacedBy((-6).dp)) {
-                                Text(
-                                    text = now.format(hourFormatter),
-                                    style = TextStyle(
-                                        color = Color.White.copy(alpha = 0.98f),
-                                        fontSize = (42f * scale).sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = (-1.5).sp,
-                                        lineHeight = (42f * scale).sp,
-                                        shadow = clockShadow
-                                    )
-                                )
-                                Text(
-                                    text = now.format(minuteFormatter),
-                                    style = TextStyle(
-                                        color = accentColor.copy(alpha = 0.96f),
-                                        fontSize = (42f * scale).sp,
-                                        fontWeight = FontWeight.Light,
-                                        letterSpacing = (-1.5).sp,
-                                        lineHeight = (42f * scale).sp,
-                                        shadow = clockShadow
-                                    )
-                                )
-                            }
-                        }
-                        com.glasslauncher.data.model.ClockStyle.BOLD_MODERN -> {
-                            Text(
-                                text = now.format(timeFormatter),
-                                style = TextStyle(
-                                    color = Color.White.copy(alpha = 0.98f),
-                                    fontSize = (50f * scale).sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = (-2f).sp,
-                                    lineHeight = (52f * scale).sp,
-                                    shadow = clockShadow
-                                )
-                            )
-                        }
-                        com.glasslauncher.data.model.ClockStyle.MONO_TECH -> {
-                            Text(
-                                text = now.format(timeFormatter),
-                                style = TextStyle(
-                                    color = accentColor.copy(alpha = 0.98f),
-                                    fontSize = (42f * scale).sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                    letterSpacing = 1.5.sp,
-                                    lineHeight = (46f * scale).sp,
-                                    shadow = clockShadow
-                                )
-                            )
-                        }
-                        com.glasslauncher.data.model.ClockStyle.CLASSIC_SERIF -> {
-                            Text(
-                                text = now.format(timeFormatter),
-                                style = TextStyle(
-                                    color = Color.White.copy(alpha = 0.98f),
-                                    fontSize = (50f * scale).sp,
-                                    fontWeight = FontWeight.Light,
-                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                                    letterSpacing = (-0.5).sp,
-                                    lineHeight = (52f * scale).sp,
-                                    shadow = clockShadow
-                                )
-                            )
-                        }
-                        else -> { // MINIMAL_LIGHT
-                            Text(
-                                text = now.format(timeFormatter),
-                                style = TextStyle(
-                                    color = Color.White.copy(alpha = 0.98f),
-                                    fontSize = (48f * scale).sp,
-                                    fontWeight = FontWeight.Light,
-                                    letterSpacing = (-1).sp,
-                                    lineHeight = (50f * scale).sp,
-                                    shadow = clockShadow
-                                )
-                            )
-                        }
-                    }
+                    ClockFace(
+                        style = settings.clockStyle,
+                        hour = now.hour,
+                        minute = now.minute,
+                        use24h = settings.use24HourClock,
+                        accent = accentColor,
+                        fontFamily = settings.font.toFontFamily(),
+                        baseSizeSp = 48f * scale,
+                        shadow = clockShadow
+                    )
                 }
             } else {
                 Spacer(Modifier.width(1.dp))
@@ -2005,7 +1934,7 @@ private fun ClockAndCalendarHeader(
                             )
                         )
                     }
-                    val subtitle = weatherExtraLabel(settings.weatherDetail, weather)
+                    val subtitle = weatherExtraLabel(settings.weatherDetail, weather, stringResource(R.string.weather_feels_like_value), stringResource(R.string.weather_wind_value))
                         ?: if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
                     if (subtitle.isNotBlank()) {
                         Spacer(Modifier.height(1.dp))
@@ -2120,7 +2049,7 @@ private fun ClockAndCalendarHeader(
                                 color = Color.White.copy(alpha = 0.90f),
                                 fontSize = 13.5.sp
                             )
-                            val custom = weatherExtraLabel(settings.weatherDetail, weather)
+                            val custom = weatherExtraLabel(settings.weatherDetail, weather, stringResource(R.string.weather_feels_like_value), stringResource(R.string.weather_wind_value))
                             val sub = custom ?: if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
                             if (sub.isNotBlank() && (custom != null || weather.isRaining || weather.maxRainChanceNext6h >= 30)) {
                                 Text(
@@ -2209,7 +2138,7 @@ private fun ClockAndCalendarHeader(
                         }
                     } else {
                         Text(
-                            text = "Connect Google Calendar",
+                            text = stringResource(R.string.connect_calendar),
                             style = TextStyle(
                                 color = Color.White.copy(alpha = 0.72f),
                                 fontSize = 11.5.sp,
@@ -2482,7 +2411,7 @@ private fun HomeAppRow(
         if (hasFolderItems) {
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Pop-up folder",
+                contentDescription = stringResource(R.string.popup_folder),
                 tint = Color.White.copy(alpha = 0.48f),
                 modifier = Modifier
                     .size(18.dp)
@@ -2501,11 +2430,13 @@ internal fun windowBlurRadiusPx(glassBlurDp: Float): Int = (glassBlurDp * 3.5f).
  */
 internal fun weatherExtraLabel(
     detail: com.glasslauncher.data.model.WeatherDetail,
-    weather: com.glasslauncher.data.repository.LiveWeatherInfo
+    weather: com.glasslauncher.data.repository.LiveWeatherInfo,
+    feelsFormat: String = "Feels like %1${'$'}d°",
+    windFormat: String = "Wind %1${'$'}d km/h"
 ): String? = when (detail) {
     com.glasslauncher.data.model.WeatherDetail.RAIN -> null
-    com.glasslauncher.data.model.WeatherDetail.FEELS_LIKE -> weather.feelsLikeC?.let { "Feels like $it°" } ?: ""
-    com.glasslauncher.data.model.WeatherDetail.WIND -> weather.windKmh?.let { "Wind $it km/h" } ?: ""
+    com.glasslauncher.data.model.WeatherDetail.FEELS_LIKE -> weather.feelsLikeC?.let { String.format(java.util.Locale.getDefault(), feelsFormat, it) } ?: ""
+    com.glasslauncher.data.model.WeatherDetail.WIND -> weather.windKmh?.let { String.format(java.util.Locale.getDefault(), windFormat, it) } ?: ""
     com.glasslauncher.data.model.WeatherDetail.NONE -> ""
 }
 

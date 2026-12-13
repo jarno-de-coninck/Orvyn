@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.home
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -124,7 +126,7 @@ fun CalendarPopupOverlay(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Upcoming",
+                            text = stringResource(R.string.cal_upcoming),
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
@@ -140,7 +142,7 @@ fun CalendarPopupOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.action_close),
                             tint = Color.White.copy(alpha = 0.80f),
                             modifier = Modifier.size(16.dp)
                         )
@@ -152,7 +154,7 @@ fun CalendarPopupOverlay(
                 // Meetings list (always shows location; tap any meeting to expand full details)
                 if (events.isEmpty()) {
                     Text(
-                        text = "No meetings scheduled for the next 7 days.",
+                        text = stringResource(R.string.cal_empty),
                         color = Color.White.copy(alpha = 0.65f),
                         fontSize = 13.5.sp,
                         modifier = Modifier.padding(vertical = 12.dp)
@@ -259,7 +261,7 @@ fun CalendarPopupOverlay(
                                                     modifier = Modifier.size(13.dp)
                                                 )
                                                 Text(
-                                                    text = "No location set",
+                                                    text = stringResource(R.string.cal_no_location),
                                                     color = Color.White.copy(alpha = 0.55f),
                                                     fontSize = 12.sp
                                                 )
@@ -294,7 +296,7 @@ fun CalendarPopupOverlay(
                                                 modifier = Modifier.size(12.dp)
                                             )
                                             Text(
-                                                text = "Open in Calendar",
+                                                text = stringResource(R.string.cal_open_event),
                                                 color = Color.White.copy(alpha = 0.92f),
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Medium
@@ -324,7 +326,7 @@ fun CalendarPopupOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Open Google Calendar",
+                        text = stringResource(R.string.cal_open_app),
                         color = Color(0xFF0A0D12),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold

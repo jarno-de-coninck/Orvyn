@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.widgets
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -274,13 +276,15 @@ fun MediaStylePreview(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val sample = remember {
+    val sampleTitle = stringResource(R.string.sample_song_title)
+    val sampleArtist = stringResource(R.string.sample_artist)
+    val sample = remember(sampleTitle, sampleArtist) {
         MediaPlaybackState(
             hasNotificationAccess = true,
             isActive = true,
             isPlaying = false,
-            title = "Song title that is quite long",
-            artist = "Artist name",
+            title = sampleTitle,
+            artist = sampleArtist,
             positionMs = 62_000L,
             durationMs = 190_000L
         )
@@ -383,14 +387,14 @@ private fun MediaWidgetHost(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Enable Media Control",
+                    text = stringResource(R.string.media_enable),
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Tap to allow Notification Access for YT Music & Spotify",
+                    text = stringResource(R.string.media_enable_hint),
                     color = Color.White.copy(alpha = 0.65f),
                     fontSize = 12.sp
                 )
@@ -667,7 +671,7 @@ private fun VinylStripMediaLayout(
                 ) { _ ->
                     Column {
                         Text(
-                            text = mediaState.title.ifBlank { "Nothing Playing" },
+                            text = (mediaState.title.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_nothing)),
                             style = TextStyle(
                                 color = Color.White,
                                 fontSize = 15.sp,
@@ -687,9 +691,9 @@ private fun VinylStripMediaLayout(
                             )
                         )
                         val artistLine = if (mediaState.durationMs > 0L) {
-                            "${mediaState.artist.ifBlank { "Tap to open" }} · ${formatTimeMs(livePositionMs)}"
+                            stringResource(R.string.two_part, mediaState.artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open), formatTimeMs(livePositionMs))
                         } else {
-                            mediaState.artist.ifBlank { "Tap to open" }
+                            (mediaState.artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open))
                         }
                         Text(
                             text = artistLine,
@@ -720,7 +724,7 @@ private fun VinylStripMediaLayout(
             ) {
                 BouncyMediaButton(
                     icon = Icons.Rounded.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(R.string.media_previous),
                     buttonSize = 36.dp,
                     iconSize = 22.dp,
                     onClick = {
@@ -736,7 +740,7 @@ private fun VinylStripMediaLayout(
                 )
                 BouncyMediaButton(
                     icon = Icons.Rounded.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(R.string.media_next),
                     buttonSize = 36.dp,
                     iconSize = 22.dp,
                     onClick = {
@@ -781,7 +785,7 @@ private fun ClassicGlassMediaLayout(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = mediaState.title.ifBlank { "Nothing Playing" },
+                    text = (mediaState.title.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_nothing)),
                     color = Color.White,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -789,7 +793,7 @@ private fun ClassicGlassMediaLayout(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = mediaState.artist.ifBlank { "Tap to open YT Music" },
+                    text = (mediaState.artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open_music)),
                     color = Color.White.copy(alpha = 0.68f),
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -866,7 +870,7 @@ private fun FullBleedArtMediaLayout(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = mediaState.title.ifBlank { "Nothing Playing" },
+                        text = (mediaState.title.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_nothing)),
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -874,7 +878,7 @@ private fun FullBleedArtMediaLayout(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = mediaState.artist.ifBlank { "Tap to open YT Music" },
+                        text = (mediaState.artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open_music)),
                         color = Color.White.copy(alpha = 0.78f),
                         fontSize = 12.5.sp,
                         maxLines = 1,
@@ -897,7 +901,7 @@ private fun FullBleedArtMediaLayout(
             ) {
                 BouncyMediaButton(
                     icon = Icons.Rounded.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(R.string.media_previous),
                     buttonSize = 34.dp,
                     iconSize = 24.dp,
                     onClick = onPrev
@@ -913,7 +917,7 @@ private fun FullBleedArtMediaLayout(
                 }
                 BouncyMediaButton(
                     icon = Icons.Rounded.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(R.string.media_next),
                     buttonSize = 34.dp,
                     iconSize = 24.dp,
                     onClick = onNext
@@ -956,7 +960,7 @@ private fun EditorialMinimalMediaLayout(
         ) {
             Column {
                 Text(
-                    text = mediaState.title.ifBlank { "Nothing Playing" },
+                    text = (mediaState.title.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_nothing)),
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -964,7 +968,7 @@ private fun EditorialMinimalMediaLayout(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = mediaState.artist.ifBlank { "Tap to open YT Music" },
+                    text = (mediaState.artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open_music)),
                     color = Color.White.copy(alpha = 0.66f),
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -991,7 +995,7 @@ private fun EditorialMinimalMediaLayout(
             ) {
                 BouncyMediaButton(
                     icon = Icons.Rounded.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(R.string.media_previous),
                     buttonSize = 34.dp,
                     iconSize = 24.dp,
                     onClick = onPrev
@@ -1004,7 +1008,7 @@ private fun EditorialMinimalMediaLayout(
                 )
                 BouncyMediaButton(
                     icon = Icons.Rounded.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(R.string.media_next),
                     buttonSize = 34.dp,
                     iconSize = 24.dp,
                     onClick = onNext
@@ -1238,7 +1242,7 @@ private fun BouncyPlayPauseButton(
         ) { playing ->
             Icon(
                 imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (playing) "Pause" else "Play",
+                contentDescription = if (playing) stringResource(R.string.media_pause) else stringResource(R.string.media_play),
                 tint = if (solidWhite) Color(0xFF0A0D12) else Color.White,
                 modifier = Modifier
                     .size(size * 0.56f)
@@ -1304,13 +1308,16 @@ private fun BouncyMediaButton(
     }
 }
 
+/** Raw numbers only; the words are picked in the user's language when shown. */
 private data class LiveWeatherState(
-    val condition: String = "Partly Cloudy",
-    val rainLine: String = "Checking rain forecast…",
     val tempC: Int? = null,
     val weatherCode: Int = 2,
     val isDay: Boolean = true,
-    val isRaining: Boolean = false
+    val isRaining: Boolean = false,
+    val precipNow: Double = 0.0,
+    val maxRainChance: Int = 0,
+    val loading: Boolean = true,
+    val offline: Boolean = false
 )
 
 private object WeatherMemoryCache {
@@ -1365,39 +1372,18 @@ private suspend fun fetchLiveWeather(): LiveWeatherState = kotlinx.coroutines.wi
             }
         }
 
-        val condition = when (code) {
-            0 -> if (isDay) "Clear Sky" else "Clear Night"
-            1, 2 -> if (isDay) "Partly Cloudy" else "Partly Clear"
-            3 -> "Overcast"
-            45, 48 -> "Foggy"
-            51, 53, 55, 56, 57 -> "Drizzle"
-            61, 63, 65, 66, 67 -> "Rain"
-            71, 73, 75, 77 -> "Snow"
-            80, 81, 82 -> "Rain Showers"
-            95, 96, 99 -> "Thunderstorm"
-            else -> "Cloudy"
-        }
         val raining = precipNow >= 0.1 || code in listOf(51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99)
-        val rainLine = when {
-            precipNow >= 0.1 -> "Rain · ${String.format("%.1f", precipNow)} mm/h · $maxRainChance%"
-            maxRainChance >= 40 -> "Rain likely · $maxRainChance% next 6h"
-            maxRainChance > 0 -> "Rain $maxRainChance% next 6h"
-            else -> "Dry · 0% rain next 6h"
-        }
         LiveWeatherState(
-            condition = condition,
-            rainLine = rainLine,
             tempC = temp,
             weatherCode = code,
             isDay = isDay,
-            isRaining = raining
+            isRaining = raining,
+            precipNow = precipNow,
+            maxRainChance = maxRainChance,
+            loading = false
         )
     }.getOrElse {
-        LiveWeatherState(
-            condition = "Weather",
-            rainLine = "Rain 0% · Offline",
-            tempC = null
-        )
+        LiveWeatherState(tempC = null, loading = false, offline = true)
     }
     WeatherMemoryCache.cached = fresh
     WeatherMemoryCache.fetchedAtMs = now
@@ -1440,7 +1426,10 @@ private fun CompactWeatherWidget(showCard: Boolean, onLongPress: () -> Unit) {
             modifier = Modifier.weight(1f)
         ) {
             Text(
-                text = weather.condition,
+                text = when {
+                    weather.offline -> stringResource(R.string.weather_title)
+                    else -> stringResource(com.glasslauncher.ui.i18n.weatherConditionRes(weather.weatherCode, weather.isDay))
+                },
                 style = TextStyle(
                     color = Color.White,
                     fontSize = 17.sp,
@@ -1466,7 +1455,18 @@ private fun CompactWeatherWidget(showCard: Boolean, onLongPress: () -> Unit) {
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = weather.rainLine,
+                    text = when {
+                        weather.loading -> stringResource(R.string.compact_checking)
+                        weather.offline -> stringResource(R.string.weather_offline)
+                        weather.precipNow >= 0.1 -> stringResource(
+                            R.string.compact_rain_now,
+                            String.format(java.util.Locale.getDefault(), "%.1f", weather.precipNow),
+                            weather.maxRainChance
+                        )
+                        weather.maxRainChance >= 40 -> stringResource(R.string.compact_rain_likely, weather.maxRainChance)
+                        weather.maxRainChance > 0 -> stringResource(R.string.compact_rain_chance, weather.maxRainChance)
+                        else -> stringResource(R.string.compact_dry, 0)
+                    },
                     style = TextStyle(
                         color = if (weather.isRaining) Color(0xFFBAE6FD) else Color.White.copy(alpha = 0.80f),
                         fontSize = 12.sp,
@@ -1587,7 +1587,7 @@ private fun CompactAgendaWidget(
                 )
             } else {
                 Text(
-                    text = "No upcoming events",
+                    text = stringResource(R.string.agenda_none),
                     style = TextStyle(
                         color = Color.White.copy(alpha = 0.90f),
                         fontSize = 14.sp,
@@ -1600,7 +1600,7 @@ private fun CompactAgendaWidget(
                     )
                 )
                 Text(
-                    text = "Tap to open Google Calendar",
+                    text = stringResource(R.string.agenda_open),
                     style = TextStyle(
                         color = Color.White.copy(alpha = 0.65f),
                         fontSize = 11.sp,

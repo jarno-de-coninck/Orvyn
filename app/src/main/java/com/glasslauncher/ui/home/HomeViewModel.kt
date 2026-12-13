@@ -261,12 +261,15 @@ class HomeViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
 
     private fun currentRingerLabel(): String {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return "Sound"
-        return when (am.ringerMode) {
-            AudioManager.RINGER_MODE_SILENT -> "Silent"
-            AudioManager.RINGER_MODE_VIBRATE -> "Vibrate"
-            else -> "Ring"
-        }
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            ?: return context.getString(com.glasslauncher.R.string.ringer_sound)
+        return context.getString(
+            when (am.ringerMode) {
+                AudioManager.RINGER_MODE_SILENT -> com.glasslauncher.R.string.ringer_silent
+                AudioManager.RINGER_MODE_VIBRATE -> com.glasslauncher.R.string.ringer_vibrate
+                else -> com.glasslauncher.R.string.ringer_ring
+            }
+        )
     }
 
     private val appsBundle = combine(
@@ -390,7 +393,7 @@ class HomeViewModel @Inject constructor(
                         title = cleanValue,
                         subtitle = q.trim(),
                         copyText = cleanValue,
-                        badge = "Answer"
+                        badgeRes = com.glasslauncher.R.string.drawer_answer
                     )
                 } else if (allowOnline && q.trim().length >= 3) {
                     val online = instantAnswerRepository.fetchOnlineAnswer(q)
@@ -590,7 +593,7 @@ class HomeViewModel @Inject constructor(
         if (LauncherAccessibilityService.triggerLockScreen()) return true
         android.widget.Toast.makeText(
             context,
-            "Turn on Orvyn in Accessibility to lock with a gesture",
+            context.getString(com.glasslauncher.R.string.lock_needs_a11y),
             android.widget.Toast.LENGTH_LONG
         ).show()
         openAccessibilitySettings()
@@ -1120,6 +1123,15 @@ class HomeViewModel @Inject constructor(
         _pendingWallpaper.value = null
     }
 
+    fun applyBuiltInWallpaper(artwork: com.glasslauncher.ui.settings.PresetArtwork, home: Boolean, lock: Boolean) {
+        viewModelScope.launch {
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer.render(context, artwork)
+            }
+            wallpaperRepository.applyBitmap(bmp, home, lock)
+        }
+    }
+
     fun applyWallpaperFromHistory(item: com.glasslauncher.data.repository.WallpaperHistoryItem) {
         viewModelScope.launch { wallpaperRepository.applyFromHistory(item) }
     }
@@ -1136,6 +1148,10 @@ class HomeViewModel @Inject constructor(
 
     fun resetCustomIcon(app: AppInfo) {
         viewModelScope.launch { iconPackManager.clearCustomIcon(app.packageName, app.className) }
+    }
+
+    fun setDateStyle(style: com.glasslauncher.data.model.DateStyle) {
+        viewModelScope.launch { settingsDataStore.updateDateStyle(style) }
     }
 
     fun setWeatherDetail(detail: com.glasslauncher.data.model.WeatherDetail) {

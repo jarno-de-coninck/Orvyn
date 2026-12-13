@@ -78,7 +78,72 @@ fun IconShapeStyle.toComposeShape(): Shape = when (this) {
     IconShapeStyle.ROUNDED_SQUARE -> RoundedCornerShape(percent = 22)
     IconShapeStyle.SHARP_SQUARE -> RoundedCornerShape(6.dp)
     IconShapeStyle.TEARDROP -> TeardropIconShape
+    IconShapeStyle.HEXAGON -> HexagonIconShape
+    IconShapeStyle.DIAMOND -> DiamondIconShape
+    IconShapeStyle.LEAF -> LeafIconShape
+    IconShapeStyle.SCALLOP -> ScallopIconShape
 }
+
+/** Rounded hexagon, flat top and bottom. */
+private val HexagonIconShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.25f, h * 0.06f)
+    lineTo(w * 0.75f, h * 0.06f)
+    lineTo(w * 0.98f, h * 0.5f)
+    lineTo(w * 0.75f, h * 0.94f)
+    lineTo(w * 0.25f, h * 0.94f)
+    lineTo(w * 0.02f, h * 0.5f)
+    close()
+}
+
+/** Square turned 45 degrees, with softened points. */
+private val DiamondIconShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.5f, 0f)
+    quadraticTo(w * 0.56f, h * 0.04f, w * 0.96f, h * 0.44f)
+    quadraticTo(w * 1.0f, h * 0.5f, w * 0.96f, h * 0.56f)
+    quadraticTo(w * 0.56f, h * 0.96f, w * 0.5f, h)
+    quadraticTo(w * 0.44f, h * 0.96f, w * 0.04f, h * 0.56f)
+    quadraticTo(0f, h * 0.5f, w * 0.04f, h * 0.44f)
+    quadraticTo(w * 0.44f, h * 0.04f, w * 0.5f, 0f)
+    close()
+}
+
+/** Two round corners and two tight ones, like a leaf. */
+private val LeafIconShape = RoundedCornerShape(
+    topStartPercent = 50,
+    topEndPercent = 10,
+    bottomEndPercent = 50,
+    bottomStartPercent = 10
+)
+
+/** Eight soft petals around the edge. */
+private val ScallopIconShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val r = minOf(cx, cy)
+    val petals = 8
+    val steps = 96
+    for (i in 0..steps) {
+        val t = (i.toFloat() / steps) * (2.0 * Math.PI)
+        val radius = r * (0.90f + 0.10f * kotlin.math.cos(petals * t).toFloat())
+        val x = cx + radius * kotlin.math.cos(t).toFloat()
+        val y = cy + radius * kotlin.math.sin(t).toFloat()
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+/** Accent used by the Tinted Glass, Duotone and Outline icon styles; Home keeps it in sync with the theme. */
+object IconAccent {
+    var color by androidx.compose.runtime.mutableStateOf(Color(0xFF7DD3FC))
+}
+
+private val RoseQuartzFillBrush = Brush.linearGradient(listOf(Color(0xFFF9A8D4), Color(0xFFE879A6), Color(0xFFC0548A)))
+private val AuroraFillBrush = Brush.linearGradient(listOf(Color(0xFF2DD4BF), Color(0xFF6366F1), Color(0xFFA855F7)))
+private val CarbonFillBrush = Brush.linearGradient(listOf(Color(0xFF2A2D33), Color(0xFF121418), Color(0xFF1E2126)))
 
 // Sculpted tactile Hardware Keycap (warm cream matte key with top bevel highlight + bottom shadow)
 private val KeycapFillBrush = Brush.verticalGradient(
@@ -130,7 +195,8 @@ fun SquircleAppIcon(
     size: Dp = 36.dp,
     iconFilter: IconFilterStyle = IconFilterStyle.GLASS,
     iconShape: IconShapeStyle = IconShapeStyle.PEBBLE,
-    cachedIconProvider: ((AppInfo) -> LoadedAppIcon?)? = null
+    cachedIconProvider: ((AppInfo) -> LoadedAppIcon?)? = null,
+    accent: Color = IconAccent.color
 ) {
     val shape = iconShape.toComposeShape()
 
@@ -142,6 +208,15 @@ fun SquircleAppIcon(
         IconFilterStyle.GAMEBOY_LCD -> Color(0xFF0F380F)
         IconFilterStyle.PHOSPHOR_CRT -> Color(0xFF4ADE80)
         IconFilterStyle.ORIGINAL -> Color.White
+        IconFilterStyle.PAPER -> Color(0xFF23262B)
+        IconFilterStyle.ROSE_QUARTZ -> Color.White
+        IconFilterStyle.AURORA -> Color.White
+        IconFilterStyle.CARBON -> Color(0xFFD6DAE0)
+        IconFilterStyle.STICKER -> Color.White
+        IconFilterStyle.TINTED -> androidx.compose.ui.graphics.lerp(accent, Color.White, 0.35f)
+        IconFilterStyle.DUOTONE -> Color(0xFF0A0C12)
+        IconFilterStyle.OUTLINED -> Color.White.copy(alpha = 0.95f)
+        IconFilterStyle.GLYPH -> Color.White.copy(alpha = 0.96f)
     }
 
     val revision = com.glasslauncher.system.CustomIconRevision.value
@@ -174,7 +249,7 @@ fun SquircleAppIcon(
 
     // Virtual standalone Folder rendered in the exact active icon style
     if (app.componentKey.startsWith("folder:")) {
-        StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
+        StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, accent = accent, modifier = modifier) {
             Icon(
                 imageVector = Icons.Rounded.Folder,
                 contentDescription = app.label,
@@ -198,6 +273,44 @@ fun SquircleAppIcon(
         return
     }
 
+    if (iconFilter == IconFilterStyle.STICKER) {
+        // Just the app's own colored artwork: no tile, border or shadow
+        Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+            val art = icon?.stickerBitmap ?: icon?.bitmap
+            if (art != null) {
+                Image(bitmap = art, contentDescription = app.label, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            } else {
+                Text(app.label.take(1).uppercase(), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        return
+    }
+
+    if (iconFilter == IconFilterStyle.GLYPH) {
+        // No tile at all: just the app's symbol, slightly larger, with a soft shadow for legibility
+        Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+            if (icon != null) {
+                Image(
+                    bitmap = icon.glyphBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxSize().padding(size * 0.06f).offset(y = 1.dp)
+                )
+                Image(
+                    bitmap = icon.glyphBitmap,
+                    contentDescription = app.label,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = ColorFilter.tint(glyphTint),
+                    modifier = Modifier.fillMaxSize().padding(size * 0.06f)
+                )
+            } else {
+                Text(app.label.take(1).uppercase(), color = glyphTint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        return
+    }
+
     if (icon != null && iconFilter == IconFilterStyle.ORIGINAL) {
         // Full-bleed crisp original app icon with a razor-thin specular glass rim (no double box!)
         Box(
@@ -216,7 +329,7 @@ fun SquircleAppIcon(
         return
     }
 
-    StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, modifier = modifier) {
+    StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, accent = accent, modifier = modifier) {
         if (icon != null) {
             val glyphPadding = when (iconFilter) {
                 IconFilterStyle.GLASS -> size * 0.14f
@@ -293,6 +406,7 @@ private fun StyledIconFrame(
     shape: Shape,
     iconFilter: IconFilterStyle,
     size: Dp,
+    accent: Color,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -326,6 +440,48 @@ private fun StyledIconFrame(
             .clip(shape)
             .background(Color(0xEB041207))
             .border(1.1.dp, Color(0xFF4ADE80).copy(alpha = 0.65f), shape)
+
+        IconFilterStyle.PAPER -> modifier
+            .size(size)
+            .clip(shape)
+            .background(Color(0xFFF4F1EA))
+            .border(1.dp, Color.White, shape)
+
+        IconFilterStyle.ROSE_QUARTZ -> modifier
+            .size(size)
+            .clip(shape)
+            .background(RoseQuartzFillBrush)
+            .border(1.dp, Color.White.copy(alpha = 0.45f), shape)
+
+        IconFilterStyle.AURORA -> modifier
+            .size(size)
+            .clip(shape)
+            .background(AuroraFillBrush)
+            .border(1.dp, Color.White.copy(alpha = 0.40f), shape)
+
+        IconFilterStyle.CARBON -> modifier
+            .size(size)
+            .clip(shape)
+            .background(CarbonFillBrush)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+
+        IconFilterStyle.TINTED -> modifier
+            .size(size)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.14f))))
+            .border(1.dp, accent.copy(alpha = 0.60f), shape)
+
+        IconFilterStyle.DUOTONE -> modifier
+            .size(size)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(accent, Color.White, 0.18f), accent)))
+            .border(1.dp, Color.White.copy(alpha = 0.30f), shape)
+
+        IconFilterStyle.OUTLINED -> modifier
+            .size(size)
+            .clip(shape)
+            .background(Color.Black.copy(alpha = 0.22f))
+            .border(1.6.dp, accent, shape)
 
         else -> modifier
             .size(size)

@@ -2,6 +2,18 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.7
+- **Dutch, French and German**: Orvyn now speaks Nederlands, Français and Deutsch and follows your phone's language automatically, with English for any other language. Pick a different language for Orvyn only in Settings → Backup & About → Language (or Android's per-app language setting). Dates, times, weather words and the Words clock follow the language too.
+- **Tidy Settings**: Settings is grouped into Look, Home and System, with ten clear pages that each show their current value. Lists use rows with the current value underneath, then sliders and switches.
+- **See It Before You Pick It**: Every visual choice (themes, clock, music player, icon style, icon shape, font) is a grid of mini Home screens showing your real layout with that option applied. Your saved themes come first, then the built-in ones, the same as on the Wallpaper page.
+- **More Themes**: 9 new themes (25 in total): Nebula Bloom, Ocean Rays, Peach Dusk, Mountain Mist, Dot Grid, Chrome Waves, City Night, Prism and Total Eclipse. Game Boy DMG is now Pocket Pixel, with its own pixel LCD wallpaper.
+- **Renamed**: Liquid Glass icons are now Frosted Glass, Game Boy LCD is Pocket LCD, and Liquid Control is Glass Controls.
+- **Every Theme Has Its Own Icons**: No theme uses plain app icons anymore, and no two themes share the same icon look.
+- **Built-In Wallpapers**: All 25 wallpapers can be set on their own on Home, Lock or both from Settings → Wallpaper. They are drawn by the same code as the previews, so what you pick is what you get.
+- **New Clock Styles**: Split, Neon, Outline and Words (the time written out, like "quarter past nine"), shown the same on Home and in every preview.
+- **Date Formats**: Thu, 10 Dec · Thursday 10 December · Thursday · 10/12.
+- **New Icon Shapes and Styles**: Hexagon, Diamond, Leaf and Flower shapes. New styles: Sticker (just the app's own colored artwork, nothing around it), Tinted Glass, Duotone and Outline (all three follow your accent color), Glyph Only, Paper, Rose Quartz, Aurora and Carbon.
+
 ## v1.4.6
 - **Uninstall from Long-Press**: Long-press any app on the Home screen or in the App Drawer and tap **Uninstall** to remove it. System apps hide the button.
 - **Native Wallpaper Only**: Orvyn now always shows your Android wallpaper and never draws its own art on top. A photo or theme you pick in Orvyn is set as your Android wallpaper. Switching parallax on no longer pushes an old saved image back.

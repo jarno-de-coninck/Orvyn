@@ -26,6 +26,10 @@ import com.glasslauncher.ui.wallpaper.clampWallpaperOffset
 import com.glasslauncher.data.repository.historyFileName
 import com.glasslauncher.data.repository.parseHistoryFile
 import com.glasslauncher.data.repository.keysToClear
+import com.glasslauncher.ui.home.clockTimeText
+import com.glasslauncher.ui.home.clockWords
+import com.glasslauncher.ui.settings.PresetArtwork
+import com.glasslauncher.data.model.DateStyle
 import com.glasslauncher.ui.glass.glassBaseAlpha
 import com.glasslauncher.ui.home.CHANGELOG_ENTRIES
 import com.glasslauncher.ui.home.cleanCalendarTitle
@@ -127,13 +131,12 @@ class LauncherCoreTests {
         assertEquals("Preset names must be unique", names.size, names.toSet().size)
         LOOK_PRESETS.forEach { preset ->
             assertTrue(preset.name.isNotBlank())
-            assertTrue(preset.tagline.isNotBlank())
+            assertTrue(preset.taglineRes != 0)
             assertTrue(preset.blurDp in 0f..40f)
             assertTrue(preset.tintAlpha in 0f..1f)
             assertTrue(preset.specularAlpha in 0f..1f)
             assertTrue(preset.dimAlpha in 0f..1f)
             assertFalse(preset.name.contains("niagara", ignoreCase = true))
-            assertFalse(preset.tagline.contains("niagara", ignoreCase = true))
         }
     }
 
@@ -364,5 +367,116 @@ class LauncherCoreTests {
         val byApp = mapOf("chat.app" to listOf("k1", "k2", "summary"), "other.app" to listOf("x"))
         assertEquals(listOf("k1", "k2", "summary"), keysToClear("k1", "chat.app", byApp))
         assertEquals(listOf("solo"), keysToClear("solo", null, byApp))
+    }
+
+    @Test
+    fun `clock text follows 12 and 24 hour settings`() {
+        assertEquals("09:41", clockTimeText(9, 41, true))
+        assertEquals("21:05", clockTimeText(21, 5, true))
+        assertEquals("9:05", clockTimeText(21, 5, false))
+        assertEquals("12:00", clockTimeText(0, 0, false))
+        assertEquals("00:00", clockTimeText(0, 0, true))
+    }
+
+    @Test
+    fun `words clock rounds to five minutes`() {
+        assertEquals("nine" to "o'clock", clockWords(9, 1))
+        assertEquals("quarter past" to "nine", clockWords(9, 14))
+        assertEquals("half past" to "nine", clockWords(21, 30))
+        assertEquals("twenty to" to "ten", clockWords(9, 41))
+        assertEquals("ten" to "o'clock", clockWords(9, 58))
+        assertEquals("twelve" to "o'clock", clockWords(23, 59))
+    }
+
+    @Test
+    fun `date formats are valid patterns`() {
+        val day = java.time.LocalDate.of(2026, 12, 10)
+        DateStyle.entries.forEach { style ->
+            val text = day.format(java.time.format.DateTimeFormatter.ofPattern(style.pattern, java.util.Locale.ENGLISH))
+            assertTrue(text.isNotBlank())
+        }
+        assertEquals("10/12", day.format(java.time.format.DateTimeFormatter.ofPattern(DateStyle.NUMERIC.pattern)))
+    }
+
+    @Test
+    fun `every built-in wallpaper has its own theme`() {
+        assertEquals(25, PresetArtwork.entries.size)
+        assertEquals(LOOK_PRESETS.size, LOOK_PRESETS.map { it.name }.toSet().size)
+        assertEquals(PresetArtwork.entries.toSet(), LOOK_PRESETS.map { it.artwork }.toSet())
+    }
+
+    @Test
+    fun `themes use icons that match them`() {
+        // No theme falls back to plain app icons, and no two themes share the same icon look
+        assertTrue(LOOK_PRESETS.none { it.iconFilter == com.glasslauncher.data.model.IconFilterStyle.ORIGINAL })
+        val looks = LOOK_PRESETS.map { it.iconFilter to it.iconShape }
+        assertEquals(looks.size, looks.toSet().size)
+    }
+
+    // --- Translations ---
+
+    private val supportedLanguages = listOf("nl", "fr", "de")
+
+    /** name -> text for every <string>, <plurals> item and <string-array> item in one strings.xml. */
+    private fun readStrings(folder: String): Map<String, String> {
+        val file = java.io.File("src/main/res/$folder/strings.xml")
+        assertTrue("missing $folder/strings.xml", file.exists())
+        val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val out = linkedMapOf<String, String>()
+        val strings = doc.getElementsByTagName("string")
+        for (i in 0 until strings.length) {
+            val el = strings.item(i) as org.w3c.dom.Element
+            if (el.getAttribute("translatable") == "false") continue
+            out[el.getAttribute("name")] = el.textContent
+        }
+        for (tag in listOf("plurals", "string-array")) {
+            val groups = doc.getElementsByTagName(tag)
+            for (i in 0 until groups.length) {
+                val el = groups.item(i) as org.w3c.dom.Element
+                val items = el.getElementsByTagName("item")
+                for (j in 0 until items.length) {
+                    val item = items.item(j) as org.w3c.dom.Element
+                    val qty = item.getAttribute("quantity").ifBlank { j.toString() }
+                    out["${el.getAttribute("name")}#$qty"] = item.textContent
+                }
+            }
+        }
+        return out
+    }
+
+    private fun placeholders(text: String): List<String> =
+        Regex("%\\d+\\$[sd]").findAll(text).map { it.value }.sorted().toList()
+
+    @Test
+    fun `every string is translated in every language`() {
+        val english = readStrings("values").keys.filterNot { it.endsWith("#one") }.toSet()
+        supportedLanguages.forEach { lang ->
+            val translated = readStrings("values-$lang").keys.filterNot { it.endsWith("#one") || it.endsWith("#few") || it.endsWith("#many") }.toSet()
+            assertEquals("values-$lang is missing: ${english - translated}", emptySet<String>(), english - translated)
+            assertEquals("values-$lang has extra: ${translated - english}", emptySet<String>(), translated - english)
+        }
+    }
+
+    @Test
+    fun `translations keep the same placeholders`() {
+        val english = readStrings("values")
+        supportedLanguages.forEach { lang ->
+            readStrings("values-$lang").forEach { (key, text) ->
+                val base = english[key] ?: english[key.substringBefore("#") + "#other"] ?: return@forEach
+                assertEquals("placeholders differ in values-$lang/$key", placeholders(base), placeholders(text))
+            }
+        }
+    }
+
+    @Test
+    fun `words clock speaks dutch`() {
+        val hours = listOf("twaalf", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf")
+        val templates = listOf(
+            "{h}|uur|0", "vijf over|{h}|0", "tien over|{h}|0", "kwart over|{h}|0", "tien voor half|{h}|1", "vijf voor half|{h}|1",
+            "half|{h}|1", "vijf over half|{h}|1", "tien over half|{h}|1", "kwart voor|{h}|1", "tien voor|{h}|1", "vijf voor|{h}|1"
+        )
+        assertEquals("half" to "tien", clockWords(9, 30, hours, templates))
+        assertEquals("kwart over" to "negen", clockWords(9, 15, hours, templates))
+        assertEquals("tien" to "uur", clockWords(9, 59, hours, templates))
     }
 }

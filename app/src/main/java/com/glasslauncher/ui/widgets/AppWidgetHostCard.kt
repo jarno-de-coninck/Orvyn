@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.widgets
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import android.util.SizeF
 import android.widget.FrameLayout
@@ -37,7 +39,7 @@ fun HostedAppWidgetPage(
         if (info == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "$label unavailable",
+                    text = stringResource(R.string.widget_unavailable, label),
                     color = Color.White.copy(alpha = 0.60f),
                     fontSize = 12.sp
                 )

@@ -73,6 +73,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import com.glasslauncher.R
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.glasslauncher.ui.i18n.label
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
@@ -125,17 +131,17 @@ private val ACCENT_SWATCHES = listOf(
     0xFFFFFFFFL
 )
 
-private enum class SettingsCategory(val title: String, val icon: ImageVector) {
-    THEMES("Themes", Icons.Rounded.AutoAwesome),
-    WALLPAPER("Wallpaper", Icons.Rounded.Wallpaper),
-    CLOCK("Clock & Header", Icons.Rounded.Schedule),
-    ICONS("Icons & Typography", Icons.Rounded.Apps),
-    LAYOUT("Home Layout & Sizing", Icons.Rounded.DashboardCustomize),
-    GLASS("Colors & Liquid Glass", Icons.Rounded.Palette),
-    GESTURES("Gestures", Icons.Rounded.TouchApp),
-    WIDGETS("Widgets & Media", Icons.Rounded.Widgets),
-    DRAWER("Home & Drawer", Icons.Rounded.Search),
-    SYSTEM("Backup, Updates & System", Icons.Rounded.Settings)
+private enum class SettingsCategory(@StringRes val titleRes: Int, val icon: ImageVector) {
+    THEMES(R.string.cat_themes, Icons.Rounded.AutoAwesome),
+    WALLPAPER(R.string.cat_wallpaper, Icons.Rounded.Wallpaper),
+    GLASS(R.string.cat_glass, Icons.Rounded.Palette),
+    CLOCK(R.string.cat_clock, Icons.Rounded.Schedule),
+    ICONS(R.string.cat_icons, Icons.Rounded.Apps),
+    LAYOUT(R.string.cat_layout, Icons.Rounded.DashboardCustomize),
+    WIDGETS(R.string.cat_widgets, Icons.Rounded.Widgets),
+    GESTURES(R.string.cat_gestures, Icons.Rounded.TouchApp),
+    DRAWER(R.string.cat_drawer, Icons.Rounded.Search),
+    SYSTEM(R.string.cat_system, Icons.Rounded.Settings)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -190,6 +196,8 @@ fun LauncherSettingsSheet(
     onSetShowWeatherInHeader: (Boolean) -> Unit,
     onSetWeatherPosition: (WeatherPosition) -> Unit,
     onSetWeatherDetail: (com.glasslauncher.data.model.WeatherDetail) -> Unit,
+    onSetDateStyle: (com.glasslauncher.data.model.DateStyle) -> Unit,
+    onApplyBuiltInWallpaper: (PresetArtwork, Boolean, Boolean) -> Unit,
     onSetSwipeApp: (Boolean, String?) -> Unit,
     onOpenWeatherLocation: () -> Unit,
     onSetClockLaunchPackage: (String?) -> Unit,
@@ -233,7 +241,7 @@ fun LauncherSettingsSheet(
     }
 
     val accent = Color(settings.palette.accentArgb)
-    val previewApps = remember(favorites) { favorites.take(3) }
+    val previewApps = remember(favorites) { favorites.take(4) }
 
     Box(
         modifier = Modifier
@@ -308,7 +316,7 @@ fun LauncherSettingsSheet(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = "Back",
+                                    contentDescription = stringResource(R.string.action_back),
                                     tint = Color.White,
                                     modifier = Modifier.size(17.dp)
                                 )
@@ -316,7 +324,7 @@ fun LauncherSettingsSheet(
                         }
                         Column {
                             Text(
-                                text = activeCategory?.title ?: "Orvyn Settings",
+                                text = activeCategory?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings_title),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
@@ -324,7 +332,7 @@ fun LauncherSettingsSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (activeCategory == null) "v${BuildConfig.VERSION_NAME} · Clean studio controls" else "Tap back to return to all categories",
+                                text = if (activeCategory == null) stringResource(R.string.version_label, BuildConfig.VERSION_NAME) else stringResource(R.string.settings_title),
                                 fontSize = 11.sp,
                                 color = Color.White.copy(alpha = 0.54f)
                             )
@@ -340,7 +348,7 @@ fun LauncherSettingsSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.action_close),
                             tint = Color.White.copy(alpha = 0.88f),
                             modifier = Modifier.size(17.dp)
                         )
@@ -363,23 +371,23 @@ fun LauncherSettingsSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Update v${updateInfo.latestVersion} available",
+                                text = stringResource(R.string.update_available, updateInfo.latestVersion),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White
                             )
                             Text(
                                 text = if (updateDownloadProgress != null) {
-                                    "Downloading APK… ${(updateDownloadProgress * 100).roundToInt()}%"
+                                    stringResource(R.string.update_downloading, (updateDownloadProgress * 100).roundToInt())
                                 } else {
-                                    "Tap to download & install directly"
+                                    stringResource(R.string.update_tap_to_install)
                                 },
                                 fontSize = 11.sp,
                                 color = Color.White.copy(alpha = 0.78f)
                             )
                         }
                         Text(
-                            text = if (updateDownloadProgress != null) "${(updateDownloadProgress * 100).roundToInt()}%" else "Install",
+                            text = if (updateDownloadProgress != null) stringResource(R.string.percent_value, (updateDownloadProgress * 100).roundToInt()) else stringResource(R.string.action_install),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF0A0C12),
@@ -405,168 +413,37 @@ fun LauncherSettingsSheet(
                     ) {
                         when (category) {
                             null -> {
-                                // Live Mini-Preview
                                 LiveSettingsPreviewCard(
                                     settings = settings,
                                     previewApps = previewApps,
                                     cachedIconProvider = cachedIconProvider,
                                     loadIcon = loadIcon
                                 )
-
-                                // Two Hero Action Shortcuts
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(
-                                                Brush.horizontalGradient(
-                                                    listOf(accent.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f))
-                                                )
-                                            )
-                                            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                                            .clickable { activeCategory = SettingsCategory.THEMES }
-                                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.AutoAwesome, null, tint = accent, modifier = Modifier.size(18.dp))
-                                        Column {
-                                            Text("Themes", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-                                            Text("${LOOK_PRESETS.size + savedThemes.size} themes", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(Color.White.copy(alpha = 0.08f))
-                                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
-                                            .clickable(onClick = onOpenLayoutEditMode)
-                                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.DashboardCustomize, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(18.dp))
-                                        Column {
-                                            Text("Edit Spacing", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("Drag live", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                }
-
-                                // 7 Clean Organized Category Rows
-                                val wallpaperSub = "Home and lock screen photo"
                                 val iconSub = if (settings.iconPackPackage != null) {
-                                    installedIconPacks.firstOrNull { it.packageName == settings.iconPackPackage }?.label ?: "Custom Icon Pack"
+                                    installedIconPacks.firstOrNull { it.packageName == settings.iconPackPackage }?.label ?: stringResource(R.string.summary_icon_pack)
                                 } else {
-                                    "${settings.iconFilterStyle.displayName} · ${settings.iconShape.displayName}"
+                                    stringResource(R.string.two_part, settings.iconFilterStyle.label, settings.iconShape.label)
                                 }
-
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.WALLPAPER.icon,
-                                    title = SettingsCategory.WALLPAPER.title,
-                                    subtitle = wallpaperSub,
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.WALLPAPER }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.CLOCK.icon,
-                                    title = SettingsCategory.CLOCK.title,
-                                    subtitle = "${settings.clockStyle.displayName} · Weather ${settings.weatherPosition.displayName}",
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.CLOCK }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.ICONS.icon,
-                                    title = SettingsCategory.ICONS.title,
-                                    subtitle = "$iconSub · ${settings.font.displayName}",
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.ICONS }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.LAYOUT.icon,
-                                    title = SettingsCategory.LAYOUT.title,
-                                    subtitle = "${settings.homeAlignment.displayName} · ${settings.iconSizeDp}dp icons",
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.LAYOUT }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.GLASS.icon,
-                                    title = SettingsCategory.GLASS.title,
-                                    subtitle = "Blur ${settings.glassBlurRadiusDp.roundToInt()}dp · Accent & tint",
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.GLASS }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.GESTURES.icon,
-                                    title = SettingsCategory.GESTURES.title,
-                                    subtitle = "Swipe down: ${settings.swipeDownAction.displayName}",
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.GESTURES }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.WIDGETS.icon,
-                                    title = SettingsCategory.WIDGETS.title,
-                                    subtitle = settings.mediaPlayerStyle.displayName,
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.WIDGETS }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.DRAWER.icon,
-                                    title = SettingsCategory.DRAWER.title,
-                                    subtitle = if (hiddenApps.isEmpty()) "Search, recents, previews" else "Search, recents · ${hiddenApps.size} hidden",
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.DRAWER }
-                                )
-                                CategoryMenuRow(
-                                    icon = SettingsCategory.SYSTEM.icon,
-                                    title = SettingsCategory.SYSTEM.title,
-                                    subtitle = "v${BuildConfig.VERSION_NAME} · Backup, Updates & Permissions",
-                                    accent = accent,
-                                    onClick = { activeCategory = SettingsCategory.SYSTEM }
-                                )
+                                SettingsSectionCard(stringResource(R.string.group_look)) {
+                                    CategoryMenuRow(SettingsCategory.THEMES.icon, stringResource(SettingsCategory.THEMES.titleRes), stringResource(R.string.summary_themes, LOOK_PRESETS.size, savedThemes.size), accent) { activeCategory = SettingsCategory.THEMES }
+                                    CategoryMenuRow(SettingsCategory.WALLPAPER.icon, stringResource(SettingsCategory.WALLPAPER.titleRes), stringResource(R.string.summary_wallpaper), accent) { activeCategory = SettingsCategory.WALLPAPER }
+                                    CategoryMenuRow(SettingsCategory.GLASS.icon, stringResource(SettingsCategory.GLASS.titleRes), if (settings.autoWallpaperColors) stringResource(R.string.summary_colors_wallpaper) else stringResource(R.string.summary_colors_custom), accent) { activeCategory = SettingsCategory.GLASS }
+                                    CategoryMenuRow(SettingsCategory.CLOCK.icon, stringResource(SettingsCategory.CLOCK.titleRes), stringResource(R.string.two_part, settings.clockStyle.label, settings.dateStyle.label), accent) { activeCategory = SettingsCategory.CLOCK }
+                                    CategoryMenuRow(SettingsCategory.ICONS.icon, stringResource(SettingsCategory.ICONS.titleRes), stringResource(R.string.two_part, iconSub, settings.font.label), accent) { activeCategory = SettingsCategory.ICONS }
+                                }
+                                SettingsSectionCard(stringResource(R.string.group_home)) {
+                                    CategoryMenuRow(SettingsCategory.LAYOUT.icon, stringResource(SettingsCategory.LAYOUT.titleRes), stringResource(R.string.summary_layout, settings.homeAlignment.label, settings.iconSizeDp), accent) { activeCategory = SettingsCategory.LAYOUT }
+                                    CategoryMenuRow(SettingsCategory.WIDGETS.icon, stringResource(SettingsCategory.WIDGETS.titleRes), settings.mediaPlayerStyle.label, accent) { activeCategory = SettingsCategory.WIDGETS }
+                                    CategoryMenuRow(SettingsCategory.GESTURES.icon, stringResource(SettingsCategory.GESTURES.titleRes), stringResource(R.string.summary_gestures, settings.swipeDownAction.label), accent) { activeCategory = SettingsCategory.GESTURES }
+                                    CategoryMenuRow(SettingsCategory.DRAWER.icon, stringResource(SettingsCategory.DRAWER.titleRes), if (hiddenApps.isEmpty()) stringResource(R.string.summary_drawer) else pluralStringResource(R.plurals.summary_hidden_apps, hiddenApps.size, hiddenApps.size), accent) { activeCategory = SettingsCategory.DRAWER }
+                                }
+                                SettingsSectionCard(stringResource(R.string.group_system)) {
+                                    CategoryMenuRow(SettingsCategory.SYSTEM.icon, stringResource(SettingsCategory.SYSTEM.titleRes), stringResource(R.string.summary_system, BuildConfig.VERSION_NAME), accent) { activeCategory = SettingsCategory.SYSTEM }
+                                }
                             }
 
                             SettingsCategory.THEMES -> {
-                                SettingsSectionCard("Orvyn Themes") {
-                                    Text(
-                                        text = "Tap a theme to preview it full screen before applying.",
-                                        fontSize = 11.5.sp,
-                                        color = Color.White.copy(alpha = 0.60f)
-                                    )
-                                    LOOK_PRESETS.withIndex().chunked(2).forEach { rowItems ->
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            rowItems.forEach { (index, preset) ->
-                                                ThemePreviewTile(
-                                                    name = preset.name,
-                                                    subtitle = preset.tagline,
-                                                    accent = preset.accentColor,
-                                                    font = preset.font,
-                                                    clockStyle = preset.clockStyle,
-                                                    iconFilter = preset.iconFilter,
-                                                    iconShape = preset.iconShape,
-                                                    showLabels = preset.showAppLabels,
-                                                    previewApps = previewApps,
-                                                    iconPackKey = null,
-                                                    loadIcon = loadIcon,
-                                                    cachedIconProvider = cachedIconProvider,
-                                                    onClick = { onOpenLookPreviewAt(index) },
-                                                    modifier = Modifier.weight(1f)
-                                                ) {
-                                                    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                                                        drawPresetWallpaper(preset.artwork, preset.accentColor)
-                                                    }
-                                                }
-                                            }
-                                            if (rowItems.size == 1) Spacer(Modifier.weight(1f))
-                                        }
-                                    }
-                                }
-                                SettingsSectionCard("Your Themes") {
+                                SettingsSectionCard(stringResource(R.string.themes_yours)) {
                                     if (isSavingTheme) {
                                         Row(
                                             modifier = Modifier
@@ -579,7 +456,7 @@ fun LauncherSettingsSheet(
                                         ) {
                                             Box(modifier = Modifier.weight(1f)) {
                                                 if (newThemeName.isEmpty()) {
-                                                    Text("Name (e.g. Night Ride)…", fontSize = 13.sp, color = Color.White.copy(alpha = 0.42f))
+                                                    Text(stringResource(R.string.themes_name_hint), fontSize = 13.sp, color = Color.White.copy(alpha = 0.42f))
                                                 }
                                                 BasicTextField(
                                                     value = newThemeName,
@@ -610,7 +487,7 @@ fun LauncherSettingsSheet(
                                                     }
                                                     .padding(horizontal = 11.dp, vertical = 5.dp)
                                             ) {
-                                                Text("Save", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0A0C12))
+                                                Text(stringResource(R.string.action_save), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0A0C12))
                                             }
                                         }
                                     } else {
@@ -627,86 +504,88 @@ fun LauncherSettingsSheet(
                                         ) {
                                             Icon(Icons.Rounded.Add, null, tint = accent, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Save Current Look + Wallpaper", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                            Text(stringResource(R.string.themes_save_current), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                                         }
                                     }
-
-                                    if (savedThemes.isNotEmpty()) {
-                                        savedThemes.chunked(2).forEach { rowThemes ->
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                rowThemes.forEach { theme ->
-                                                    val themeAccent = Color(theme.paletteAccentArgb)
-                                                    val themeTint = Color(theme.paletteTintArgb)
-                                                    val art = theme.wallpaperPath
-                                                        ?.takeIf { it.startsWith("__THEME__:") }
-                                                        ?.let { runCatching { PresetArtwork.valueOf(it.removePrefix("__THEME__:")) }.getOrNull() }
-                                                    ThemePreviewTile(
-                                                        name = theme.name,
-                                                        subtitle = "Tap to apply",
-                                                        accent = themeAccent,
-                                                        font = runCatching { LauncherFont.valueOf(theme.font) }.getOrDefault(LauncherFont.INTER),
-                                                        clockStyle = runCatching { ClockStyle.valueOf(theme.clockStyle) }.getOrDefault(ClockStyle.MINIMAL_LIGHT),
-                                                        iconFilter = runCatching { IconFilterStyle.valueOf(theme.iconFilterStyle) }.getOrDefault(IconFilterStyle.GLASS),
-                                                        iconShape = runCatching { com.glasslauncher.data.model.IconShapeStyle.valueOf(theme.iconShape) }.getOrDefault(com.glasslauncher.data.model.IconShapeStyle.PEBBLE),
-                                                        showLabels = theme.showAppLabels,
-                                                        previewApps = previewApps,
-                                                        iconPackKey = theme.iconPackPackage,
-                                                        loadIcon = loadIcon,
-                                                        cachedIconProvider = cachedIconProvider,
-                                                        onClick = { onApplySavedTheme(theme) },
-                                                        onDelete = { onDeleteSavedTheme(theme.id) },
-                                                        modifier = Modifier.weight(1f)
-                                                    ) {
-                                                        if (art != null) {
-                                                            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                                                                drawPresetWallpaper(art, themeAccent)
-                                                            }
-                                                        } else {
-                                                            val wallThumb by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, theme.wallpaperPath) {
-                                                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                                    theme.wallpaperPath?.let { path ->
-                                                                        runCatching {
-                                                                            val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 6 }
-                                                                            android.graphics.BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
-                                                                        }.getOrNull()
-                                                                    }
-                                                                }
-                                                            }
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .fillMaxSize()
-                                                                    .background(
-                                                                        Brush.linearGradient(
-                                                                            listOf(lerp(themeTint, themeAccent, 0.35f), themeTint, Color(0xFF07090D))
-                                                                        )
-                                                                    )
-                                                            ) {
-                                                                wallThumb?.let {
-                                                                    androidx.compose.foundation.Image(
-                                                                        bitmap = it,
-                                                                        contentDescription = null,
-                                                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                                                        modifier = Modifier.fillMaxSize()
-                                                                    )
-                                                                }
-                                                            }
+                                    savedThemes.chunked(2).forEach { rowThemes ->
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            rowThemes.forEach { theme ->
+                                                val themeSettings = savedThemeAsSettings(settings, theme)
+                                                val art = theme.wallpaperPath
+                                                    ?.takeIf { it.startsWith("__THEME__:") }
+                                                    ?.let { runCatching { PresetArtwork.valueOf(it.removePrefix("__THEME__:")) }.getOrNull() }
+                                                LookOptionTile(
+                                                    label = theme.name,
+                                                    subtitle = stringResource(R.string.themes_tap_to_apply),
+                                                    selected = false,
+                                                    accent = accent,
+                                                    onClick = { onApplySavedTheme(theme) },
+                                                    modifier = Modifier.weight(1f),
+                                                    overlay = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .align(Alignment.TopEnd)
+                                                                .padding(5.dp)
+                                                                .size(26.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color.Black.copy(alpha = 0.50f))
+                                                                .clickable { onDeleteSavedTheme(theme.id) },
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Icon(Icons.Rounded.Close, stringResource(R.string.themes_delete, theme.name), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
                                                         }
                                                     }
+                                                ) {
+                                                    MiniHome(
+                                                        settings = themeSettings,
+                                                        previewApps = previewApps,
+                                                        loadIcon = loadIcon,
+                                                        cachedIconProvider = cachedIconProvider,
+                                                        parts = MiniHomeParts(media = false),
+                                                        maxApps = 3,
+                                                        background = { SavedThemeBackground(theme.wallpaperPath, art, themeSettings) }
+                                                    )
                                                 }
-                                                if (rowThemes.size == 1) Spacer(Modifier.weight(1f))
                                             }
+                                            if (rowThemes.size == 1) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                                SettingsSectionCard(stringResource(R.string.themes_builtin)) {
+                                    LOOK_PRESETS.withIndex().chunked(2).forEach { rowItems ->
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            rowItems.forEach { (index, preset) ->
+                                                LookOptionTile(
+                                                    label = preset.name,
+                                                    subtitle = stringResource(preset.taglineRes),
+                                                    selected = false,
+                                                    accent = preset.accentColor,
+                                                    onClick = { onOpenLookPreviewAt(index) },
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    MiniHome(
+                                                        settings = presetAsSettings(settings, preset),
+                                                        previewApps = previewApps,
+                                                        loadIcon = loadIcon,
+                                                        cachedIconProvider = cachedIconProvider,
+                                                        parts = MiniHomeParts(media = false),
+                                                        maxApps = 3,
+                                                        background = {
+                                                            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                                                                drawPresetWallpaper(preset.artwork, preset.accentColor)
+                                                            }
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                            if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                                         }
                                     }
                                 }
                             }
 
                             SettingsCategory.WALLPAPER -> {
-                                SettingsSectionCard("Wallpaper") {
-                                    Text(
-                                        text = "Orvyn always shows your Android wallpaper. A photo or theme you pick here is set as your Android wallpaper.",
-                                        fontSize = 11.5.sp,
-                                        color = Color.White.copy(alpha = 0.62f)
-                                    )
+                                SettingsSectionCard(stringResource(R.string.wall_yours)) {
                                     WallpaperPhotoButton(accent = accent, onPick = onPickWallpaperPhoto)
                                     if (wallpaperHistory.isNotEmpty()) {
                                         WallpaperHistoryRow(
@@ -716,224 +595,34 @@ fun LauncherSettingsSheet(
                                             onDelete = onDeleteWallpaperHistory
                                         )
                                     }
-                                    SettingSwitchRow("3D Gyroscope Parallax", settings.parallaxEnabled, accent, onSetParallax)
+                                }
+                                SettingsSectionCard(stringResource(R.string.wall_builtin)) {
+                                    BuiltInWallpaperGrid(accent = accent, onApply = onApplyBuiltInWallpaper)
+                                }
+                                SettingsSectionCard(stringResource(R.string.wall_effects)) {
+                                    SettingSwitchRow(stringResource(R.string.wall_parallax), settings.parallaxEnabled, accent, onSetParallax)
                                     if (settings.parallaxEnabled) {
-                                        SettingSliderRow("Parallax Depth", "${(settings.parallaxIntensity * 100).roundToInt()}%", settings.parallaxIntensity, 0.4f..1.8f, accent, onSetParallaxIntensity)
+                                        SettingSliderRow(stringResource(R.string.wall_parallax_depth), stringResource(R.string.percent_value, (settings.parallaxIntensity * 100).roundToInt()), settings.parallaxIntensity, 0.4f..1.8f, accent, onSetParallaxIntensity)
                                     }
-                                    SettingSliderRow("Wallpaper Dim", "${(settings.wallpaperDimAlpha * 100).roundToInt()}%", settings.wallpaperDimAlpha, 0f..0.55f, accent) {
+                                    SettingSliderRow(stringResource(R.string.wall_dim), stringResource(R.string.percent_value, (settings.wallpaperDimAlpha * 100).roundToInt()), settings.wallpaperDimAlpha, 0f..0.55f, accent) {
                                         onUpdateGlassStyle(null, null, null, it, null)
                                     }
                                 }
                             }
 
-                            SettingsCategory.CLOCK -> {
-                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
-                                SettingsSectionCard("Clock Style") {
-                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        ClockStyle.entries.chunked(3).forEach { rowStyles ->
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                                rowStyles.forEach { style ->
-                                                    val selected = settings.clockStyle == style
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .weight(1f)
-                                                            .clip(RoundedCornerShape(14.dp))
-                                                            .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-                                                            .border(1.dp, if (selected) accent.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
-                                                            .clickable { onSetClockStyle(style) }
-                                                            .padding(vertical = 10.dp, horizontal = 6.dp),
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                                    ) {
-                                                        Box(modifier = Modifier.height(28.dp), contentAlignment = Alignment.Center) {
-                                                            when (style) {
-                                                                ClockStyle.MINIMAL_LIGHT -> Text("01:40", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Light)
-                                                                ClockStyle.BOLD_MODERN -> Text("01:40", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                                                ClockStyle.STACKED_VERTICAL -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                                    Text("01", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 11.sp)
-                                                                    Text("40", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Light, lineHeight = 11.sp)
-                                                                }
-                                                                ClockStyle.MONO_TECH -> Text("01:40", color = accent, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
-                                                                ClockStyle.CLASSIC_SERIF -> Text("01:40", color = Color.White, fontSize = 16.sp, fontFamily = FontFamily.Serif)
-                                                                ClockStyle.HIDDEN -> Text("—", color = Color.White.copy(alpha = 0.45f), fontSize = 16.sp)
-                                                            }
-                                                        }
-                                                        Text(style.displayName, fontSize = 10.5.sp, color = Color.White.copy(alpha = if (selected) 0.98f else 0.68f))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if (settings.clockStyle != ClockStyle.HIDDEN) {
-                                        SettingSliderRow("Clock Size", "${(settings.clockSizeScale * 100).roundToInt()}%", settings.clockSizeScale, 0.75f..1.35f, accent, onSetClockSizeScale)
-                                        SettingSwitchRow("24-Hour Format", settings.use24HourClock, accent, onSetUse24HourClock)
-                                    }
-                                }
-                                SettingsSectionCard("Header Elements") {
-                                    SettingSwitchRow("Show Date", settings.showDateInHeader, accent, onSetShowDateInHeader)
-                                    SettingSwitchRow("Show Live Weather & Rain", settings.showWeatherInHeader, accent, onSetShowWeatherInHeader)
-                                    if (settings.showWeatherInHeader) {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            WeatherPosition.entries.forEach { pos ->
-                                                SegmentPill(pos.displayName, settings.weatherPosition == pos, accent, { onSetWeatherPosition(pos) }, Modifier.weight(1f))
-                                            }
-                                        }
-                                        Text("Next to the Temperature", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            com.glasslauncher.data.model.WeatherDetail.entries.forEach { d ->
-                                                SegmentPill(d.displayName, settings.weatherDetail == d, accent, { onSetWeatherDetail(d) }, Modifier.weight(1f))
-                                            }
-                                        }
-                                        CategoryMenuRow(
-                                            icon = Icons.Rounded.LocationOn,
-                                            title = "Weather Location",
-                                            subtitle = settings.weatherCityName ?: "Automatic",
-                                            accent = accent,
-                                            onClick = onOpenWeatherLocation
-                                        )
-                                    }
-                                    SettingSwitchRow("Show Next Calendar Event", settings.calendarPillEnabled, accent, onSetCalendarPillEnabled)
-                                    SettingSwitchRow("Show Next Alarm", settings.showNextAlarm, accent, onSetShowNextAlarm)
-                                    SettingSwitchRow("Show System Status Bar", settings.showStatusBar, accent, onSetShowStatusBar)
-                                }
-                            }
-
-                            SettingsCategory.ICONS -> {
-                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
-                                SettingsSectionCard("Icon Shape & Built-In Style") {
-                                    Text("Shape", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                    ) {
-                                        IconShapeStyle.entries.forEach { shapeOption ->
-                                            val selected = settings.iconShape == shapeOption
-                                            Column(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-                                                    .border(1.dp, if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
-                                                    .clickable { onSetIconShape(shapeOption) }
-                                                    .padding(horizontal = 11.dp, vertical = 8.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(5.dp)
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(26.dp)
-                                                        .clip(shapeOption.toComposeShape())
-                                                        .background(Color.White.copy(alpha = 0.16f))
-                                                        .border(1.dp, if (selected) accent else Color.White.copy(alpha = 0.50f), shapeOption.toComposeShape())
-                                                )
-                                                Text(shapeOption.displayName, fontSize = 10.sp, color = Color.White.copy(alpha = if (selected) 0.98f else 0.70f))
-                                            }
-                                        }
-                                    }
-
-                                    Text("Built-In Style", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        IconFilterStyle.entries.forEach { style ->
-                                            val selected = settings.iconPackPackage == null && settings.iconFilterStyle == style
-                                            IconFilterPreviewTile(
-                                                style = style,
-                                                iconShape = settings.iconShape,
-                                                previewApps = previewApps,
-                                                cachedIconProvider = cachedIconProvider,
-                                                loadIcon = loadIcon,
-                                                selected = selected,
-                                                accent = accent,
-                                                onClick = { onSelectIconFilter(style) }
-                                            )
-                                        }
-                                    }
-
-                                    Text("Installed Icon Packs", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        FilterChipPill("Built-In Engine", settings.iconPackPackage == null, accent) { onSelectIconPack(null) }
-                                        installedIconPacks.forEach { pack ->
-                                            FilterChipPill(pack.label, settings.iconPackPackage == pack.packageName, accent) {
-                                                onSelectIconPack(pack.packageName)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                SettingsSectionCard("Typography") {
-                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        LauncherFont.entries.chunked(2).forEach { rowFonts ->
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                                rowFonts.forEach { fontOption ->
-                                                    val selected = settings.font == fontOption
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .weight(1f)
-                                                            .clip(RoundedCornerShape(13.dp))
-                                                            .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-                                                            .border(1.dp, if (selected) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(13.dp))
-                                                            .clickable { onSelectFont(fontOption) }
-                                                            .padding(horizontal = 11.dp, vertical = 9.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Text("Aa", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontOption.toFontFamily(), color = if (selected) accent else Color.White.copy(alpha = 0.86f))
-                                                        Text(fontOption.displayName, fontSize = 11.5.sp, fontFamily = fontOption.toFontFamily(), color = Color.White.copy(alpha = if (selected) 0.98f else 0.74f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    }
-                                                }
-                                                if (rowFonts.size == 1) Spacer(Modifier.weight(1f))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            SettingsCategory.LAYOUT -> {
-                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
-                                SettingsSectionCard("Direct Spacing Editor") {
-                                    ActionLinkRow(
-                                        title = "Edit Home Spacing Live (Drag ↕)",
-                                        subtitle = "Drag Clock, Widget & Apps directly on your Home screen",
-                                        onClick = onOpenLayoutEditMode
-                                    )
-                                }
-                                SettingsSectionCard("Alignment & Sizing") {
-                                    Text("Alignment", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f))
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        HomeAlignment.entries.forEach { align ->
-                                            SegmentPill(align.displayName, settings.homeAlignment == align, accent, { onSetHomeAlignment(align) }, Modifier.weight(1f))
-                                        }
-                                    }
-                                    SettingSliderRow("Thumb Reach Offset", "+${settings.homeTopSpacerDp} dp", settings.homeTopSpacerDp.toFloat(), 0f..140f, accent) {
-                                        onSetHomeTopSpacerDp(it.roundToInt())
-                                    }
-                                    SettingSliderRow("Icon Size", "${settings.iconSizeDp} dp", settings.iconSizeDp.toFloat(), 28f..48f, accent) {
-                                        onSetIconSizeDp(it.roundToInt())
-                                    }
-                                    SettingSliderRow("Label Size", "${settings.appLabelSizeSp} sp", settings.appLabelSizeSp.toFloat(), 12f..20f, accent) {
-                                        onSetAppLabelSizeSp(it.roundToInt())
-                                    }
-                                    SettingSliderRow("Row Spacing", "${settings.appListSpacingDp} dp", settings.appListSpacingDp.toFloat(), 0f..14f, accent) {
-                                        onSetAppListSpacingDp(it.roundToInt())
-                                    }
-                                    SettingSwitchRow("Show App Names", settings.showAppLabels, accent, onSetShowAppLabels)
-                                }
-                            }
-
                             SettingsCategory.GLASS -> {
                                 LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
-                                SettingsSectionCard("Accent Color") {
-                                    SettingSwitchRow("Colors from Wallpaper", settings.autoWallpaperColors, accent, onSetAutoWallpaperColors)
+                                SettingsSectionCard(stringResource(R.string.glass_accent)) {
+                                    SettingSwitchRow(stringResource(R.string.glass_match_wallpaper), settings.autoWallpaperColors, accent, onSetAutoWallpaperColors)
                                     Row(
                                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(9.dp)
                                     ) {
                                         ACCENT_SWATCHES.forEach { argb ->
-                                            val isSelected = settings.palette.accentArgb == argb
+                                            val isSelected = !settings.autoWallpaperColors && settings.palette.accentArgb == argb
                                             Box(
                                                 modifier = Modifier
-                                                    .size(32.dp)
+                                                    .size(34.dp)
                                                     .clip(CircleShape)
                                                     .background(Color(argb))
                                                     .border(if (isSelected) 2.5.dp else 1.dp, if (isSelected) Color.White else Color.White.copy(alpha = 0.25f), CircleShape)
@@ -945,21 +634,202 @@ fun LauncherSettingsSheet(
                                         }
                                     }
                                 }
-                                SettingsSectionCard("Liquid Glass Material") {
+                                SettingsSectionCard(stringResource(R.string.glass_glass)) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        SegmentPill("Crystal", settings.glassTintAlpha <= 0.11f, accent, { onUpdateGlassStyle(10f, 0.08f, 0.62f, null, null) }, Modifier.weight(1f))
-                                        SegmentPill("Smoked", settings.glassTintAlpha in 0.12f..0.20f, accent, { onUpdateGlassStyle(16f, 0.16f, 0.48f, null, null) }, Modifier.weight(1f))
-                                        SegmentPill("Obsidian", settings.glassTintAlpha > 0.20f, accent, { onUpdateGlassStyle(22f, 0.26f, 0.34f, null, null) }, Modifier.weight(1f))
+                                        SegmentPill(stringResource(R.string.glass_crystal), settings.glassTintAlpha <= 0.11f, accent, { onUpdateGlassStyle(10f, 0.08f, 0.62f, null, null) }, Modifier.weight(1f))
+                                        SegmentPill(stringResource(R.string.glass_smoked), settings.glassTintAlpha in 0.12f..0.20f, accent, { onUpdateGlassStyle(16f, 0.16f, 0.48f, null, null) }, Modifier.weight(1f))
+                                        SegmentPill(stringResource(R.string.glass_obsidian), settings.glassTintAlpha > 0.20f, accent, { onUpdateGlassStyle(22f, 0.26f, 0.34f, null, null) }, Modifier.weight(1f))
                                     }
-                                    SettingSliderRow("Glass Blur", "${settings.glassBlurRadiusDp.roundToInt()} dp", settings.glassBlurRadiusDp, 4f..28f, accent) {
+                                    SettingSliderRow(stringResource(R.string.glass_blur), stringResource(R.string.dp_value, settings.glassBlurRadiusDp.roundToInt()), settings.glassBlurRadiusDp, 4f..28f, accent) {
                                         onUpdateGlassStyle(it, null, null, null, null)
                                     }
-                                    SettingSliderRow("Glass Tint", "${(settings.glassTintAlpha * 100).roundToInt()}%", settings.glassTintAlpha, 0.04f..0.36f, accent) {
+                                    SettingSliderRow(stringResource(R.string.glass_tint), stringResource(R.string.percent_value, (settings.glassTintAlpha * 100).roundToInt()), settings.glassTintAlpha, 0.04f..0.36f, accent) {
                                         onUpdateGlassStyle(null, it, null, null, null)
                                     }
-                                    SettingSliderRow("Specular Rim", "${(settings.specularBorderAlpha * 100).roundToInt()}%", settings.specularBorderAlpha, 0.15f..0.90f, accent) {
+                                    SettingSliderRow(stringResource(R.string.glass_rim), stringResource(R.string.percent_value, (settings.specularBorderAlpha * 100).roundToInt()), settings.specularBorderAlpha, 0.15f..0.90f, accent) {
                                         onUpdateGlassStyle(null, null, it, null, null)
                                     }
+                                }
+                            }
+
+                            SettingsCategory.CLOCK -> {
+                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                OptionStrip(
+                                    title = stringResource(R.string.clock_style_title),
+                                    value = settings.clockStyle.label,
+                                    options = ClockStyle.entries,
+                                    isSelected = { settings.clockStyle == it },
+                                    label = { it.label },
+                                    onSelect = onSetClockStyle,
+                                    accent = accent,
+                                    tileWidth = 104.dp
+                                ) { style ->
+                                    if (style == ClockStyle.HIDDEN) {
+                                        Text(stringResource(R.string.state_off), color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp)
+                                    } else {
+                                        com.glasslauncher.ui.home.ClockFace(style, 9, 41, settings.use24HourClock, accent, settings.font.toFontFamily(), baseSizeSp = 22f)
+                                    }
+                                }
+                                SettingsSectionCard(stringResource(R.string.clock_title)) {
+                                    if (settings.clockStyle != ClockStyle.HIDDEN) {
+                                        SettingSliderRow(stringResource(R.string.clock_size), stringResource(R.string.percent_value, (settings.clockSizeScale * 100).roundToInt()), settings.clockSizeScale, 0.75f..1.35f, accent, onSetClockSizeScale)
+                                        SettingSwitchRow(stringResource(R.string.clock_24h), settings.use24HourClock, accent, onSetUse24HourClock)
+                                    }
+                                }
+                                SettingsSectionCard(stringResource(R.string.date_title)) {
+                                    SettingSwitchRow(stringResource(R.string.date_show), settings.showDateInHeader, accent, onSetShowDateInHeader)
+                                    if (settings.showDateInHeader) {
+                                        OptionListRow(title = stringResource(R.string.date_format), value = settings.dateStyle.label, accent = accent) { close ->
+                                            com.glasslauncher.data.model.DateStyle.entries.forEach { ds ->
+                                                OptionItem(ds.label, settings.dateStyle == ds, accent) { onSetDateStyle(ds); close() }
+                                            }
+                                        }
+                                    }
+                                }
+                                SettingsSectionCard(stringResource(R.string.weather_title)) {
+                                    SettingSwitchRow(stringResource(R.string.weather_show), settings.showWeatherInHeader, accent, onSetShowWeatherInHeader)
+                                    if (settings.showWeatherInHeader) {
+                                        OptionListRow(title = stringResource(R.string.weather_position), value = settings.weatherPosition.label, accent = accent) { close ->
+                                            WeatherPosition.entries.forEach { pos ->
+                                                OptionItem(pos.label, settings.weatherPosition == pos, accent) { onSetWeatherPosition(pos); close() }
+                                            }
+                                        }
+                                        OptionListRow(title = stringResource(R.string.weather_next_to_temp), value = settings.weatherDetail.label, accent = accent) { close ->
+                                            com.glasslauncher.data.model.WeatherDetail.entries.forEach { d ->
+                                                OptionItem(d.label, settings.weatherDetail == d, accent) { onSetWeatherDetail(d); close() }
+                                            }
+                                        }
+                                        ValueRow(title = stringResource(R.string.weather_location), value = settings.weatherCityName ?: stringResource(R.string.state_automatic), accent = accent, onClick = onOpenWeatherLocation)
+                                    }
+                                }
+                                SettingsSectionCard(stringResource(R.string.header_also)) {
+                                    SettingSwitchRow(stringResource(R.string.header_next_event), settings.calendarPillEnabled, accent, onSetCalendarPillEnabled)
+                                    SettingSwitchRow(stringResource(R.string.header_next_alarm), settings.showNextAlarm, accent, onSetShowNextAlarm)
+                                    SettingSwitchRow(stringResource(R.string.header_status_bar), settings.showStatusBar, accent, onSetShowStatusBar)
+                                }
+                            }
+
+                            SettingsCategory.ICONS -> {
+                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                OptionStrip(
+                                    title = stringResource(R.string.icons_style),
+                                    value = if (settings.iconPackPackage != null) stringResource(R.string.summary_icon_pack) else settings.iconFilterStyle.label,
+                                    options = IconFilterStyle.entries,
+                                    isSelected = { settings.iconPackPackage == null && settings.iconFilterStyle == it },
+                                    label = { it.label },
+                                    onSelect = onSelectIconFilter,
+                                    accent = accent
+                                ) { style ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        previewApps.take(2).forEach { app ->
+                                            SquircleAppIcon(app, null, loadIcon, size = 28.dp, iconFilter = style, iconShape = settings.iconShape, cachedIconProvider = cachedIconProvider, accent = accent)
+                                        }
+                                    }
+                                }
+                                OptionStrip(
+                                    title = stringResource(R.string.icons_shape),
+                                    value = settings.iconShape.label,
+                                    options = IconShapeStyle.entries,
+                                    isSelected = { settings.iconShape == it },
+                                    label = { it.label },
+                                    onSelect = onSetIconShape,
+                                    accent = accent
+                                ) { shapeOption ->
+                                    previewApps.firstOrNull()?.let { app ->
+                                        SquircleAppIcon(app, settings.iconPackPackage, loadIcon, size = 36.dp, iconFilter = if (settings.iconFilterStyle == IconFilterStyle.STICKER || settings.iconFilterStyle == IconFilterStyle.GLYPH) IconFilterStyle.GLASS else settings.iconFilterStyle, iconShape = shapeOption, cachedIconProvider = cachedIconProvider, accent = accent)
+                                    }
+                                }
+                                SettingsSectionCard(stringResource(R.string.summary_icon_pack)) {
+                                    OptionListRow(
+                                        title = stringResource(R.string.summary_icon_pack),
+                                        value = settings.iconPackPackage?.let { pkg -> installedIconPacks.firstOrNull { it.packageName == pkg }?.label ?: pkg } ?: stringResource(R.string.icons_pack_none),
+                                        accent = accent
+                                    ) { close ->
+                                        OptionItem(stringResource(R.string.icons_pack_none), settings.iconPackPackage == null, accent) { onSelectIconPack(null); close() }
+                                        installedIconPacks.forEach { pack ->
+                                            OptionItem(pack.label, settings.iconPackPackage == pack.packageName, accent) { onSelectIconPack(pack.packageName); close() }
+                                        }
+                                    }
+                                    StaticInfoRow(title = stringResource(R.string.icons_one_app), value = stringResource(R.string.icons_one_app_hint))
+                                }
+                                OptionStrip(
+                                    title = stringResource(R.string.icons_font),
+                                    value = settings.font.label,
+                                    options = LauncherFont.entries,
+                                    isSelected = { settings.font == it },
+                                    label = { it.label },
+                                    onSelect = onSelectFont,
+                                    accent = accent
+                                ) { fontOption ->
+                                    Text("Aa", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontOption.toFontFamily(), color = Color.White)
+                                }
+                            }
+
+                            SettingsCategory.LAYOUT -> {
+                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                SettingsSectionCard(stringResource(R.string.layout_spacing)) {
+                                    ValueRow(title = stringResource(R.string.layout_edit_spacing), value = stringResource(R.string.layout_edit_spacing_hint), accent = accent, onClick = onOpenLayoutEditMode)
+                                }
+                                SettingsSectionCard(stringResource(R.string.layout_app_list)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        HomeAlignment.entries.forEach { align ->
+                                            SegmentPill(align.label, settings.homeAlignment == align, accent, { onSetHomeAlignment(align) }, Modifier.weight(1f))
+                                        }
+                                    }
+                                    SettingSliderRow(stringResource(R.string.layout_icon_size), stringResource(R.string.dp_value, settings.iconSizeDp), settings.iconSizeDp.toFloat(), 28f..48f, accent) {
+                                        onSetIconSizeDp(it.roundToInt())
+                                    }
+                                    SettingSliderRow(stringResource(R.string.layout_name_size), stringResource(R.string.sp_value, settings.appLabelSizeSp), settings.appLabelSizeSp.toFloat(), 12f..20f, accent) {
+                                        onSetAppLabelSizeSp(it.roundToInt())
+                                    }
+                                    SettingSliderRow(stringResource(R.string.layout_row_spacing), stringResource(R.string.dp_value, settings.appListSpacingDp), settings.appListSpacingDp.toFloat(), 0f..14f, accent) {
+                                        onSetAppListSpacingDp(it.roundToInt())
+                                    }
+                                    SettingSliderRow(stringResource(R.string.layout_top_space), stringResource(R.string.dp_plus_value, settings.homeTopSpacerDp), settings.homeTopSpacerDp.toFloat(), 0f..140f, accent) {
+                                        onSetHomeTopSpacerDp(it.roundToInt())
+                                    }
+                                    SettingSwitchRow(stringResource(R.string.layout_app_names), settings.showAppLabels, accent, onSetShowAppLabels)
+                                }
+                                SettingsSectionCard(stringResource(R.string.layout_on_home)) {
+                                    SettingSwitchRow(stringResource(R.string.layout_notification_previews), settings.showNotificationPreviews, accent, onSetShowNotificationPreviews)
+                                    SettingSwitchRow(stringResource(R.string.layout_most_used), settings.useMostUsedApps, accent) { enabled ->
+                                        if (enabled) onOpenUsageAccess()
+                                        onSetUseMostUsedApps(enabled)
+                                    }
+                                }
+                            }
+
+                            SettingsCategory.WIDGETS -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
+                                ) {
+                                    ScaledToFit(designWidth = 380.dp, modifier = Modifier.fillMaxWidth()) {
+                                        MiniHome(settings, previewApps, loadIcon, cachedIconProvider, parts = MiniHomeParts(apps = false))
+                                    }
+                                }
+                                OptionStrip(
+                                    title = stringResource(R.string.widgets_music_player),
+                                    value = settings.mediaPlayerStyle.label,
+                                    options = MediaPlayerStyle.entries,
+                                    isSelected = { settings.mediaPlayerStyle == it },
+                                    label = { it.label },
+                                    onSelect = onSelectMediaStyle,
+                                    accent = accent,
+                                    tileWidth = 150.dp
+                                ) { style ->
+                                    ScaledToFit(designWidth = 380.dp, modifier = Modifier.fillMaxWidth()) {
+                                        MiniHome(settings.copy(mediaPlayerStyle = style), previewApps, loadIcon, cachedIconProvider, parts = MiniHomeParts(clock = false, apps = false))
+                                    }
+                                }
+                                SettingsSectionCard(stringResource(R.string.widgets_music_player)) {
+                                    SettingSwitchRow(stringResource(R.string.widgets_hide_idle), settings.hideMediaWhenIdle, accent, onSetHideMediaWhenIdle)
+                                }
+                                SettingsSectionCard(stringResource(R.string.widgets_stack)) {
+                                    ValueRow(title = stringResource(R.string.widgets_manage), value = stringResource(R.string.widgets_manage_hint), accent = accent) { onDismiss(); onOpenWidgetManager() }
+                                    SettingSwitchRow(stringResource(R.string.widgets_glass_card), settings.mediaCardBackground, accent, onSetMediaCardBackground)
                                 }
                             }
 
@@ -978,28 +848,28 @@ fun LauncherSettingsSheet(
                                         Icon(Icons.Rounded.Lock, null, tint = accent, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text("Turn on Orvyn in Accessibility", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = Color.White)
-                                            Text("Needed for any gesture set to Lock", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.65f))
+                                            Text(stringResource(R.string.gestures_a11y_title), fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                            Text(stringResource(R.string.gestures_a11y_hint), fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.65f))
                                         }
                                         Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
                                     }
                                 }
 
-                                SettingsSectionCard("On Empty Home Space") {
+                                SettingsSectionCard(stringResource(R.string.gestures_empty_space)) {
                                     OptionListRow(
-                                        title = "Swipe down",
-                                        value = settings.swipeDownAction.displayName,
+                                        title = stringResource(R.string.gestures_swipe_down),
+                                        value = settings.swipeDownAction.label,
                                         accent = accent
                                     ) { close ->
                                         SwipeDownAction.entries.forEach { action ->
-                                            OptionItem(action.displayName, settings.swipeDownAction == action, accent) {
+                                            OptionItem(action.label, settings.swipeDownAction == action, accent) {
                                                 onSetSwipeDownAction(action); close()
                                             }
                                         }
                                     }
                                     AppOptionListRow(
-                                        title = "Swipe left",
-                                        noneLabel = "Off",
+                                        title = stringResource(R.string.gestures_swipe_left),
+                                        noneLabel = stringResource(R.string.state_off),
                                         selectedPackage = settings.swipeLeftPackage,
                                         allApps = allApps,
                                         settings = settings,
@@ -1009,8 +879,8 @@ fun LauncherSettingsSheet(
                                         onPick = { onSetSwipeApp(true, it) }
                                     )
                                     AppOptionListRow(
-                                        title = "Swipe right",
-                                        noneLabel = "Off",
+                                        title = stringResource(R.string.gestures_swipe_right),
+                                        noneLabel = stringResource(R.string.state_off),
                                         selectedPackage = settings.swipeRightPackage,
                                         allApps = allApps,
                                         settings = settings,
@@ -1020,20 +890,20 @@ fun LauncherSettingsSheet(
                                         onPick = { onSetSwipeApp(false, it) }
                                     )
                                     OptionListRow(
-                                        title = "Double-tap",
-                                        value = if (settings.doubleTapToLock) "Lock" else "Off",
+                                        title = stringResource(R.string.gestures_double_tap),
+                                        value = if (settings.doubleTapToLock) stringResource(R.string.gestures_lock) else stringResource(R.string.state_off),
                                         accent = accent
                                     ) { close ->
-                                        OptionItem("Lock", settings.doubleTapToLock, accent) { onSetDoubleTapToLock(true); close() }
-                                        OptionItem("Off", !settings.doubleTapToLock, accent) { onSetDoubleTapToLock(false); close() }
+                                        OptionItem(stringResource(R.string.gestures_lock), settings.doubleTapToLock, accent) { onSetDoubleTapToLock(true); close() }
+                                        OptionItem(stringResource(R.string.state_off), !settings.doubleTapToLock, accent) { onSetDoubleTapToLock(false); close() }
                                     }
-                                    StaticInfoRow(title = "Hold", value = "Settings")
+                                    StaticInfoRow(title = stringResource(R.string.gestures_hold), value = stringResource(R.string.settings_title))
                                 }
 
-                                SettingsSectionCard("On the Clock") {
+                                SettingsSectionCard(stringResource(R.string.gestures_on_clock)) {
                                     AppOptionListRow(
-                                        title = "Tap",
-                                        noneLabel = "System clock",
+                                        title = stringResource(R.string.gestures_tap),
+                                        noneLabel = stringResource(R.string.gestures_system_clock),
                                         selectedPackage = settings.clockLaunchPackage,
                                         allApps = allApps,
                                         settings = settings,
@@ -1045,44 +915,21 @@ fun LauncherSettingsSheet(
                                     )
                                 }
 
-                                SettingsSectionCard("Feel") {
-                                    SettingSwitchRow("Haptic feedback", settings.hapticFeedbackEnabled, accent, onSetHapticFeedbackEnabled)
-                                    SettingSwitchRow("Auto-hide alphabet scrubber", settings.autoHideAlphabet, accent, onSetAutoHideAlphabet)
-                                }
-                            }
-
-                            SettingsCategory.WIDGETS -> {
-                                SettingsSectionCard("Music Player") {
-                                    MediaStyleCarousel(
-                                        selected = settings.mediaPlayerStyle,
-                                        showCard = settings.mediaCardBackground,
-                                        accent = accent,
-                                        onSelect = onSelectMediaStyle
-                                    )
-                                    SettingSwitchRow("Hide when nothing is playing", settings.hideMediaWhenIdle, accent, onSetHideMediaWhenIdle)
-                                }
-                                SettingsSectionCard("Widget Stack") {
-                                    ActionLinkRow("Manage widgets", "Add, order or remove cards and Android widgets") { onDismiss(); onOpenWidgetManager() }
-                                    SettingSwitchRow("Glass card behind widgets", settings.mediaCardBackground, accent, onSetMediaCardBackground)
+                                SettingsSectionCard(stringResource(R.string.gestures_feel)) {
+                                    SettingSwitchRow(stringResource(R.string.gestures_haptics), settings.hapticFeedbackEnabled, accent, onSetHapticFeedbackEnabled)
+                                    SettingSwitchRow(stringResource(R.string.gestures_autohide_scrubber), settings.autoHideAlphabet, accent, onSetAutoHideAlphabet)
                                 }
                             }
 
                             SettingsCategory.DRAWER -> {
-                                SettingsSectionCard("Home") {
-                                    SettingSwitchRow("Notification previews", settings.showNotificationPreviews, accent, onSetShowNotificationPreviews)
-                                    SettingSwitchRow("Most used apps", settings.useMostUsedApps, accent) { enabled ->
-                                        if (enabled) onOpenUsageAccess()
-                                        onSetUseMostUsedApps(enabled)
-                                    }
-                                }
-                                SettingsSectionCard("App Drawer") {
-                                    SettingSwitchRow("Open keyboard automatically", settings.drawerAutoKeyboard, accent, onSetDrawerAutoKeyboard)
-                                    SettingSwitchRow("Recent apps", settings.drawerShowRecents, accent, onSetDrawerShowRecents)
-                                    SettingSwitchRow("Web suggestions", settings.drawerOnlineSearch, accent, onSetDrawerOnlineSearch)
+                                SettingsSectionCard(stringResource(R.string.drawer_title)) {
+                                    SettingSwitchRow(stringResource(R.string.drawer_auto_keyboard), settings.drawerAutoKeyboard, accent, onSetDrawerAutoKeyboard)
+                                    SettingSwitchRow(stringResource(R.string.drawer_recent_apps), settings.drawerShowRecents, accent, onSetDrawerShowRecents)
+                                    SettingSwitchRow(stringResource(R.string.drawer_web_suggestions), settings.drawerOnlineSearch, accent, onSetDrawerOnlineSearch)
                                 }
 
                                 if (hiddenApps.isNotEmpty()) {
-                                    SettingsSectionCard("Hidden Apps (${hiddenApps.size})") {
+                                    SettingsSectionCard(pluralStringResource(R.plurals.hidden_apps_title, hiddenApps.size, hiddenApps.size)) {
                                         hiddenApps.forEach { app ->
                                             Row(
                                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onUnhideApp(app) }.padding(vertical = 6.dp, horizontal = 4.dp),
@@ -1090,7 +937,7 @@ fun LauncherSettingsSheet(
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Text(app.label, fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.90f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                                Text("Unhide", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = accent)
+                                                Text(stringResource(R.string.action_unhide), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = accent)
                                             }
                                         }
                                     }
@@ -1098,22 +945,31 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.SYSTEM -> {
-                                SettingsSectionCard("Updates & About") {
-                                    ActionLinkRow(
-                                        title = if (isCheckingUpdates) "Checking GitHub Releases…" else "Check for Updates",
-                                        subtitle = "Installed: v${BuildConfig.VERSION_NAME}",
+                                SettingsSectionCard(stringResource(R.string.about_title)) {
+                                    ValueRow(
+                                        title = if (isCheckingUpdates) stringResource(R.string.about_checking) else stringResource(R.string.about_check),
+                                        value = stringResource(R.string.about_installed, BuildConfig.VERSION_NAME),
+                                        accent = accent,
                                         onClick = onCheckUpdates
                                     )
-                                    ActionLinkRow("What's New (Changelog)", "See recent features & fixes") { onDismiss(); onOpenWhatsNew() }
-                                    ActionLinkRow("Replay Welcome Guide", "Re-run setup & permissions walkthrough") { onDismiss(); onReplayIntro() }
+                                    ValueRow(title = stringResource(R.string.about_whats_new), value = stringResource(R.string.about_whats_new_hint), accent = accent) { onDismiss(); onOpenWhatsNew() }
+                                    ValueRow(title = stringResource(R.string.about_welcome), value = stringResource(R.string.about_welcome_hint), accent = accent) { onDismiss(); onReplayIntro() }
                                 }
-                                SettingsSectionCard("Backup & Restore") {
-                                    ActionLinkRow("Export Backup (.json)", "Save favorites, folders & appearance", onExportBackup)
-                                    ActionLinkRow("Import Backup", "Restore from a saved backup file", onImportBackup)
-                                    ActionLinkRow("Reset Starter Favorites", "Restore default apps on Home", onRestoreFavorites)
+                                SettingsSectionCard(stringResource(R.string.about_language)) {
+                                    LanguageRow(accent)
                                 }
-                                SettingsSectionCard("Permissions") {
-                                    ActionLinkRow("Accessibility Service", "Enables swipe-down notifications & double-tap lock", onOpenAccessibilitySettings)
+                                SettingsSectionCard(stringResource(R.string.backup_title)) {
+                                    ValueRow(title = stringResource(R.string.backup_export), value = stringResource(R.string.backup_export_hint), accent = accent, onClick = onExportBackup)
+                                    ValueRow(title = stringResource(R.string.backup_import), value = stringResource(R.string.backup_import_hint), accent = accent, onClick = onImportBackup)
+                                    ValueRow(title = stringResource(R.string.backup_reset_home), value = stringResource(R.string.backup_reset_home_hint), accent = accent, onClick = onRestoreFavorites)
+                                }
+                                SettingsSectionCard(stringResource(R.string.permissions_title)) {
+                                    ValueRow(
+                                        title = stringResource(R.string.permissions_a11y),
+                                        value = if (accessibilityOn) stringResource(R.string.permissions_a11y_on) else stringResource(R.string.permissions_a11y_off),
+                                        accent = accent,
+                                        onClick = onOpenAccessibilitySettings
+                                    )
                                 }
                             }
                         }
@@ -1136,17 +992,16 @@ private fun CategoryMenuRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(0.8.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 11.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(36.dp)
                 .clip(RoundedCornerShape(11.dp))
                 .background(accent.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center
@@ -1168,165 +1023,19 @@ private fun LiveSettingsPreviewCard(
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?
 ) {
-    val accent = Color(settings.palette.accentArgb)
-    val fontFamily = settings.font.toFontFamily()
-    val themeArtwork = settings.wallpaperFilePath
-        ?.takeIf { it.startsWith("__THEME__:") }
-        ?.removePrefix("__THEME__:")
-        ?.let { runCatching { PresetArtwork.valueOf(it) }.getOrNull() }
-
+    // The same mini Home the pickers use, showing your current look
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
     ) {
-        if (themeArtwork != null) {
-            Canvas(modifier = Modifier.matchParentSize()) { drawPresetWallpaper(themeArtwork, accent) }
-        } else {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(settings.palette.tintArgb).copy(alpha = 0.90f), accent.copy(alpha = 0.20f), Color(0xFF0A0D14))
-                        )
-                    )
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.Black.copy(alpha = (settings.wallpaperDimAlpha + 0.14f).coerceIn(0.14f, 0.55f)))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (settings.clockStyle != ClockStyle.HIDDEN) {
-                        val clockText = if (settings.use24HourClock) "21:40" else "9:40"
-                        val scale = settings.clockSizeScale.coerceIn(0.75f, 1.35f)
-                        when (settings.clockStyle) {
-                            ClockStyle.STACKED_VERTICAL -> Column(verticalArrangement = Arrangement.spacedBy((-4).dp)) {
-                                Text("21", color = Color.White, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily, lineHeight = (16f * scale).sp)
-                                Text("40", color = accent, fontSize = (16f * scale).sp, fontWeight = FontWeight.Light, fontFamily = fontFamily, lineHeight = (16f * scale).sp)
-                            }
-                            ClockStyle.BOLD_MODERN -> Text(clockText, color = Color.White, fontSize = (24f * scale).sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
-                            ClockStyle.MONO_TECH -> Text(clockText, color = accent, fontSize = (21f * scale).sp, fontFamily = FontFamily.Monospace)
-                            ClockStyle.CLASSIC_SERIF -> Text(clockText, color = Color.White, fontSize = (24f * scale).sp, fontWeight = FontWeight.Light, fontFamily = FontFamily.Serif)
-                            else -> Text(clockText, color = Color.White, fontSize = (24f * scale).sp, fontWeight = FontWeight.Light, fontFamily = fontFamily)
-                        }
-                    }
-                    if (settings.showDateInHeader) {
-                        Text("Thu, 10 Dec", color = Color.White.copy(alpha = 0.76f), fontSize = 11.sp, fontFamily = fontFamily)
-                    }
-                }
-                if (settings.showWeatherInHeader) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.Cloud, null, tint = accent, modifier = Modifier.size(13.dp))
-                        Text("10°", color = Color.White.copy(alpha = 0.92f), fontSize = 13.sp, fontFamily = fontFamily)
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                previewApps.forEach { app ->
-                    Row(
-                        modifier = if (settings.homeAlignment == HomeAlignment.CENTER) Modifier.weight(1f) else Modifier,
-                        horizontalArrangement = when (settings.homeAlignment) {
-                            HomeAlignment.LEFT -> Arrangement.Start
-                            HomeAlignment.CENTER -> Arrangement.Center
-                            HomeAlignment.RIGHT -> Arrangement.End
-                        },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val previewIconDp = (settings.iconSizeDp * 0.72f).roundToInt().coerceIn(22, 34)
-                        SquircleAppIcon(
-                            app = app,
-                            iconPackKey = settings.iconPackPackage,
-                            loadIcon = loadIcon,
-                            size = previewIconDp.dp,
-                            iconFilter = settings.iconFilterStyle,
-                            iconShape = settings.iconShape,
-                            cachedIconProvider = cachedIconProvider
-                        )
-                        if (settings.showAppLabels) {
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = app.label,
-                                color = Color.White.copy(alpha = 0.92f),
-                                fontSize = (settings.appLabelSizeSp * 0.72f).sp,
-                                fontFamily = fontFamily,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
+        ScaledToFit(designWidth = 380.dp, modifier = Modifier.fillMaxWidth()) {
+            MiniHome(settings, previewApps, loadIcon, cachedIconProvider, parts = MiniHomeParts(media = false), maxApps = 2)
         }
     }
 }
 
-@Composable
-private fun IconFilterPreviewTile(
-    style: IconFilterStyle,
-    iconShape: IconShapeStyle,
-    previewApps: List<AppInfo>,
-    cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
-    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
-    selected: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-            .border(1.dp, if (selected) accent.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.13f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(11.dp))
-                .background(Color.Black.copy(alpha = 0.28f))
-                .padding(horizontal = 7.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            previewApps.take(3).forEach { app ->
-                SquircleAppIcon(
-                    app = app,
-                    iconPackKey = null,
-                    loadIcon = loadIcon,
-                    size = 28.dp,
-                    iconFilter = style,
-                    iconShape = iconShape,
-                    cachedIconProvider = cachedIconProvider
-                )
-            }
-        }
-        Text(
-            text = style.displayName,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = Color.White.copy(alpha = if (selected) 0.98f else 0.78f),
-            maxLines = 1
-        )
-    }
-}
 
 @Composable
 private fun SettingsSectionCard(
@@ -1487,173 +1196,10 @@ private fun ActionLinkRow(
     }
 }
 
-/** Swipe left/right through live previews of each music player style; the one you land on is used. */
-@Composable
-private fun MediaStyleCarousel(
-    selected: MediaPlayerStyle,
-    showCard: Boolean,
-    accent: Color,
-    onSelect: (MediaPlayerStyle) -> Unit
-) {
-    val styles = MediaPlayerStyle.entries
-    val pagerState = androidx.compose.foundation.pager.rememberPagerState(
-        initialPage = styles.indexOf(selected).coerceAtLeast(0)
-    ) { styles.size }
-    val latestOnSelect by androidx.compose.runtime.rememberUpdatedState(onSelect)
-    androidx.compose.runtime.LaunchedEffect(pagerState) {
-        androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.collect { page ->
-            styles.getOrNull(page)?.let { if (it != selected) latestOnSelect(it) }
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Music Player · ${styles[pagerState.currentPage].displayName}",
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.weight(1f)
-            )
-            Text("Swipe to change", fontSize = 11.sp, color = Color.White.copy(alpha = 0.50f))
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.Black.copy(alpha = 0.22f))
-                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-        ) {
-            androidx.compose.foundation.pager.HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxWidth()
-            ) { page ->
-                Box(modifier = Modifier.padding(10.dp)) {
-                    com.glasslauncher.ui.widgets.MediaStylePreview(
-                        style = styles[page],
-                        showCard = showCard,
-                        accentColor = accent,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    // Previews are look-only: swallow taps so the sample controls stay inert
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {}
-                    )
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            styles.indices.forEach { i ->
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 3.dp)
-                        .size(width = if (i == pagerState.currentPage) 16.dp else 5.dp, height = 5.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(if (i == pagerState.currentPage) accent else Color.White.copy(alpha = 0.35f))
-                )
-            }
-        }
-    }
-}
 
 
-/**
- * A theme shown as a tiny Home screen: its wallpaper, clock in its font, and real app icons drawn in
- * its icon style and shape, so every part of the look is visible before you pick it.
- */
-@Composable
-private fun ThemePreviewTile(
-    name: String,
-    subtitle: String,
-    accent: Color,
-    font: LauncherFont,
-    clockStyle: ClockStyle,
-    iconFilter: IconFilterStyle,
-    iconShape: com.glasslauncher.data.model.IconShapeStyle,
-    showLabels: Boolean,
-    previewApps: List<AppInfo>,
-    iconPackKey: String?,
-    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
-    cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onDelete: (() -> Unit)? = null,
-    background: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit
-) {
-    val family = font.toFontFamily()
-    val clockWeight = if (clockStyle.name.contains("BOLD")) FontWeight.Bold else FontWeight.Light
-    Box(
-        modifier = modifier
-            .aspectRatio(0.66f)
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-    ) {
-        background()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 10.dp, end = 10.dp, top = 12.dp)
-        ) {
-            Text("12:45", fontFamily = family, fontWeight = clockWeight, fontSize = 24.sp, color = Color.White, maxLines = 1)
-            Text("Sun 13 · 7°", fontFamily = family, fontSize = 9.sp, color = accent, maxLines = 1)
-            Spacer(Modifier.height(10.dp))
-            previewApps.take(3).forEach { app ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                ) {
-                    SquircleAppIcon(
-                        app = app,
-                        iconPackKey = iconPackKey,
-                        loadIcon = loadIcon,
-                        size = 18.dp,
-                        iconFilter = iconFilter,
-                        iconShape = iconShape,
-                        cachedIconProvider = cachedIconProvider
-                    )
-                    if (showLabels) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(app.label, fontFamily = family, fontSize = 9.5.sp, color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-        if (onDelete != null) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.40f))
-                    .clickable(onClick = onDelete),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Close, "Delete $name", tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
-            }
-        }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-        ) {
-            Text(name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
 
-/** One "Set Wallpaper Photo" button that first asks where the photo goes. */
+/** One stringResource(R.string.wall_set_photo) button that first asks where the photo goes. */
 @Composable
 private fun WallpaperPhotoButton(accent: Color, onPick: (home: Boolean, lock: Boolean) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
@@ -1675,7 +1221,7 @@ private fun WallpaperPhotoButton(accent: Color, onPick: (home: Boolean, lock: Bo
             Icon(Icons.Rounded.PhotoLibrary, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(7.dp))
             Text(
-                text = if (choosing) "Use the photo for…" else "Set Wallpaper Photo",
+                text = if (choosing) stringResource(R.string.wall_use_photo_for) else stringResource(R.string.wall_set_photo),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White,
@@ -1689,9 +1235,9 @@ private fun WallpaperPhotoButton(accent: Color, onPick: (home: Boolean, lock: Bo
                     .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                SegmentPill("Home", false, accent, { choosing = false; onPick(true, false) }, Modifier.weight(1f))
-                SegmentPill("Lock", false, accent, { choosing = false; onPick(false, true) }, Modifier.weight(1f))
-                SegmentPill("Both", false, accent, { choosing = false; onPick(true, true) }, Modifier.weight(1f))
+                SegmentPill(stringResource(R.string.screen_home), false, accent, { choosing = false; onPick(true, false) }, Modifier.weight(1f))
+                SegmentPill(stringResource(R.string.screen_lock), false, accent, { choosing = false; onPick(false, true) }, Modifier.weight(1f))
+                SegmentPill(stringResource(R.string.screen_both), false, accent, { choosing = false; onPick(true, true) }, Modifier.weight(1f))
             }
         }
     }
@@ -1707,7 +1253,7 @@ private fun WallpaperHistoryRow(
     onDelete: (com.glasslauncher.data.repository.WallpaperHistoryItem) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Recent · tap to restore, hold to remove", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f), maxLines = 1)
+        Text(stringResource(R.string.wall_recent_hint), fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.60f), maxLines = 1)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1745,10 +1291,10 @@ private fun WallpaperHistoryRow(
                     }
                     Text(
                         text = when {
-                            index == 0 -> "Latest"
-                            item.home && item.lock -> "Both"
-                            item.lock -> "Lock"
-                            else -> "Home"
+                            index == 0 -> stringResource(R.string.wall_latest)
+                            item.home && item.lock -> stringResource(R.string.screen_both)
+                            item.lock -> stringResource(R.string.screen_lock)
+                            else -> stringResource(R.string.screen_home)
                         },
                         fontSize = 10.5.sp,
                         color = if (index == 0) accent else Color.White.copy(alpha = 0.70f),
@@ -1886,6 +1432,253 @@ private fun AppOptionListRow(
                     SquircleAppIcon(app, settings.iconPackPackage, loadIcon, size = 22.dp, iconFilter = settings.iconFilterStyle, iconShape = settings.iconShape, cachedIconProvider = cachedIconProvider)
                 }
             ) { onPick(app.packageName); close() }
+        }
+    }
+}
+
+
+/** A tappable row with its current value underneath, opening a page or action. */
+@Composable
+private fun ValueRow(title: String, value: String, accent: Color, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp, color = Color.White.copy(alpha = 0.94f))
+            Text(value, fontSize = 12.sp, color = accent.copy(alpha = 0.90f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.50f), modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Orvyn's own wallpapers. Tap one, then choose where it goes. */
+@Composable
+private fun BuiltInWallpaperGrid(accent: Color, onApply: (PresetArtwork, Boolean, Boolean) -> Unit) {
+    var picked by remember { mutableStateOf<PresetArtwork?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PresetArtwork.entries.chunked(3).forEach { rowArt ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowArt.forEach { art ->
+                    val isPicked = picked == art
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(0.6f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(if (isPicked) 2.dp else 1.dp, if (isPicked) accent else Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+                            .clickable { picked = if (isPicked) null else art }
+                    ) {
+                        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) { drawPresetWallpaper(art, accent) }
+                        Text(
+                            art.displayName,
+                            fontSize = 10.5.sp,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+                                .padding(horizontal = 7.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+                repeat(3 - rowArt.size) { Spacer(Modifier.weight(1f)) }
+            }
+            if (picked != null && picked in rowArt) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.wall_set_on, picked!!.displayName), fontSize = 12.sp, color = Color.White.copy(alpha = 0.75f))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val art = picked!!
+                        SegmentPill(stringResource(R.string.screen_home), false, accent, { picked = null; onApply(art, true, false) }, Modifier.weight(1f))
+                        SegmentPill(stringResource(R.string.screen_lock), false, accent, { picked = null; onApply(art, false, true) }, Modifier.weight(1f))
+                        SegmentPill(stringResource(R.string.screen_both), false, accent, { picked = null; onApply(art, true, true) }, Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Two-column grid of mini-Home option tiles, the same for every visual setting. */
+@Composable
+private fun <T> LookOptionGrid(options: List<T>, tile: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.chunked(2).forEach { rowItems ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowItems.forEach { option -> tile(option, Modifier.weight(1f)) }
+                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** A built-in theme applied on top of your current settings, for previews. */
+private fun presetAsSettings(base: LauncherSettings, preset: LookPreset): LauncherSettings = base.copy(
+    font = preset.font,
+    clockStyle = preset.clockStyle,
+    iconFilterStyle = preset.iconFilter,
+    iconShape = preset.iconShape,
+    iconPackPackage = null,
+    showAppLabels = preset.showAppLabels,
+    palette = base.palette.copy(
+        accentArgb = preset.accentColor.toArgb().toLong() and 0xFFFFFFFFL,
+        tintArgb = preset.surfaceTintColor.toArgb().toLong() and 0xFFFFFFFFL
+    )
+)
+
+/** A saved theme applied on top of your current settings, for previews. */
+private fun savedThemeAsSettings(base: LauncherSettings, theme: SavedTheme): LauncherSettings = base.copy(
+    font = runCatching { LauncherFont.valueOf(theme.font) }.getOrDefault(base.font),
+    clockStyle = runCatching { ClockStyle.valueOf(theme.clockStyle) }.getOrDefault(base.clockStyle),
+    iconFilterStyle = runCatching { IconFilterStyle.valueOf(theme.iconFilterStyle) }.getOrDefault(base.iconFilterStyle),
+    iconShape = runCatching { IconShapeStyle.valueOf(theme.iconShape) }.getOrDefault(base.iconShape),
+    iconPackPackage = theme.iconPackPackage,
+    iconSizeDp = theme.iconSizeDp,
+    appListSpacingDp = theme.appListSpacingDp,
+    showAppLabels = theme.showAppLabels,
+    use24HourClock = theme.use24HourClock,
+    clockSizeScale = theme.clockSizeScale,
+    palette = base.palette.copy(accentArgb = theme.paletteAccentArgb, tintArgb = theme.paletteTintArgb)
+)
+
+/** A saved theme's wallpaper: its built-in art, its saved photo, or a color wash if it has none. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.SavedThemeBackground(path: String?, art: PresetArtwork?, themeSettings: LauncherSettings) {
+    val accent = Color(themeSettings.palette.accentArgb)
+    val tint = Color(themeSettings.palette.tintArgb)
+    if (art != null) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) { drawPresetWallpaper(art, accent) }
+        return
+    }
+    val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, path) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            path?.let {
+                runCatching {
+                    val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }
+                    android.graphics.BitmapFactory.decodeFile(it, opts)?.asImageBitmap()
+                }.getOrNull()
+            }
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(tint, accent, 0.35f), tint, Color(0xFF07090D)))))
+    photo?.let {
+        androidx.compose.foundation.Image(
+            bitmap = it,
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+/**
+ * One option row: a title with the current value, then a short swipeable row of small tiles.
+ * Used for clock style, music player, icon style, shape and font, so they all work the same.
+ */
+@Composable
+private fun <T> OptionStrip(
+    title: String,
+    value: String,
+    options: List<T>,
+    isSelected: (T) -> Boolean,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    accent: Color,
+    tileWidth: androidx.compose.ui.unit.Dp = 84.dp,
+    picture: @Composable (T) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(0.8.dp, Color.White.copy(alpha = 0.11f), RoundedCornerShape(18.dp))
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title.uppercase(), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp, color = Color.White.copy(alpha = 0.56f), modifier = Modifier.weight(1f))
+            Text(value, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState(
+            initialFirstVisibleItemIndex = options.indexOfFirst(isSelected).coerceAtLeast(0)
+        )
+        androidx.compose.foundation.lazy.LazyRow(
+            state = listState,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(options.size) { i ->
+                val option = options[i]
+                val selected = isSelected(option)
+                Column(
+                    modifier = Modifier
+                        .width(tileWidth)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f))
+                        .border(if (selected) 2.dp else 1.dp, if (selected) accent else Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+                        .clickable { onSelect(option) }
+                        .padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.Black.copy(alpha = 0.22f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        picture(option)
+                        // Look-only picture: a tap anywhere selects this option
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { onSelect(option) }
+                        )
+                    }
+                    Text(label(option), fontSize = 11.sp, color = Color.White.copy(alpha = if (selected) 1f else 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** Languages Orvyn ships, by tag, with each name written in its own language. */
+private val APP_LANGUAGES = listOf("en" to "English", "nl" to "Nederlands", "fr" to "Français", "de" to "Deutsch")
+
+/**
+ * Per-app language (Android 13+): "System default" follows the phone; picking one overrides it.
+ * Android remembers the choice and restarts Orvyn in that language.
+ */
+@Composable
+private fun LanguageRow(accent: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val localeManager = remember { context.getSystemService(android.app.LocaleManager::class.java) }
+    val current = remember { localeManager?.applicationLocales?.toLanguageTags().orEmpty() }
+    val currentName = APP_LANGUAGES.firstOrNull { current.startsWith(it.first) }?.second
+    val systemLabel = stringResource(R.string.about_language_system)
+    OptionListRow(title = stringResource(R.string.about_language), value = currentName ?: systemLabel, accent = accent) { close ->
+        OptionItem(systemLabel, currentName == null, accent) {
+            localeManager?.applicationLocales = android.os.LocaleList.getEmptyLocaleList()
+            close()
+        }
+        APP_LANGUAGES.forEach { (tag, name) ->
+            OptionItem(name, currentName == name, accent) {
+                localeManager?.applicationLocales = android.os.LocaleList.forLanguageTags(tag)
+                close()
+            }
         }
     }
 }

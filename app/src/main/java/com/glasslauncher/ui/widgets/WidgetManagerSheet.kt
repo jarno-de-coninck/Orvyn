@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.widgets
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,7 @@ fun WidgetManagerSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (pickingAndroidWidget) "Add Android Widget" else "Widget Stack",
+                    text = if (pickingAndroidWidget) stringResource(R.string.wm_add_android) else stringResource(R.string.widgets_stack),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
@@ -95,7 +97,7 @@ fun WidgetManagerSheet(
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = if (pickingAndroidWidget) "Back" else "+ Android Widget",
+                        text = if (pickingAndroidWidget) stringResource(R.string.action_back) else stringResource(R.string.wm_add_android_btn),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White
@@ -143,7 +145,7 @@ fun WidgetManagerSheet(
                             }
                             Icon(
                                 imageVector = Icons.Rounded.Add,
-                                contentDescription = "Add",
+                                contentDescription = stringResource(R.string.action_add),
                                 tint = Color(0xFF7DD3FC),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -172,14 +174,14 @@ fun WidgetManagerSheet(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = if (item.type == WidgetType.APP_WIDGET) "Android Widget" else "Built-in",
+                                    text = if (item.type == WidgetType.APP_WIDGET) stringResource(R.string.wm_android_widget) else stringResource(R.string.wm_builtin),
                                     color = Color.White.copy(alpha = 0.50f),
                                     fontSize = 11.sp
                                 )
                             }
                             Icon(
                                 imageVector = Icons.Rounded.ArrowUpward,
-                                contentDescription = "Move up",
+                                contentDescription = stringResource(R.string.wm_move_up),
                                 tint = Color.White.copy(alpha = 0.7f),
                                 modifier = Modifier
                                     .size(30.dp)
@@ -189,7 +191,7 @@ fun WidgetManagerSheet(
                             )
                             Icon(
                                 imageVector = Icons.Rounded.ArrowDownward,
-                                contentDescription = "Move down",
+                                contentDescription = stringResource(R.string.wm_move_down),
                                 tint = Color.White.copy(alpha = 0.7f),
                                 modifier = Modifier
                                     .size(30.dp)
@@ -199,7 +201,7 @@ fun WidgetManagerSheet(
                             )
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Remove",
+                                contentDescription = stringResource(R.string.wm_remove),
                                 tint = Color(0xFFFCA5A5),
                                 modifier = Modifier
                                     .size(30.dp)
@@ -214,15 +216,15 @@ fun WidgetManagerSheet(
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
                 Text(
-                    text = "Built-in Cards",
+                    text = stringResource(R.string.wm_builtin_cards),
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.55f)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        WidgetType.BUILT_IN_MEDIA to "Media",
-                        WidgetType.BUILT_IN_AGENDA to "Up Next",
-                        WidgetType.BUILT_IN_WEATHER to "Weather"
+                        WidgetType.BUILT_IN_MEDIA to stringResource(R.string.wm_card_media),
+                        WidgetType.BUILT_IN_AGENDA to stringResource(R.string.wm_card_up_next),
+                        WidgetType.BUILT_IN_WEATHER to stringResource(R.string.weather_title)
                     ).forEach { (type, title) ->
                         val added = stackedWidgets.any { it.type == type }
                         Box(

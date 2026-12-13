@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.home
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,7 +71,9 @@ fun WeatherPopupOverlay(
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = 24 Hours, 1 = 7 Days
     val accentColor = Color(settings.palette.accentArgb)
-    val w = weather ?: LiveWeatherInfo(condition = "Loading…", rainSummary = "Fetching rain forecast…")
+    val w = weather ?: LiveWeatherInfo(condition = stringResource(R.string.weather_loading), rainSummary = stringResource(R.string.compact_checking))
+    val weatherWord = stringResource(R.string.weather_title)
+    val todayWord = stringResource(R.string.weather_today)
     val weatherIcon = weatherIconForCode(w.weatherCode, w.isDay, w.isRaining)
 
     Box(
@@ -131,7 +135,7 @@ fun WeatherPopupOverlay(
                         Column {
                             Text(
                                 text = buildString {
-                                    append(w.condition.ifBlank { "Weather" })
+                                    append(w.condition.ifBlank { weatherWord })
                                     if (w.city.isNotBlank()) append(" · ${w.city}")
                                 },
                                 color = Color.White,
@@ -162,7 +166,7 @@ fun WeatherPopupOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Close",
+                                contentDescription = stringResource(R.string.action_close),
                                 tint = Color.White.copy(alpha = 0.80f),
                                 modifier = Modifier.size(16.dp)
                             )
@@ -194,7 +198,7 @@ fun WeatherPopupOverlay(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "Change",
+                        text = stringResource(R.string.weather_change),
                         color = accentColor,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -211,9 +215,9 @@ fun WeatherPopupOverlay(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        WeatherStatMini(Icons.Rounded.Thermostat, "Feels ${w.feelsLikeC ?: w.tempC ?: "--"}°")
-                        WeatherStatMini(Icons.Rounded.Air, "${w.windKmh ?: 0} km/h")
-                        WeatherStatMini(Icons.Rounded.WaterDrop, "${w.humidityPct ?: 0}% hum")
+                        WeatherStatMini(Icons.Rounded.Thermostat, (w.feelsLikeC ?: w.tempC)?.let { stringResource(R.string.weather_feels, it) } ?: "--°")
+                        WeatherStatMini(Icons.Rounded.Air, stringResource(R.string.weather_wind_short, w.windKmh ?: 0))
+                        WeatherStatMini(Icons.Rounded.WaterDrop, stringResource(R.string.weather_humidity, w.humidityPct ?: 0))
                     }
                 }
 
@@ -226,7 +230,7 @@ fun WeatherPopupOverlay(
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf("24 Hours", "7 Days").forEachIndexed { idx, label ->
+                    listOf(stringResource(R.string.weather_24h), stringResource(R.string.weather_7d)).forEachIndexed { idx, label ->
                         val active = selectedTab == idx
                         Box(
                             modifier = Modifier
@@ -334,7 +338,7 @@ fun WeatherPopupOverlay(
                                     text = day.dayLabel,
                                     color = Color.White.copy(alpha = 0.92f),
                                     fontSize = 13.sp,
-                                    fontWeight = if (day.dayLabel == "Today") FontWeight.SemiBold else FontWeight.Normal,
+                                    fontWeight = if (day.dayLabel == todayWord) FontWeight.SemiBold else FontWeight.Normal,
                                     modifier = Modifier.width(48.dp)
                                 )
                                 Icon(

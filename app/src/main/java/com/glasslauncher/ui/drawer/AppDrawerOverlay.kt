@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.drawer
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -279,7 +281,7 @@ fun AppDrawerOverlay(
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
                             Text(
-                                text = "Search apps and the web",
+                                text = stringResource(R.string.drawer_search_hint),
                                 color = Color.White.copy(alpha = 0.48f),
                                 fontSize = 14.5.sp,
                                 maxLines = 1,
@@ -311,7 +313,7 @@ fun AppDrawerOverlay(
                     }
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close drawer",
+                        contentDescription = stringResource(R.string.drawer_close),
                         tint = Color.White.copy(alpha = 0.72f),
                         modifier = Modifier
                             .size(22.dp)
@@ -353,7 +355,7 @@ fun AppDrawerOverlay(
                     if (showFlashToggle || showSoundToggle) {
                         item(key = "quick_toggles") {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                DrawerSectionHeader("Quick Toggle")
+                                DrawerSectionHeader(stringResource(R.string.drawer_quick_toggle))
                                 if (showFlashToggle) {
                                     Row(
                                         modifier = Modifier
@@ -372,7 +374,7 @@ fun AppDrawerOverlay(
                                                 tint = if (isFlashlightOn) Color(0xFFFDE047) else Color.White,
                                                 modifier = Modifier.size(20.dp)
                                             )
-                                            Text("Flashlight", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                                            Text(stringResource(R.string.drawer_flashlight), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                                         }
                                         Text(
                                             text = if (isFlashlightOn) "ON" else "OFF",
@@ -400,7 +402,7 @@ fun AppDrawerOverlay(
                                                 tint = Color.White,
                                                 modifier = Modifier.size(20.dp)
                                             )
-                                            Text("Sound Mode", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                                            Text(stringResource(R.string.drawer_sound_mode), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                                         }
                                         Text(
                                             text = ringerModeLabel,
@@ -418,7 +420,7 @@ fun AppDrawerOverlay(
                     // 0c. Quick Contacts (#4: Direct Call + WhatsApp)
                     if (matchingContacts.isNotEmpty()) {
                         item(key = "hdr_contacts") {
-                            DrawerSectionHeader("Contacts")
+                            DrawerSectionHeader(stringResource(R.string.drawer_contacts))
                         }
                         items(matchingContacts, key = { "c_${it.id}" }) { contact ->
                             Row(
@@ -486,7 +488,7 @@ fun AppDrawerOverlay(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Call,
-                                            contentDescription = "Call",
+                                            contentDescription = stringResource(R.string.drawer_call),
                                             tint = Color.White,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -512,7 +514,7 @@ fun AppDrawerOverlay(
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = "Stays on your phone while an app matches",
+                                        text = stringResource(R.string.drawer_privacy_note),
                                         color = Color.White.copy(alpha = 0.50f),
                                         fontSize = 11.5.sp
                                     )
@@ -520,7 +522,7 @@ fun AppDrawerOverlay(
                             }
                         }
                         item(key = "hdr_matches") {
-                            DrawerSectionHeader("Apps")
+                            DrawerSectionHeader(stringResource(R.string.drawer_apps))
                         }
                         items(filteredApps, key = { "m_${it.componentKey}" }) { app ->
                             DrawerAppRow(
@@ -540,13 +542,13 @@ fun AppDrawerOverlay(
                     }
 
                     item(key = "hdr_web") {
-                        DrawerSectionHeader("Search")
+                        DrawerSectionHeader(stringResource(R.string.drawer_search_header))
                     }
                     item(key = "act_playstore") {
                         DrawerActionRow(
                             icon = Icons.Rounded.Shop,
                             title = "Play Store",
-                            subtitle = "Search \"$trimmed\"",
+                            subtitle = stringResource(R.string.drawer_search_for, trimmed),
                             onClick = { onPlayStoreSearch(trimmed) }
                         )
                     }
@@ -554,14 +556,14 @@ fun AppDrawerOverlay(
                         DrawerActionRow(
                             icon = Icons.Rounded.Public,
                             title = "Google",
-                            subtitle = "Search \"$trimmed\"",
+                            subtitle = stringResource(R.string.drawer_search_for, trimmed),
                             onClick = { onGoogleSearch(trimmed) }
                         )
                     }
 
                     if (googleSuggestions.isNotEmpty()) {
                         item(key = "hdr_suggest") {
-                            DrawerSectionHeader("Google Suggested")
+                            DrawerSectionHeader(stringResource(R.string.drawer_google_suggested))
                         }
                         items(googleSuggestions, key = { "sug_$it" }) { suggestion ->
                             DrawerActionRow(
@@ -575,7 +577,7 @@ fun AppDrawerOverlay(
                 } else {
                     if (settings.drawerShowRecents && recentApps.isNotEmpty()) {
                         item(key = "hdr_recent") {
-                            DrawerSectionHeader("Recent")
+                            DrawerSectionHeader(stringResource(R.string.drawer_recent))
                         }
                         items(recentApps, key = { "rec_${it.componentKey}" }) { app ->
                             DrawerAppRow(
@@ -597,7 +599,7 @@ fun AppDrawerOverlay(
                     }
 
                     item(key = "hdr_all") {
-                        DrawerSectionHeader("All Apps")
+                        DrawerSectionHeader(stringResource(R.string.drawer_all_apps))
                     }
                     items(allApps, key = { "all_${it.componentKey}" }) { app ->
                         DrawerAppRow(
@@ -658,7 +660,7 @@ private fun InstantAnswerGlassCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = answer.badge.uppercase(),
+                    text = stringResource(answer.badgeRes).uppercase(),
                     color = accentColor,
                     fontSize = 10.sp,
                     letterSpacing = 1.4.sp,
@@ -717,7 +719,7 @@ private fun InstantAnswerGlassCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = "Copy result",
+                        contentDescription = stringResource(R.string.drawer_copy_result),
                         tint = Color.White.copy(alpha = 0.88f),
                         modifier = Modifier.size(16.dp)
                     )
@@ -815,7 +817,7 @@ private fun DrawerAppRow(
         if (isFavorite) {
             Icon(
                 imageVector = Icons.Rounded.Star,
-                contentDescription = "Favorite",
+                contentDescription = stringResource(R.string.drawer_favorite),
                 tint = Color.White.copy(alpha = 0.50f),
                 modifier = Modifier.size(16.dp)
             )

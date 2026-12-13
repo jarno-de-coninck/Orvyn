@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.home
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import android.content.pm.ShortcutInfo
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -201,7 +203,7 @@ fun PopupFolderOverlay(
                         Spacer(Modifier.width(10.dp))
                         if (isAddingApp) {
                             Text(
-                                text = "Add to ${parentApp.label}",
+                                text = stringResource(R.string.folder_add_to, parentApp.label),
                                 color = Color.White,
                                 fontSize = 15.5.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -243,12 +245,12 @@ fun PopupFolderOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
-                                contentDescription = "Done",
+                                contentDescription = stringResource(R.string.action_done),
                                 tint = Color.White,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "Done",
+                                text = stringResource(R.string.action_done),
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
@@ -265,7 +267,7 @@ fun PopupFolderOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Edit folder",
+                                contentDescription = stringResource(R.string.folder_edit),
                                 tint = Color.White.copy(alpha = 0.72f),
                                 modifier = Modifier.size(15.dp)
                             )
@@ -320,7 +322,7 @@ fun PopupFolderOverlay(
                                 )
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Add",
+                                    contentDescription = stringResource(R.string.action_add),
                                     tint = Color.White.copy(alpha = 0.55f),
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -420,7 +422,7 @@ fun PopupFolderOverlay(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Dismiss notification",
+                                        contentDescription = stringResource(R.string.notif_dismiss),
                                         tint = Color.White.copy(alpha = 0.80f),
                                         modifier = Modifier.size(13.dp)
                                     )
@@ -438,7 +440,7 @@ fun PopupFolderOverlay(
                                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                         if (replyText.isEmpty()) {
                                             Text(
-                                                text = "Quick reply…",
+                                                text = stringResource(R.string.notif_quick_reply),
                                                 color = Color.White.copy(alpha = 0.45f),
                                                 fontSize = 12.5.sp
                                             )
@@ -478,7 +480,7 @@ fun PopupFolderOverlay(
                                     ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.Send,
-                                            contentDescription = "Send reply",
+                                            contentDescription = stringResource(R.string.notif_send),
                                             tint = Color.White,
                                             modifier = Modifier.size(13.dp)
                                         )
@@ -533,7 +535,7 @@ fun PopupFolderOverlay(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.RemoveCircleOutline,
-                                            contentDescription = "Remove from folder",
+                                            contentDescription = stringResource(R.string.folder_remove),
                                             tint = Color(0xFFFF8A8A).copy(alpha = 0.88f),
                                             modifier = Modifier
                                                 .size(20.dp)
@@ -556,7 +558,7 @@ fun PopupFolderOverlay(
                             shortcuts.forEach { shortcut ->
                                 val label = shortcut.shortLabel?.toString()
                                     ?: shortcut.longLabel?.toString()
-                                    ?: "Shortcut"
+                                    ?: stringResource(R.string.folder_shortcut)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -617,7 +619,7 @@ fun PopupFolderOverlay(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = "Add app",
+                                    text = stringResource(R.string.folder_add_app),
                                     color = Color.White,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Medium
@@ -628,7 +630,7 @@ fun PopupFolderOverlay(
 
                     if (folderApps.isEmpty() && shortcuts.isEmpty() && !isEditing) {
                         Text(
-                            text = "Tap the pencil icon to add apps to ${parentApp.label}.",
+                            text = stringResource(R.string.folder_empty_hint, parentApp.label),
                             color = Color.White.copy(alpha = 0.58f),
                             fontSize = 13.sp,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)

@@ -1,5 +1,6 @@
 package com.glasslauncher.data.repository
 
+import com.glasslauncher.R
 import android.Manifest
 import android.app.AlarmManager
 import android.content.ContentUris
@@ -30,8 +31,16 @@ import javax.inject.Singleton
 class CalendarRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
-    private val dayFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
+    // Read each time so a language change in Orvyn applies right away
+    private val timeFormatter: DateTimeFormatter
+        get() = DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(Locale.getDefault())
+    private val dayFormatter: DateTimeFormatter
+        get() = com.glasslauncher.data.model.DateStyle.SHORT.let { style ->
+            DateTimeFormatter.ofPattern(
+                runCatching { android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), style.skeleton) }.getOrDefault(style.pattern),
+                Locale.getDefault()
+            )
+        }
 
     fun hasCalendarPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
@@ -123,13 +132,13 @@ class CalendarRepository @Inject constructor(
                     val isToday = eventDate == today
 
                     val dayLabel = when (eventDate) {
-                        today -> "Today"
-                        tomorrow -> "Tomorrow"
+                        today -> context.getString(R.string.weather_today)
+                        tomorrow -> context.getString(R.string.cal_tomorrow)
                         else -> eventDate.format(dayFormatter)
                     }
 
                     val timeRangeStr = if (allDay) {
-                        "All day"
+                        context.getString(R.string.cal_all_day)
                     } else if (endMillis > startMillis) {
                         "${startZoned.format(timeFormatter)} – ${endZoned.format(timeFormatter)}"
                     } else {
@@ -139,10 +148,10 @@ class CalendarRepository @Inject constructor(
                     val meta = if (isToday) {
                         val diffMin = ((startMillis - now) / 60_000L)
                         when {
-                            allDay -> "Today"
-                            diffMin <= 0 -> "Now"
-                            diffMin < 60 -> "in ${diffMin}m"
-                            else -> "in ${diffMin / 60}h"
+                            allDay -> context.getString(R.string.weather_today)
+                            diffMin <= 0 -> context.getString(R.string.cal_now)
+                            diffMin < 60 -> context.getString(R.string.cal_in_min, diffMin.toInt())
+                            else -> context.getString(R.string.cal_in_hours, (diffMin / 60).toInt())
                         }
                     } else {
                         dayLabel
@@ -155,7 +164,7 @@ class CalendarRepository @Inject constructor(
                         endMillis = endMillis,
                         isToday = isToday,
                         dayLabel = dayLabel,
-                        timeLabel = if (allDay) "All day" else startZoned.format(timeFormatter),
+                        timeLabel = if (allDay) context.getString(R.string.cal_all_day) else startZoned.format(timeFormatter),
                         timeRangeLabel = timeRangeStr,
                         metaLabel = meta,
                         location = location,

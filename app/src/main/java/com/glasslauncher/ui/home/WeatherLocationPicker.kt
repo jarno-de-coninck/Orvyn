@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.home
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,7 +117,7 @@ fun WeatherLocationPicker(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Weather Location",
+                        text = stringResource(R.string.loc_title),
                         color = Color.White,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -129,7 +131,7 @@ fun WeatherLocationPicker(
                             .clickable(onClick = onDismiss),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Close, "Close", tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Close, stringResource(R.string.action_close), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
                     }
                 }
 
@@ -147,7 +149,7 @@ fun WeatherLocationPicker(
                     Spacer(Modifier.width(10.dp))
                     Box(modifier = Modifier.weight(1f)) {
                         if (search.query.isEmpty()) {
-                            Text("Search a city, town or postcode", fontSize = 14.sp, color = Color.White.copy(alpha = 0.42f), maxLines = 1)
+                            Text(stringResource(R.string.loc_search_hint), fontSize = 14.sp, color = Color.White.copy(alpha = 0.42f), maxLines = 1)
                         }
                         BasicTextField(
                             value = search.query,
@@ -164,7 +166,7 @@ fun WeatherLocationPicker(
                     if (search.query.isNotEmpty()) {
                         Icon(
                             Icons.Rounded.Close,
-                            "Clear",
+                            stringResource(R.string.action_clear),
                             tint = Color.White.copy(alpha = 0.60f),
                             modifier = Modifier
                                 .size(18.dp)
@@ -176,8 +178,8 @@ fun WeatherLocationPicker(
 
                 LocationOptionRow(
                     icon = Icons.Rounded.MyLocation,
-                    title = "Use my approximate location",
-                    subtitle = if (hasLocationPermission) "Rounded to about 1 km" else "Rounded to about 1 km. Asks for location access",
+                    title = stringResource(R.string.loc_use_approx),
+                    subtitle = if (hasLocationPermission) stringResource(R.string.loc_rounded) else stringResource(R.string.loc_rounded_ask),
                     selected = isAutomatic,
                     accent = accent,
                     onClick = onUseAutomatic
@@ -186,7 +188,7 @@ fun WeatherLocationPicker(
                     LocationOptionRow(
                         icon = Icons.Rounded.LocationCity,
                         title = settings.weatherCityName,
-                        subtitle = "Fixed city. Your location is never used",
+                        subtitle = stringResource(R.string.loc_fixed_hint),
                         selected = true,
                         accent = accent,
                         onClick = onDismiss
@@ -196,10 +198,10 @@ fun WeatherLocationPicker(
                 HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
 
                 val status = when {
-                    search.query.trim().length < 2 -> "Type at least 2 letters to search."
-                    search.isSearching -> "Searching…"
-                    search.failed -> "Can't reach the city search. Check your connection."
-                    search.results.isEmpty() -> "No places match \"${search.query.trim()}\"."
+                    search.query.trim().length < 2 -> stringResource(R.string.loc_min_letters)
+                    search.isSearching -> stringResource(R.string.loc_searching)
+                    search.failed -> stringResource(R.string.loc_offline)
+                    search.results.isEmpty() -> stringResource(R.string.loc_no_match, search.query.trim())
                     else -> null
                 }
                 if (status != null) {
@@ -259,7 +261,7 @@ private fun LocationOptionRow(
         }
         if (selected) {
             Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.Check, "Selected", tint = accent, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.Check, stringResource(R.string.state_selected), tint = accent, modifier = Modifier.size(18.dp))
         }
     }
 }

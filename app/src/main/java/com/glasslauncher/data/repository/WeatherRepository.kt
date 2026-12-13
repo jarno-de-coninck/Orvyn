@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import com.glasslauncher.R
 import com.glasslauncher.data.local.SettingsDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -229,8 +230,8 @@ class WeatherRepository @Inject constructor(
             val dCount = minOf(dTimes?.length() ?: 0, 7)
             for (i in 0 until dCount) {
                 val rawDate = dTimes?.optString(i).orEmpty()
-                val label = if (i == 0) "Today" else runCatching {
-                    java.time.LocalDate.parse(rawDate).format(DateTimeFormatter.ofPattern("EEE"))
+                val label = if (i == 0) context.getString(R.string.weather_today) else runCatching {
+                    java.time.LocalDate.parse(rawDate).format(DateTimeFormatter.ofPattern("EEE", java.util.Locale.getDefault()))
                 }.getOrElse { rawDate.takeLast(5) }
                 dailyPoints += DailyForecastPoint(
                     dayLabel = label,
@@ -248,6 +249,7 @@ class WeatherRepository @Inject constructor(
             val precips = hourlyObj?.optJSONArray("precipitation")
             val temps = hourlyObj?.optJSONArray("temperature_2m")
 
+            val nowWord = context.getString(R.string.weather_now)
             val points = mutableListOf<HourlyRainPoint>()
             var maxChance = 0
             val count = minOf(times?.length() ?: 0, 24)
@@ -261,55 +263,53 @@ class WeatherRepository @Inject constructor(
                 val hTemp = round(temps?.optDouble(i, temp.toDouble()) ?: temp.toDouble()).toInt()
                 if (i < 6 && chance > maxChance) maxChance = chance
                 points += HourlyRainPoint(
-                    hourLabel = if (i == 0) "Now" else label,
+                    hourLabel = if (i == 0) nowWord else label,
                     rainChancePct = chance,
                     precipMm = mm,
                     tempC = hTemp
                 )
             }
 
-            val condition = when (code) {
-                0 -> if (isDay) "Clear Sky" else "Clear Night"
-                1, 2 -> if (isDay) "Partly Cloudy" else "Partly Clear"
-                3 -> "Overcast"
-                45, 48 -> "Foggy"
-                51, 53, 55, 56, 57 -> "Drizzle"
-                61, 63, 65, 66, 67 -> "Rain"
-                71, 73, 75, 77 -> "Snow"
-                80, 81, 82 -> "Showers"
-                95, 96, 99 -> "Thunderstorm"
-                else -> "Cloudy"
-            }
+            val condition = context.getString(com.glasslauncher.ui.i18n.weatherConditionRes(code, isDay))
             val raining = precipNow >= 0.1 || code in listOf(51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99)
             val firstRainPt = points.firstOrNull { it.precipMm >= 0.1 || it.rainChancePct >= 40 }
             val firstDryAfterRain = if (raining) {
                 points.drop(1).firstOrNull { it.precipMm < 0.1 && it.rainChancePct < 35 }
             } else null
             val peakMm = maxOf(precipNow, points.maxOfOrNull { it.precipMm } ?: 0.0)
-            val intensityWord = when {
-                peakMm >= 4.0 -> "Heavy"
-                peakMm >= 1.2 -> "Moderate"
-                peakMm >= 0.1 -> "Light"
-                else -> "Light"
-            }
+            fun mm(v: Double) = String.format(java.util.Locale.getDefault(), "%.1f", v)
+            val intensityWord = context.getString(
+                when {
+                    peakMm >= 4.0 -> R.string.rain_heavy
+                    peakMm >= 1.2 -> R.string.rain_moderate
+                    else -> R.string.rain_light
+                }
+            )
 
             val rainTimeLabel = when {
-                raining && firstDryAfterRain != null -> "Stops ~${firstDryAfterRain.hourLabel}"
-                raining -> "Rainy next 6h"
-                firstRainPt != null && firstRainPt.hourLabel == "Now" -> "Rain soon"
-                firstRainPt != null -> "Rain ~${firstRainPt.hourLabel}"
-                else -> "Dry next 6h"
+                raining && firstDryAfterRain != null -> context.getString(R.string.rain_stops, firstDryAfterRain.hourLabel)
+                raining -> context.getString(R.string.rain_next_6h)
+                firstRainPt != null && firstRainPt.hourLabel == nowWord -> context.getString(R.string.rain_soon)
+                firstRainPt != null -> context.getString(R.string.rain_at, firstRainPt.hourLabel)
+                else -> context.getString(R.string.rain_dry_6h)
             }
             val rainIntensityLabel = when {
-                precipNow >= 0.1 -> "$intensityWord · ${String.format("%.1f", precipNow)} mm"
-                peakMm >= 0.1 -> "$intensityWord · ${String.format("%.1f", peakMm)} mm"
-                maxChance > 0 -> "$maxChance% chance"
-                else -> "Dry · 0%"
+                precipNow >= 0.1 -> context.getString(R.string.rain_amount, intensityWord, mm(precipNow))
+                peakMm >= 0.1 -> context.getString(R.string.rain_amount, intensityWord, mm(peakMm))
+                maxChance > 0 -> context.getString(R.string.rain_chance, maxChance)
+                else -> context.getString(R.string.rain_dry_zero, 0)
             }
             val summary = when {
-                precipNow >= 0.1 -> "$intensityWord rain · ${String.format("%.1f", precipNow)} mm/h"
-                firstRainPt != null -> "$rainTimeLabel · $rainIntensityLabel"
-                else -> "Dry for the next 6 hours"
+                precipNow >= 0.1 -> context.getString(
+                    when {
+                        peakMm >= 4.0 -> R.string.rain_now_heavy
+                        peakMm >= 1.2 -> R.string.rain_now_moderate
+                        else -> R.string.rain_now_light
+                    },
+                    mm(precipNow)
+                )
+                firstRainPt != null -> context.getString(R.string.rain_summary, rainTimeLabel, rainIntensityLabel)
+                else -> context.getString(R.string.rain_dry_summary)
             }
             LiveWeatherInfo(
                 condition = condition,
@@ -330,7 +330,10 @@ class WeatherRepository @Inject constructor(
                 daily = dailyPoints.toImmutableList()
             )
         }.getOrElse {
-            existing ?: LiveWeatherInfo(condition = "Offline", rainSummary = "No connection")
+            existing ?: LiveWeatherInfo(
+                condition = context.getString(R.string.weather_offline),
+                rainSummary = context.getString(R.string.weather_no_connection)
+            )
         }
 
         cached = fresh

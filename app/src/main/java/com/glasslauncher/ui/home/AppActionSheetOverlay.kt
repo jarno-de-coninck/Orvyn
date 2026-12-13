@@ -1,5 +1,7 @@
 package com.glasslauncher.ui.home
 
+import com.glasslauncher.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -183,9 +185,9 @@ fun AppActionSheetOverlay(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = when {
-                                        hasCustomIcon -> "Tap to edit"
-                                        isFavorite -> "Tap icon or name to edit"
-                                        else -> "Tap icon to change it"
+                                        hasCustomIcon -> stringResource(R.string.sheet_tap_edit)
+                                        isFavorite -> stringResource(R.string.sheet_tap_icon_name)
+                                        else -> stringResource(R.string.sheet_tap_icon)
                                     },
                                     color = Color.White.copy(alpha = 0.55f),
                                     fontSize = 11.5.sp,
@@ -194,7 +196,7 @@ fun AppActionSheetOverlay(
                                 if (hasCustomIcon) {
                                     Text(" · ", color = Color.White.copy(alpha = 0.40f), fontSize = 11.5.sp)
                                     Text(
-                                        text = "Reset icon",
+                                        text = stringResource(R.string.sheet_reset_icon),
                                         color = Color(settings.palette.accentArgb),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -217,17 +219,17 @@ fun AppActionSheetOverlay(
                     val cell = Modifier.weight(1f)
                     RoundAction(
                         icon = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                        label = if (isFavorite) "Unpin" else "Pin",
+                        label = if (isFavorite) stringResource(R.string.sheet_unpin) else stringResource(R.string.sheet_pin),
                         modifier = cell,
                         onClick = { onDismiss(); onToggleFavorite() }
                     )
-                    RoundAction(Icons.Rounded.FolderOpen, "Folder", modifier = cell, onClick = { onDismiss(); onOpenPopupFolder() })
-                    RoundAction(Icons.Rounded.VisibilityOff, "Hide", modifier = cell, onClick = { onDismiss(); onHide() })
-                    RoundAction(Icons.Rounded.Info, "Info", modifier = cell, onClick = { onDismiss(); onAppInfo() })
+                    RoundAction(Icons.Rounded.FolderOpen, stringResource(R.string.sheet_folder), modifier = cell, onClick = { onDismiss(); onOpenPopupFolder() })
+                    RoundAction(Icons.Rounded.VisibilityOff, stringResource(R.string.sheet_hide), modifier = cell, onClick = { onDismiss(); onHide() })
+                    RoundAction(Icons.Rounded.Info, stringResource(R.string.sheet_info), modifier = cell, onClick = { onDismiss(); onAppInfo() })
                     if (canUninstall) {
                         RoundAction(
                             icon = Icons.Rounded.Delete,
-                            label = "Uninstall",
+                            label = stringResource(R.string.sheet_uninstall),
                             tint = Color(0xFFFFB4AB),
                             modifier = cell,
                             onClick = { onDismiss(); onUninstall() }
@@ -258,7 +260,7 @@ fun AppActionSheetOverlay(
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "Home settings",
+                        text = stringResource(R.string.sheet_home_settings),
                         color = Color.White.copy(alpha = 0.92f),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
@@ -369,7 +371,7 @@ internal fun InlineEditableTitle(
                 .clickable { onSave(value.text) },
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.Check, contentDescription = "Save name", tint = Color.White, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.sheet_save_name), tint = Color.White, modifier = Modifier.size(16.dp))
         }
     }
 }

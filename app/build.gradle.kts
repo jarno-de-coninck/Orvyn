@@ -9,14 +9,21 @@ plugins {
 
 android {
     namespace = "com.glasslauncher"
+
+    // Lets Android list Orvyn's languages under Settings > Apps > Orvyn > Language
+    androidResources {
+        generateLocaleConfig = true
+    }
     compileSdk = 34
 
     defaultConfig {
+        // Only ship the languages Orvyn is translated into (libraries bring ~80 more)
+        resourceConfigurations += listOf("en", "nl", "fr", "de")
         applicationId = "com.glasslauncher"
         minSdk = 33
         targetSdk = 34
-        versionCode = 17
-        versionName = "1.4.6"
+        versionCode = 18
+        versionName = "1.4.7"
         buildConfigField("String", "GITHUB_REPO", "\"jarno-de-coninck/Orvyn\"")
     }
 

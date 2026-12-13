@@ -1,5 +1,8 @@
 package com.glasslauncher.data.model
 
+import androidx.annotation.StringRes
+import com.glasslauncher.R
+
 import androidx.compose.runtime.Immutable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -58,74 +61,102 @@ data class GlassPalette(
     val isDarkWallpaper: Boolean = true
 )
 
-enum class MediaPlayerStyle(val displayName: String) {
-    VINYL_STRIP("Vinyl Strip"),
-    CLASSIC_GLASS("Liquid Control"),
-    ALBUM_BACKDROP("Full-Bleed Art")
+enum class MediaPlayerStyle(@StringRes val labelRes: Int) {
+    VINYL_STRIP(R.string.media_style_vinyl_strip),
+    CLASSIC_GLASS(R.string.media_style_classic_glass),
+    ALBUM_BACKDROP(R.string.media_style_album_backdrop)
 }
 
-enum class IconFilterStyle(val displayName: String) {
-    GLASS("Liquid Glass"),
-    ORIGINAL("Original Color"),
-    MONOCHROME("Monochrome Ink"),
-    KEYCAP("Hardware Keycap"),
-    CYBER_NEON("Cyber Neon"),
-    GAMEBOY_LCD("Game Boy LCD"),
-    PHOSPHOR_CRT("CRT Phosphor")
+enum class IconFilterStyle(@StringRes val labelRes: Int) {
+    GLASS(R.string.icon_style_glass),
+    ORIGINAL(R.string.icon_style_original),
+    MONOCHROME(R.string.icon_style_monochrome),
+    KEYCAP(R.string.icon_style_keycap),
+    CYBER_NEON(R.string.icon_style_cyber_neon),
+    GAMEBOY_LCD(R.string.icon_style_gameboy_lcd),
+    PHOSPHOR_CRT(R.string.icon_style_phosphor_crt),
+    PAPER(R.string.icon_style_paper),
+    ROSE_QUARTZ(R.string.icon_style_rose_quartz),
+    AURORA(R.string.icon_style_aurora),
+    CARBON(R.string.icon_style_carbon),
+    STICKER(R.string.icon_style_sticker),
+    TINTED(R.string.icon_style_tinted),
+    DUOTONE(R.string.icon_style_duotone),
+    OUTLINED(R.string.icon_style_outlined),
+    GLYPH(R.string.icon_style_glyph)
 }
 
-enum class IconShapeStyle(val displayName: String) {
-    PEBBLE("Pebble"),
-    SQUIRCLE("Squircle"),
-    CIRCLE("Circle"),
-    ROUNDED_SQUARE("Rounded"),
-    SHARP_SQUARE("Square"),
-    TEARDROP("Teardrop")
+enum class IconShapeStyle(@StringRes val labelRes: Int) {
+    PEBBLE(R.string.icon_shape_pebble),
+    SQUIRCLE(R.string.icon_shape_squircle),
+    CIRCLE(R.string.icon_shape_circle),
+    ROUNDED_SQUARE(R.string.icon_shape_rounded_square),
+    SHARP_SQUARE(R.string.icon_shape_sharp_square),
+    TEARDROP(R.string.icon_shape_teardrop),
+    HEXAGON(R.string.icon_shape_hexagon),
+    DIAMOND(R.string.icon_shape_diamond),
+    LEAF(R.string.icon_shape_leaf),
+    SCALLOP(R.string.icon_shape_scallop)
 }
 
-enum class ClockStyle(val displayName: String) {
-    MINIMAL_LIGHT("Minimal"),
-    BOLD_MODERN("Bold"),
-    STACKED_VERTICAL("Stacked"),
-    MONO_TECH("Mono"),
-    CLASSIC_SERIF("Editorial"),
-    HIDDEN("Hidden")
+enum class ClockStyle(@StringRes val labelRes: Int) {
+    MINIMAL_LIGHT(R.string.clock_style_minimal_light),
+    BOLD_MODERN(R.string.clock_style_bold_modern),
+    STACKED_VERTICAL(R.string.clock_style_stacked_vertical),
+    MONO_TECH(R.string.clock_style_mono_tech),
+    CLASSIC_SERIF(R.string.clock_style_classic_serif),
+    SPLIT_ACCENT(R.string.clock_style_split_accent),
+    NEON_GLOW(R.string.clock_style_neon_glow),
+    OUTLINE(R.string.clock_style_outline),
+    WORDS(R.string.clock_style_words),
+    HIDDEN(R.string.clock_style_hidden)
 }
 
-enum class HomeAlignment(val displayName: String) {
-    LEFT("Left"),
-    CENTER("Center"),
-    RIGHT("Right")
+/**
+ * How the date under the clock is written. [skeleton] lets Android order the parts for the
+ * user's language; [pattern] is the English fallback used in tests.
+ */
+enum class DateStyle(val skeleton: String, val pattern: String) {
+    SHORT("EEEdMMM", "EEE, d MMM"),
+    LONG("EEEEdMMMM", "EEEE d MMMM"),
+    DAY("EEEE", "EEEE"),
+    NUMERIC("dM", "dd/MM")
 }
 
-enum class SwipeDownAction(val displayName: String) {
-    NOTIFICATIONS("Notifications"),
-    SEARCH("Search"),
-    LOCK_SCREEN("Lock"),
-    NONE("Off")
+enum class HomeAlignment(@StringRes val labelRes: Int) {
+    LEFT(R.string.align_left),
+    CENTER(R.string.align_center),
+    RIGHT(R.string.align_right)
+}
+
+enum class SwipeDownAction(@StringRes val labelRes: Int) {
+    NOTIFICATIONS(R.string.swipe_down_notifications),
+    SEARCH(R.string.swipe_down_search),
+    LOCK_SCREEN(R.string.swipe_down_lock_screen),
+    NONE(R.string.swipe_down_none)
 }
 
 /** What the small line next to the temperature shows. */
-enum class WeatherDetail(val displayName: String) {
-    RAIN("Rain"),
-    FEELS_LIKE("Feels like"),
-    WIND("Wind"),
-    NONE("Off")
+enum class WeatherDetail(@StringRes val labelRes: Int) {
+    RAIN(R.string.weather_detail_rain),
+    FEELS_LIKE(R.string.weather_detail_feels_like),
+    WIND(R.string.weather_detail_wind),
+    NONE(R.string.weather_detail_none)
 }
 
-enum class WeatherPosition(val displayName: String) {
-    RIGHT("Top Right"),
-    INLINE("With Date")
+enum class WeatherPosition(@StringRes val labelRes: Int) {
+    RIGHT(R.string.weather_pos_right),
+    INLINE(R.string.weather_pos_inline)
 }
 
-enum class LauncherFont(val displayName: String) {
-    INTER("Inter"),
-    OUTFIT("Outfit"),
-    SPACE_GROTESK("Space Grotesk"),
-    PLUS_JAKARTA("Plus Jakarta Sans"),
-    SORA("Sora"),
-    JETBRAINS_MONO("JetBrains Mono"),
-    SYSTEM("System Default")
+enum class LauncherFont(@StringRes val labelRes: Int) {
+    INTER(R.string.font_inter),
+    OUTFIT(R.string.font_outfit),
+    SPACE_GROTESK(R.string.font_space_grotesk),
+    PLUS_JAKARTA(R.string.font_plus_jakarta),
+    SORA(R.string.font_sora),
+    JETBRAINS_MONO(R.string.font_jetbrains_mono),
+    SYSTEM(R.string.font_system)
 }
 
 @Immutable
@@ -150,6 +181,7 @@ data class LauncherSettings(
     val showWeatherInHeader: Boolean = true,
     val weatherPosition: WeatherPosition = WeatherPosition.RIGHT,
     val weatherDetail: WeatherDetail = WeatherDetail.RAIN,
+    val dateStyle: DateStyle = DateStyle.SHORT,
     /** Accent and glass tint follow the Android wallpaper's colors. Off once you pick an accent yourself. */
     val autoWallpaperColors: Boolean = true,
     /** Apps opened by swiping left / right on empty Home space. Null = off. */
@@ -196,7 +228,7 @@ data class CalendarEventInfo(
     val startMillis: Long,
     val endMillis: Long = startMillis,
     val isToday: Boolean,
-    val dayLabel: String = if (isToday) "Today" else "Tomorrow",
+    val dayLabel: String = "",
     val timeLabel: String,
     val timeRangeLabel: String = timeLabel,
     val metaLabel: String,
