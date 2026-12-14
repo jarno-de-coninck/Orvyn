@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner-v148.png" alt="Orvyn Launcher" width="100%" />
+  <img src="docs/images/banner-v149.png" alt="Orvyn Launcher" width="100%" />
 </p>
 
 <p align="center">
@@ -17,6 +17,16 @@
 <p align="center">
   <b>Orvyn</b> is a calm, one-handed Android launcher built around frosted glass, your own wallpaper, and fast thumb gestures. No ads, no accounts, no bloat.
 </p>
+
+## 25 Built-In Themes
+
+Every theme pairs its own wallpaper, clock style, font, palette, and icon look. Switch in one tap or build and save your own.
+
+<p align="center">
+  <img src="docs/images/themes-gallery.png" alt="Orvyn Launcher Themes Gallery" width="100%" />
+</p>
+
+## Daily Tools & Popups
 
 <p align="center">
   <img src="docs/images/showcase-v148.png" alt="Orvyn Launcher Real Screenshots" width="100%" />
