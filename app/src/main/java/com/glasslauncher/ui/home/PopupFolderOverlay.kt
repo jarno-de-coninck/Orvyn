@@ -78,6 +78,7 @@ import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.repository.InlineNotificationInfo
 import com.glasslauncher.system.LoadedAppIcon
+import com.glasslauncher.ui.glass.GlassDialogTokens
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 import kotlinx.collections.immutable.ImmutableList
@@ -125,13 +126,13 @@ fun PopupFolderOverlay(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.36f))
+            .background(Color.Black.copy(alpha = GlassDialogTokens.ScrimAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onDismiss
             )
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = GlassDialogTokens.HorizontalMargin),
         contentAlignment = Alignment.TopCenter
     ) {
         val screenHeightPx = with(density) { maxHeight.toPx() }
@@ -145,10 +146,10 @@ fun PopupFolderOverlay(
 
         LiquidGlassSurface(
             hazeState = hazeState,
-            cornerRadius = 26.dp,
-            blurRadius = (settings.glassBlurRadiusDp + 8f).coerceAtMost(24f).dp,
+            cornerRadius = GlassDialogTokens.CornerRadius,
+            blurRadius = GlassDialogTokens.blurRadius(settings),
             tintColor = Color(settings.palette.tintArgb),
-            tintAlpha = (settings.glassTintAlpha + 0.16f).coerceAtMost(0.44f),
+            tintAlpha = GlassDialogTokens.tintAlpha(settings),
             specularAlpha = settings.specularBorderAlpha,
             tiltXProvider = tiltXProvider,
             tiltYProvider = tiltYProvider,

@@ -186,6 +186,9 @@ private val GameBoyFillBrush = Brush.verticalGradient(
     )
 )
 
+internal fun isFramelessFolderStyle(style: IconFilterStyle): Boolean =
+    style == IconFilterStyle.GLYPH || style == IconFilterStyle.STICKER
+
 @Composable
 fun SquircleAppIcon(
     app: AppInfo,
@@ -249,7 +252,49 @@ fun SquircleAppIcon(
 
     // Virtual standalone Folder rendered in the exact active icon style
     if (app.componentKey.startsWith("folder:")) {
+        if (isFramelessFolderStyle(iconFilter)) {
+            Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+                if (iconFilter == IconFilterStyle.GLYPH) {
+                    Icon(
+                        imageVector = Icons.Rounded.Folder,
+                        contentDescription = null,
+                        tint = Color.Black.copy(alpha = 0.35f),
+                        modifier = Modifier.size(size * 0.72f).offset(y = 1.dp)
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.Folder,
+                        contentDescription = app.label,
+                        tint = glyphTint,
+                        modifier = Modifier.size(size * 0.72f)
+                    )
+                } else {
+                    // STICKER: frameless colored folder artwork matching other sticker icons
+                    Icon(
+                        imageVector = Icons.Rounded.Folder,
+                        contentDescription = app.label,
+                        tint = accent,
+                        modifier = Modifier.size(size * 0.76f)
+                    )
+                }
+            }
+            return
+        }
         StyledIconFrame(shape = shape, iconFilter = iconFilter, size = size, accent = accent, modifier = modifier) {
+            when (iconFilter) {
+                IconFilterStyle.CYBER_NEON -> Icon(
+                    imageVector = Icons.Rounded.Folder,
+                    contentDescription = null,
+                    tint = Color(0xFFFF2A85).copy(alpha = 0.65f),
+                    modifier = Modifier.size(size * 0.52f).offset(x = (-0.8).dp, y = 0.8.dp)
+                )
+                IconFilterStyle.PHOSPHOR_CRT -> Icon(
+                    imageVector = Icons.Rounded.Folder,
+                    contentDescription = null,
+                    tint = Color(0xFF22C55E).copy(alpha = 0.42f),
+                    modifier = Modifier.size(size * 0.52f).offset(y = 0.8.dp)
+                )
+                else -> Unit
+            }
             Icon(
                 imageVector = Icons.Rounded.Folder,
                 contentDescription = app.label,

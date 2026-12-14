@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.system.LoadedAppIcon
+import com.glasslauncher.ui.glass.GlassDialogTokens
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 import kotlinx.collections.immutable.ImmutableList
@@ -104,6 +105,7 @@ fun OnboardingOverlay(
 ) {
     var step by remember { mutableIntStateOf(0) }
     val totalSteps = 4
+    val accentColor = Color(settings.palette.accentArgb)
 
     // Never allow the soft keyboard to pop up during onboarding
     val focusManager = LocalFocusManager.current
@@ -125,7 +127,7 @@ fun OnboardingOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.56f))
+            .background(Color.Black.copy(alpha = GlassDialogTokens.ScrimAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -133,15 +135,15 @@ fun OnboardingOverlay(
             )
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 22.dp),
+            .padding(horizontal = GlassDialogTokens.HorizontalMargin, vertical = 22.dp),
         contentAlignment = Alignment.Center
     ) {
         LiquidGlassSurface(
             hazeState = hazeState,
-            cornerRadius = 30.dp,
-            blurRadius = 22.dp,
+            cornerRadius = GlassDialogTokens.CornerRadius,
+            blurRadius = GlassDialogTokens.blurRadius(settings),
             tintColor = Color(settings.palette.tintArgb),
-            tintAlpha = 0.28f,
+            tintAlpha = GlassDialogTokens.tintAlpha(settings),
             specularAlpha = settings.specularBorderAlpha,
             tiltXProvider = tiltXProvider,
             tiltYProvider = tiltYProvider,
@@ -195,6 +197,45 @@ fun OnboardingOverlay(
                                 fontSize = 13.5.sp,
                                 lineHeight = 19.sp
                             )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    stringResource(R.string.ob_chip_themes),
+                                    stringResource(R.string.ob_chip_icons),
+                                    stringResource(R.string.ob_chip_languages)
+                                ).forEach { chipLabel ->
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(accentColor.copy(alpha = 0.14f))
+                                            .border(
+                                                width = 1.dp,
+                                                color = accentColor.copy(alpha = 0.34f),
+                                                shape = CircleShape
+                                            )
+                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(5.dp)
+                                                .clip(CircleShape)
+                                                .background(accentColor)
+                                        )
+                                        Text(
+                                            text = chipLabel,
+                                            color = Color.White.copy(alpha = 0.92f),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
                             Spacer(Modifier.height(2.dp))
                             OnboardingActionTile(
                                 icon = Icons.Rounded.Home,
@@ -276,7 +317,7 @@ fun OnboardingOverlay(
                                                 )
                                                 .border(
                                                     width = 1.dp,
-                                                    color = if (selected) Color(0xFF7DD3FC).copy(alpha = 0.5f) else Color.Transparent,
+                                                    color = if (selected) accentColor.copy(alpha = 0.5f) else Color.Transparent,
                                                     shape = RoundedCornerShape(13.dp)
                                                 )
                                                 .clickable { onToggleFavorite(app) }
@@ -305,7 +346,7 @@ fun OnboardingOverlay(
                                                 Icon(
                                                     imageVector = Icons.Rounded.Check,
                                                     contentDescription = stringResource(R.string.state_selected),
-                                                    tint = Color(0xFF7DD3FC),
+                                                    tint = accentColor,
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
@@ -325,27 +366,32 @@ fun OnboardingOverlay(
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeUp,
                                 title = stringResource(R.string.ob_swipe_up),
-                                subtitle = stringResource(R.string.ob_swipe_up_hint)
+                                subtitle = stringResource(R.string.ob_swipe_up_hint),
+                                accentColor = accentColor
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeRight,
                                 title = stringResource(R.string.ob_swipe_right),
-                                subtitle = stringResource(R.string.ob_swipe_right_hint)
+                                subtitle = stringResource(R.string.ob_swipe_right_hint),
+                                accentColor = accentColor
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.SwipeDown,
                                 title = stringResource(R.string.ob_swipe_down),
-                                subtitle = stringResource(R.string.ob_swipe_down_hint)
+                                subtitle = stringResource(R.string.ob_swipe_down_hint),
+                                accentColor = accentColor
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.Lock,
                                 title = stringResource(R.string.ob_hold_space),
-                                subtitle = stringResource(R.string.ob_hold_space_hint)
+                                subtitle = stringResource(R.string.ob_hold_space_hint),
+                                accentColor = accentColor
                             )
                             GestureTipRow(
                                 icon = Icons.Rounded.TouchApp,
                                 title = stringResource(R.string.ob_long_press),
-                                subtitle = stringResource(R.string.ob_long_press_hint)
+                                subtitle = stringResource(R.string.ob_long_press_hint),
+                                accentColor = accentColor
                             )
                         }
 
@@ -453,7 +499,12 @@ fun OnboardingOverlay(
 }
 
 @Composable
-private fun GestureTipRow(icon: ImageVector, title: String, subtitle: String) {
+private fun GestureTipRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    accentColor: Color
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -463,7 +514,7 @@ private fun GestureTipRow(icon: ImageVector, title: String, subtitle: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = Color(0xFF7DD3FC), modifier = Modifier.size(19.dp))
+        Icon(imageVector = icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(19.dp))
         Column {
             Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Text(subtitle, color = Color.White.copy(alpha = 0.64f), fontSize = 11.sp)

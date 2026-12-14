@@ -406,7 +406,10 @@ class HomeViewModel @Inject constructor(
 
         refreshContextSignals()
         startFollowingWallpaperColors()
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { wallpaperRepository.refreshHistory() }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            wallpaperRepository.refreshHistory()
+            wallpaperRepository.loadCachedDepthForeground()
+        }
         _iconPacks.value = iconPackManager.discoverInstalledIconPacks()
         checkForUpdates()
         viewModelScope.launch { savedThemeRepository.loadAll() }
@@ -416,7 +419,7 @@ class HomeViewModel @Inject constructor(
             .debounce(400)
             .onEach {
                 _hasCalendarPerm.value = calendarRepository.hasCalendarPermission()
-                _upcomingEvents.value = calendarRepository.getUpcomingEvents(limit = 8)
+                _upcomingEvents.value = calendarRepository.getUpcomingEvents(limit = 25)
             }
             .launchIn(viewModelScope)
     }
@@ -426,7 +429,7 @@ class HomeViewModel @Inject constructor(
     fun refreshContextSignals() {
         viewModelScope.launch {
             _hasCalendarPerm.value = calendarRepository.hasCalendarPermission()
-            _upcomingEvents.value = calendarRepository.getUpcomingEvents(limit = 8)
+            _upcomingEvents.value = calendarRepository.getUpcomingEvents(limit = 25)
             _nextAlarm.value = calendarRepository.getNextAlarmLabel()
             _ringerModeLabel.value = currentRingerLabel()
             _weatherState.value = weatherRepository.fetchWeather(force = false)
@@ -615,9 +618,26 @@ class HomeViewModel @Inject constructor(
         runCatching { context.startActivity(intent) }
     }
 
+    fun openCalendarDay(epochMillis: Long) {
+        val builder = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
+        android.content.ContentUris.appendId(builder, epochMillis)
+        val intent = Intent(Intent.ACTION_VIEW, builder.build()).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
     fun openCalendarEvent(eventId: Long) {
         val uri = android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun openNewCalendarEvent() {
+        val intent = Intent(Intent.ACTION_INSERT).apply {
+            data = CalendarContract.Events.CONTENT_URI
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(intent) }
@@ -999,8 +1019,23 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsDataStore.updateClockSizeScale(scale) }
     }
 
+    val depthForeground: StateFlow<android.graphics.Bitmap?> = wallpaperRepository.depthForeground
+
     fun setUse24HourClock(use24h: Boolean) {
         viewModelScope.launch { settingsDataStore.updateUse24HourClock(use24h) }
+    }
+
+    fun setDepthClockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsDataStore.updateDepthClockEnabled(enabled)
+            if (enabled) {
+                wallpaperRepository.ensureDepthForegroundFromLatestHistory()
+            }
+        }
+    }
+
+    fun setClockBold(bold: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateClockBold(bold) }
     }
 
     fun setShowWeatherInHeader(show: Boolean) {

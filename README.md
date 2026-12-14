@@ -8,49 +8,67 @@
   </a>
   <img src="https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-22c55e?style=flat-square" alt="Android 13+" />
   <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square" alt="Kotlin Jetpack Compose" />
+  <img src="https://img.shields.io/badge/Languages-EN%20%7C%20NL%20%7C%20FR%20%7C%20DE-f59e0b?style=flat-square" alt="4 Languages" />
   <a href="LICENSE">
     <img src="https://img.shields.io/github/license/jarno-de-coninck/Orvyn?style=flat-square&color=64748b" alt="MIT License" />
   </a>
 </p>
 
 <p align="center">
-  A minimal, one-handed Android launcher built with Jetpack Compose, Haze blur, and custom AGSL shaders.
+  <b>Orvyn</b> is a calm, one-handed Android launcher built around frosted glass, your own wallpaper, and fast thumb gestures. No ads, no accounts, no bloat.
 </p>
 
 <p align="center">
-  <img src="docs/images/showcase.png" alt="Orvyn Launcher Screenshots" width="100%" />
+  <img src="docs/images/showcase.png" alt="Orvyn Launcher Real Screenshots" width="100%" />
 </p>
 
-## Features
+## Why Orvyn
 
-- **One-handed home layout**: vertical favorites (or automatic Most Used Apps) list, right-edge alphabet scrubber, swipe-right pop-up folders with app shortcuts, hold and drag to reorder, and a live drag-to-adjust Spacing Editor with exact `0dp` rulers.
-- **Long-press menu**: pin, folder, hide, app info and uninstall in one row. Tap the icon to give any app or folder a custom picture, or the name to rename it in place.
-- **Your wallpaper, your colors**: Orvyn always shows your Android wallpaper and takes its accent and glass tint from it. Set a photo for Home, Lock or both with a zoom and position editor, and restore any recent wallpaper in one tap.
-- **Themes**: 16 built-in themes and your own saved looks, each previewed as a mini Home screen with its clock font, colors and icon style.
-- **Floating vinyl media player & widgets**: spinning vinyl art with hold-and-drag timeline scrubbing (including magnetic snap-back) and an AGSL dissolve transition on track changes. Stack third-party Android widgets alongside it.
-- **Weather, rain forecast & calendar**: clean clock/weather header with a 24-hour and 7-day forecast. Choose what shows next to the temperature (rain, feels like, wind or nothing), and use your approximate location or a fixed city.
-- **Fast search drawer**: swipe up anywhere to search apps, contacts (call/WhatsApp), quick toggles (flashlight/sound), offline math and unit conversions, live currency rates, and Wikipedia summaries. Apps that start with what you type come first, and nothing is sent online while an app matches.
-- **Gestures**: swipe down for notifications, search or lock; optional swipe left and right to open any app; double-tap to lock; hold empty space for Settings.
-- **Icon engine**: Android 13+ monochrome/foreground glyph extraction across 6 shapes (`Pebble`, `Squircle`, `Circle`, `Rounded`, `Square`, `Teardrop`) and 7 built-in styles (`Liquid Glass`, `Original`, `Monochrome`, `Keycap`, `Cyber Neon`, `Game Boy`, `CRT`), plus third-party icon pack support.
-- **In-app updates & backups**: checks GitHub Releases automatically in the background with direct in-app APK installation, plus JSON export/import for settings.
+Most Android launchers either clutter your screen with pages of icons or strip away everything useful. Orvyn keeps your daily apps, calendar, weather, and music within easy thumb reach on one clean screen, while letting you customize every detail visually with live mini Home previews before you pick it.
+
+## Highlights
+
+### Home & Gestures
+- **One-handed list**: pin your favorite apps (or switch to automatic Most Used Apps), hold and drag to reorder, and fine-tune padding with a live drag-to-adjust Spacing Editor.
+- **Pop-up folders & inline notifications**: swipe right on any folder or app with an active notification to peek inside, reply inline, or use app shortcuts. Swipe left to clear notifications or launch your swipe-left shortcut.
+- **Custom gestures**: swipe up for the search drawer, swipe down for notifications/search/lock, optional swipe left and right shortcuts, double-tap to lock, and hold empty space to open Settings.
+- **Quick app menu**: long-press any app on Home or in the drawer to pin, add to a folder, rename in place, pick a custom icon photo, hide, or uninstall.
+
+### Themes, Clock & Icons
+- **25 built-in themes & wallpapers**: every theme has its own wallpaper, clock font, palette, and icon look. Preview every theme, clock, icon style, shape, and font as a grid of live mini Home screens using your real apps. Save your own looks (with their wallpaper) anytime.
+- **Your wallpaper, your colors**: Orvyn uses your native Android wallpaper and can automatically adapt its accent and glass tint from it. Includes a pinch-to-zoom wallpaper crop editor (Home, Lock, or Both) and one-tap wallpaper history.
+- **Depth-Effect & Bold Clock**: choose from 9 clock styles (`Minimal`, `Bold`, `Stacked`, `Mono`, `Serif`, `Split`, `Neon`, `Outline`, `Words`), toggle **Bold clock** on any style, or enable **Depth effect** to tuck the clock behind your wallpaper's foreground subject on-device.
+- **Icon engine**: 10 shapes (`Pebble`, `Squircle`, `Circle`, `Rounded`, `Square`, `Teardrop`, `Hexagon`, `Diamond`, `Leaf`, `Flower`) and 15 built-in styles (`Frosted Glass`, `Sticker`, `Glyph Only`, `Tinted Glass`, `Duotone`, `Outline`, `Keycap`, `Cyber Neon`, `Pocket LCD`, `CRT`, `Paper`, `Rose Quartz`, `Aurora`, `Carbon`, `Original`), plus third-party icon packs.
+
+### Weather, Calendar & Media
+- **Day-grouped Calendar popup**: upcoming events over the next 7 days grouped under tappable day headers, with live "Now" highlights for ongoing events, locations, and a `+` quick-add button.
+- **Calm Weather popup**: 24-hour and 7-day forecast using Open-Meteo, powered by approximate location (~1 km, stays accurate on a VPN) or any fixed city/postcode you pick.
+- **Floating vinyl media player & widget stack**: spinning album art with hold-and-drag scrubbing, AGSL dissolve transitions on track changes, and stackable Android widgets in matching glass cards.
+
+### Fast Search Drawer
+- **Private first**: apps that start with what you type rank first, followed by word matches, substring matches, and small typos. Nothing is sent online while a local app or contact matches.
+- **Built-in tools**: offline math and unit conversions, live currency rates, tap-to-copy answers, local contact quick call/WhatsApp, flashlight/sound toggles, and exact-name launch for hidden apps.
+
+### Languages, Backups & Updates
+- **4 languages**: English, Nederlands, Français, and Deutsch (follows your phone language or pick one inside **Settings > Backup & About > Language**).
+- **Full JSON Backup & Restore**: export and restore all visual, layout, gesture, weather location, favorite, and hidden-app settings in one file.
+- **In-app GitHub updates**: checks GitHub Releases in the background and installs signed updates directly from inside Settings.
 
 ## Install
 
 1. Download the latest `Orvyn-v*.apk` from [Releases](https://github.com/jarno-de-coninck/Orvyn/releases/latest).
-2. Install the APK on any Android 13+ device.
+2. Install the APK on any Android 13+ (API 33+) device.
 3. Set **Orvyn** as your default Home app and walk through the quick setup guide.
-
-Updates are checked automatically against GitHub Releases (and can be checked manually in **Settings > Backup, Updates & System > Check for Updates**).
 
 ## Permissions & privacy
 
-Everything stays local on your phone. No analytics, no accounts, no tracking server.
+Everything stays local on your device. No analytics, no accounts, and no tracking servers.
 
 - **Query all packages**: required for any Android launcher to list installed apps and icon packs.
 - **Internet**: used only for optional features (Open-Meteo weather, Google Suggest, Frankfurter currency rates, Wikipedia cards, and GitHub Releases update checks).
 - **Calendar** *(optional)*: reads upcoming events and locations from Android's local CalendarProvider.
 - **Contacts** *(optional)*: searches local contacts in the app drawer.
-- **Location** *(optional)*: approximate location only, rounded to about 1 km, for local weather. Set a fixed city instead and it is never read.
+- **Location** *(optional)*: approximate location only (~1 km) for local weather. Set a fixed city instead and location is never read.
 - **Notification Access** *(optional)*: powers the media player controls and inline notification previews/quick-reply.
 - **Accessibility Service** *(optional)*: used only to lock the screen with a gesture.
 
@@ -63,13 +81,6 @@ Requires JDK 17 and Android SDK 34.
 ```
 
 The signed release APK is written to `app/build/outputs/apk/release/app-release.apk`.
-
-To publish a release automatically via GitHub Actions, push a version tag:
-
-```bash
-git tag v1.4.0
-git push origin v1.4.0
-```
 
 ## Notes
 

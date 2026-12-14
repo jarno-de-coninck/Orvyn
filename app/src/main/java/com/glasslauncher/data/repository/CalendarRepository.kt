@@ -76,7 +76,7 @@ class CalendarRepository @Inject constructor(
      * Queries Google Calendar / Android CalendarProvider for the next upcoming (and currently
      * ongoing) events over the coming 7 days, including room/location and notes.
      */
-    suspend fun getUpcomingEvents(limit: Int = 8): List<CalendarEventInfo> = withContext(Dispatchers.IO) {
+    suspend fun getUpcomingEvents(limit: Int = 25): List<CalendarEventInfo> = withContext(Dispatchers.IO) {
         if (!hasCalendarPermission()) return@withContext emptyList()
 
         val now = System.currentTimeMillis()

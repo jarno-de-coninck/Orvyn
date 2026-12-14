@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasslauncher.BuildConfig
 import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.ui.glass.GlassDialogCloseButton
+import com.glasslauncher.ui.glass.GlassDialogTokens
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 
@@ -48,8 +49,18 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
-        version = "v1.4.7",
+        version = "v1.4.8",
         highlightsRes = com.glasslauncher.R.array.whats_new_latest,
+        highlights = listOf(
+            "Depth-effect clock behind your wallpaper subject and a Bold clock toggle for every clock style",
+            "Day-grouped upcoming calendar popup with tappable day headers, live Now highlights, and quick-add (+)",
+            "Calmer weather popup with a cleaner hero layout, inline stats, and manual refresh",
+            "Full Backup & Restore v2 sharing one atomic settings engine with Saved Themes",
+            "Reliable Home swipe left/right around apps, frameless folder styling, drawer auto-scroll, tap-to-copy answers, and exact-name hidden app search"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.4.7",
         highlights = listOf(
             "Orvyn speaks Dutch, French and German, and follows your phone's language",
             "Settings grouped into Look, Home and System, and every visual choice shown as a mini Home preview",
@@ -178,21 +189,21 @@ fun WhatsNewOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.48f))
+            .background(Color.Black.copy(alpha = GlassDialogTokens.ScrimAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onDismiss
             )
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = GlassDialogTokens.HorizontalMargin),
         contentAlignment = Alignment.Center
     ) {
         LiquidGlassSurface(
             hazeState = hazeState,
-            cornerRadius = 28.dp,
-            blurRadius = 22.dp,
+            cornerRadius = GlassDialogTokens.CornerRadius,
+            blurRadius = GlassDialogTokens.blurRadius(settings),
             tintColor = Color(settings.palette.tintArgb),
-            tintAlpha = 0.28f,
+            tintAlpha = GlassDialogTokens.tintAlpha(settings),
             specularAlpha = settings.specularBorderAlpha,
             tiltXProvider = tiltXProvider,
             tiltYProvider = tiltYProvider,
@@ -207,7 +218,7 @@ fun WhatsNewOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                    .padding(GlassDialogTokens.ContentPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -222,7 +233,7 @@ fun WhatsNewOverlay(
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
-                            tint = Color(0xFF7DD3FC),
+                            tint = Color(settings.palette.accentArgb),
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -232,21 +243,10 @@ fun WhatsNewOverlay(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = androidx.compose.ui.res.stringResource(com.glasslauncher.R.string.action_close),
-                            tint = Color.White.copy(alpha = 0.80f),
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
+                    GlassDialogCloseButton(
+                        onClick = onDismiss,
+                        contentDescription = androidx.compose.ui.res.stringResource(com.glasslauncher.R.string.action_close)
+                    )
                 }
 
                 Column(

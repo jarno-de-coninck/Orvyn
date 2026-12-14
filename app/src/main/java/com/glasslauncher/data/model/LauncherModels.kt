@@ -177,6 +177,10 @@ data class LauncherSettings(
     val clockStyle: ClockStyle = ClockStyle.MINIMAL_LIGHT,
     val clockSizeScale: Float = 1.0f,
     val use24HourClock: Boolean = true,
+    /** Tuck the Home clock behind the wallpaper's foreground subject (ML Kit subject segmentation). */
+    val depthClockEnabled: Boolean = false,
+    /** Render every clock style in bold weight (and thicker outline stroke). */
+    val clockBold: Boolean = false,
     val showDateInHeader: Boolean = true,
     val showWeatherInHeader: Boolean = true,
     val weatherPosition: WeatherPosition = WeatherPosition.RIGHT,

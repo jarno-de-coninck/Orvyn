@@ -64,6 +64,7 @@ import kotlin.math.roundToInt
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.system.LoadedAppIcon
+import com.glasslauncher.ui.glass.GlassDialogTokens
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 
@@ -103,13 +104,13 @@ fun AppActionSheetOverlay(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.42f))
+            .background(Color.Black.copy(alpha = GlassDialogTokens.ScrimAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onDismiss
             )
-            .padding(horizontal = 28.dp),
+            .padding(horizontal = GlassDialogTokens.HorizontalMargin),
         contentAlignment = Alignment.TopCenter
     ) {
         val screenHeightPx = with(density) { maxHeight.toPx() }
@@ -123,10 +124,10 @@ fun AppActionSheetOverlay(
 
         LiquidGlassSurface(
             hazeState = hazeState,
-            cornerRadius = 28.dp,
-            blurRadius = (settings.glassBlurRadiusDp + 6f).coerceAtMost(24f).dp,
+            cornerRadius = GlassDialogTokens.CornerRadius,
+            blurRadius = GlassDialogTokens.blurRadius(settings),
             tintColor = Color(settings.palette.tintArgb),
-            tintAlpha = (settings.glassTintAlpha + 0.16f).coerceAtMost(0.45f),
+            tintAlpha = GlassDialogTokens.tintAlpha(settings),
             specularAlpha = settings.specularBorderAlpha,
             tiltXProvider = tiltXProvider,
             tiltYProvider = tiltYProvider,

@@ -17,6 +17,8 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_clear">Clear</string>
     <string name="action_close">Close</string>
+    <string name="action_copied">Copied</string>
+    <string name="action_refresh">Refresh</string>
     <string name="action_continue">Continue</string>
     <string name="action_done">Done</string>
     <string name="action_got_it">Got it</string>
@@ -42,6 +44,7 @@
     <string name="badge_currency">Currency</string>
     <string name="badge_info">Info</string>
     <string name="badge_math">Math</string>
+    <string name="cal_add_event">Add event</string>
     <string name="cal_all_day">All day</string>
     <string name="cal_empty">No events in the next 7 days.</string>
     <string name="cal_in_hours">in %1$d h</string>
@@ -63,6 +66,9 @@
     <string name="cat_wallpaper">Wallpaper</string>
     <string name="cat_widgets">Widgets &amp; Media</string>
     <string name="clock_24h">24-hour time</string>
+    <string name="clock_bold">Bold clock</string>
+    <string name="clock_depth">Depth effect</string>
+    <string name="clock_depth_hint">Tuck the clock behind your wallpaper subject</string>
     <string name="clock_size">Size</string>
     <string name="clock_style_bold_modern">Bold</string>
     <string name="clock_style_classic_serif">Editorial</string>
@@ -278,6 +284,9 @@
     <string name="ob_wallpaper">Change your wallpaper</string>
     <string name="ob_wallpaper_hint">Optional. Orvyn uses your Android wallpaper. A photo picked here becomes your wallpaper</string>
     <string name="ob_welcome_body">A minimal, one-handed launcher with frosted glass, 25 themes, custom icons, live spacing controls, and instant search.</string>
+    <string name="ob_chip_icons">Custom icons</string>
+    <string name="ob_chip_languages">4 languages</string>
+    <string name="ob_chip_themes">25 themes</string>
     <string name="ob_welcome_title">Welcome to Orvyn</string>
     <string name="percent_value">%1$d%%</string>
     <string name="permissions_a11y">Accessibility service</string>
@@ -498,10 +507,10 @@
         <item>five to|{h}|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Orvyn speaks Dutch, French and German, and follows your phone\'s language (change it in Settings, Backup &amp; About)</item>
-        <item>Settings grouped into Look, Home and System, and every visual choice shown as a mini Home preview</item>
-        <item>9 new themes and wallpapers (25 each), and set any built-in wallpaper on Home, Lock or both</item>
-        <item>New clock styles: Split, Neon, Outline and Words, plus date formats</item>
-        <item>Sticker icons, accent-colored icon styles, and new shapes (Hexagon, Diamond, Leaf, Flower)</item>
+        <item>Depth-effect clock behind your wallpaper subject and a Bold clock toggle for every clock style</item>
+        <item>Day-grouped upcoming calendar popup with tappable day headers, live Now highlights, and quick-add (+)</item>
+        <item>Calmer weather popup with a cleaner hero layout, inline stats, and manual refresh</item>
+        <item>Full Backup &amp; Restore v2 sharing one atomic settings engine with Saved Themes</item>
+        <item>Reliable Home swipe left/right around apps, frameless folder styling, drawer auto-scroll, tap-to-copy answers, and exact-name hidden app search</item>
     </string-array>
 </resources>

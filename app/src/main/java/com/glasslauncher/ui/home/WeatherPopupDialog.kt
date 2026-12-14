@@ -1,7 +1,5 @@
 package com.glasslauncher.ui.home
 
-import com.glasslauncher.R
-import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,15 +20,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Air
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,11 +46,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.glasslauncher.R
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.repository.LiveWeatherInfo
+import com.glasslauncher.ui.glass.GlassDialogCloseButton
+import com.glasslauncher.ui.glass.GlassDialogTokens
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 
@@ -71,7 +76,10 @@ fun WeatherPopupOverlay(
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = 24 Hours, 1 = 7 Days
     val accentColor = Color(settings.palette.accentArgb)
-    val w = weather ?: LiveWeatherInfo(condition = stringResource(R.string.weather_loading), rainSummary = stringResource(R.string.compact_checking))
+    val w = weather ?: LiveWeatherInfo(
+        condition = stringResource(R.string.weather_loading),
+        rainSummary = stringResource(R.string.compact_checking)
+    )
     val weatherWord = stringResource(R.string.weather_title)
     val todayWord = stringResource(R.string.weather_today)
     val weatherIcon = weatherIconForCode(w.weatherCode, w.isDay, w.isRaining)
@@ -79,7 +87,7 @@ fun WeatherPopupOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.46f))
+            .background(Color.Black.copy(alpha = GlassDialogTokens.ScrimAlpha))
             // Consume all drag/pointer gestures so the background home screen can NEVER be interacted with
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -93,15 +101,15 @@ fun WeatherPopupOverlay(
                 indication = null,
                 onClick = onDismiss
             )
-            .padding(horizontal = 22.dp),
+            .padding(horizontal = GlassDialogTokens.HorizontalMargin),
         contentAlignment = Alignment.Center
     ) {
         LiquidGlassSurface(
             hazeState = hazeState,
-            cornerRadius = 28.dp,
-            blurRadius = (settings.glassBlurRadiusDp + 8f).coerceAtMost(24f).dp,
+            cornerRadius = GlassDialogTokens.CornerRadius,
+            blurRadius = GlassDialogTokens.blurRadius(settings),
             tintColor = Color(settings.palette.tintArgb),
-            tintAlpha = (settings.glassTintAlpha + 0.16f).coerceAtMost(0.44f),
+            tintAlpha = GlassDialogTokens.tintAlpha(settings),
             specularAlpha = settings.specularBorderAlpha,
             tiltXProvider = tiltXProvider,
             tiltYProvider = tiltYProvider,
@@ -116,117 +124,156 @@ fun WeatherPopupOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(GlassDialogTokens.ContentPadding),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header
+                // Top row: compact tappable location pill + refresh + close
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable(onClick = onChangeLocation)
+                            .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
                         Icon(
-                            imageVector = weatherIcon,
+                            imageVector = Icons.Rounded.LocationOn,
                             contentDescription = null,
-                            tint = if (w.isRaining) accentColor else Color.White,
-                            modifier = Modifier.size(24.dp)
+                            tint = accentColor,
+                            modifier = Modifier.size(14.dp)
                         )
-                        Column {
-                            Text(
-                                text = buildString {
-                                    append(w.condition.ifBlank { weatherWord })
-                                    if (w.city.isNotBlank()) append(" · ${w.city}")
-                                },
-                                color = Color.White,
-                                fontSize = 15.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = w.rainSummary,
-                                color = accentColor.copy(alpha = 0.92f),
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = w.tempC?.let { "${it}°" } ?: "--°",
-                            color = Color.White,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Light
+                            text = locationLabel,
+                            color = Color.White.copy(alpha = 0.90f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.50f),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(GlassDialogTokens.CloseButtonSize)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.10f))
-                                .clickable(onClick = onDismiss),
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .clickable(onClick = onRefresh),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.action_close),
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.action_refresh),
                                 tint = Color.White.copy(alpha = 0.80f),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        GlassDialogCloseButton(
+                            onClick = onDismiss,
+                            contentDescription = stringResource(R.string.action_close)
+                        )
+                    }
+                }
+
+                // Calm hero: big airy temperature paired with condition & rain note
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = w.tempC?.let { "${it}°" } ?: "--°",
+                        color = Color.White,
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.ExtraLight,
+                        letterSpacing = (-1.5).sp
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.weight(1f).padding(start = 16.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Icon(
+                                imageVector = weatherIcon,
+                                contentDescription = null,
+                                tint = if (w.isRaining) accentColor else Color.White.copy(alpha = 0.92f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = w.condition.ifBlank { weatherWord },
+                                color = Color.White,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (w.rainSummary.isNotBlank()) {
+                            Text(
+                                text = w.rainSummary,
+                                color = if (w.isRaining) accentColor.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.58f),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.07f))
-                        .clickable(onClick = onChangeLocation)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = locationLabel,
-                        color = Color.White.copy(alpha = 0.88f),
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = stringResource(R.string.weather_change),
-                        color = accentColor,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                // Feels-like · Wind · Humidity strip
+                // Whisper-quiet inline stats (no heavy nested box)
                 if (w.feelsLikeC != null || w.windKmh != null || w.humidityPct != null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.07f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        WeatherStatMini(Icons.Rounded.Thermostat, (w.feelsLikeC ?: w.tempC)?.let { stringResource(R.string.weather_feels, it) } ?: "--°")
-                        WeatherStatMini(Icons.Rounded.Air, stringResource(R.string.weather_wind_short, w.windKmh ?: 0))
-                        WeatherStatMini(Icons.Rounded.WaterDrop, stringResource(R.string.weather_humidity, w.humidityPct ?: 0))
+                        WeatherStatMini(
+                            Icons.Rounded.Thermostat,
+                            (w.feelsLikeC ?: w.tempC)?.let { stringResource(R.string.weather_feels, it) } ?: "--°"
+                        )
+                        WeatherStatMini(
+                            Icons.Rounded.Air,
+                            stringResource(R.string.weather_wind_short, w.windKmh ?: 0)
+                        )
+                        WeatherStatMini(
+                            Icons.Rounded.WaterDrop,
+                            stringResource(R.string.weather_humidity, w.humidityPct ?: 0)
+                        )
                     }
                 }
 
-                // Segmented toggle: 24 Hours | 7 Days
+                HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+
+                // Soft segmented toggle: 24 Hours | 7 Days
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(Color.White.copy(alpha = 0.06f))
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -236,15 +283,15 @@ fun WeatherPopupOverlay(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(CircleShape)
-                                .background(if (active) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                                .background(if (active) Color.White.copy(alpha = 0.15f) else Color.Transparent)
                                 .clickable { selectedTab = idx }
                                 .padding(vertical = 7.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
-                                color = Color.White.copy(alpha = if (active) 0.98f else 0.62f),
-                                fontSize = 12.5.sp,
+                                color = Color.White.copy(alpha = if (active) 0.96f else 0.56f),
+                                fontSize = 12.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                             )
                         }
@@ -252,134 +299,139 @@ fun WeatherPopupOverlay(
                 }
 
                 if (selectedTab == 0) {
-                    // Scrollable 24-Hour Rain & Temperature Bar Chart
+                    // Calm 24-Hour Strip: time, temp, slim rain indicator only when relevant
                     if (w.hourly.isNotEmpty()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.06f))
+                                .background(Color.White.copy(alpha = 0.05f))
                                 .horizontalScroll(rememberScrollState())
                                 .padding(horizontal = 14.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.Bottom
                         ) {
                             w.hourly.forEach { pt ->
-                                val barHeightDp = (8f + (pt.rainChancePct / 100f) * 62f).dp
+                                val showRain = pt.rainChancePct >= 15
+                                val barHeightDp = if (showRain) {
+                                    (6f + (pt.rainChancePct / 100f) * 32f).dp
+                                } else {
+                                    3.dp
+                                }
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                                    modifier = Modifier.width(38.dp)
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.width(36.dp)
                                 ) {
                                     Text(
-                                        text = "${pt.rainChancePct}%",
-                                        color = if (pt.rainChancePct >= 40) Color(0xFF7DD3FC) else Color.White.copy(alpha = 0.62f),
-                                        fontSize = 10.5.sp,
+                                        text = pt.hourLabel,
+                                        color = Color.White.copy(alpha = 0.52f),
+                                        fontSize = 10.5.sp
+                                    )
+                                    Text(
+                                        text = "${pt.tempC}°",
+                                        color = Color.White.copy(alpha = 0.94f),
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                     Box(
                                         modifier = Modifier
-                                            .height(72.dp)
-                                            .width(14.dp),
+                                            .height(40.dp)
+                                            .width(6.dp),
                                         contentAlignment = Alignment.BottomCenter
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(barHeightDp)
-                                                .clip(RoundedCornerShape(6.dp))
+                                                .clip(CircleShape)
                                                 .background(
-                                                    if (pt.rainChancePct >= 30) {
+                                                    if (showRain) {
                                                         Brush.verticalGradient(
-                                                            listOf(Color(0xFF38BDF8), Color(0xFF0284C7).copy(alpha = 0.65f))
+                                                            listOf(accentColor, accentColor.copy(alpha = 0.40f))
                                                         )
                                                     } else {
                                                         Brush.verticalGradient(
-                                                            listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f))
+                                                            listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.10f))
                                                         )
                                                     }
                                                 )
                                         )
                                     }
                                     Text(
-                                        text = "${pt.tempC}°",
-                                        color = Color.White.copy(alpha = 0.90f),
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = pt.hourLabel,
-                                        color = Color.White.copy(alpha = 0.56f),
-                                        fontSize = 10.sp
+                                        text = if (showRain) "${pt.rainChancePct}%" else "·",
+                                        color = if (showRain) accentColor.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.25f),
+                                        fontSize = 10.sp,
+                                        fontWeight = if (showRain) FontWeight.Medium else FontWeight.Normal
                                     )
                                 }
                             }
                         }
                     }
                 } else {
-                    // 7-Day Week View
+                    // Calm 7-Day Forecast
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .background(Color.White.copy(alpha = 0.05f))
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val weekMin = w.daily.minOfOrNull { it.minTempC } ?: 0
                         val weekMax = (w.daily.maxOfOrNull { it.maxTempC } ?: 20).coerceAtLeast(weekMin + 1)
                         w.daily.forEach { day ->
                             val isWet = day.rainChancePct >= 35 || day.precipMm >= 0.5
+                            val isToday = day.dayLabel == todayWord
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = day.dayLabel,
-                                    color = Color.White.copy(alpha = 0.92f),
+                                    color = if (isToday) Color.White else Color.White.copy(alpha = 0.84f),
                                     fontSize = 13.sp,
-                                    fontWeight = if (day.dayLabel == todayWord) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                                     modifier = Modifier.width(48.dp)
                                 )
                                 Icon(
                                     imageVector = weatherIconForCode(day.weatherCode, true, isWet),
                                     contentDescription = null,
-                                    tint = if (isWet) Color(0xFF7DD3FC) else Color.White.copy(alpha = 0.85f),
+                                    tint = if (isWet) accentColor else Color.White.copy(alpha = 0.78f),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (day.rainChancePct > 0) "${day.rainChancePct}%" else "",
-                                    color = Color(0xFF7DD3FC),
+                                    text = if (day.rainChancePct >= 15) "${day.rainChancePct}%" else "",
+                                    color = accentColor.copy(alpha = 0.88f),
                                     fontSize = 11.sp,
                                     modifier = Modifier.width(34.dp)
                                 )
                                 Text(
                                     text = "${day.minTempC}°",
-                                    color = Color.White.copy(alpha = 0.58f),
+                                    color = Color.White.copy(alpha = 0.52f),
                                     fontSize = 12.sp,
                                     modifier = Modifier.width(28.dp)
                                 )
-                                // Temperature range bar
                                 val startFrac = ((day.minTempC - weekMin).toFloat() / (weekMax - weekMin)).coerceIn(0f, 0.9f)
                                 val endFrac = ((day.maxTempC - weekMin).toFloat() / (weekMax - weekMin)).coerceIn(startFrac + 0.1f, 1f)
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(5.dp)
+                                        .height(4.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.12f))
+                                        .background(Color.White.copy(alpha = 0.10f))
                                 ) {
                                     Row(Modifier.fillMaxSize()) {
                                         if (startFrac > 0f) Spacer(Modifier.weight(startFrac))
                                         Box(
                                             modifier = Modifier
                                                 .weight((endFrac - startFrac).coerceAtLeast(0.1f))
-                                                .height(5.dp)
+                                                .height(4.dp)
                                                 .clip(CircleShape)
                                                 .background(
                                                     Brush.horizontalGradient(
-                                                        listOf(Color(0xFF38BDF8), Color(0xFFFBBF24))
+                                                        listOf(accentColor.copy(alpha = 0.85f), Color(0xFFFDE68A).copy(alpha = 0.90f))
                                                     )
                                                 )
                                         )
@@ -389,7 +441,7 @@ fun WeatherPopupOverlay(
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "${day.maxTempC}°",
-                                    color = Color.White,
+                                    color = Color.White.copy(alpha = 0.94f),
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     modifier = Modifier.width(28.dp)
@@ -405,9 +457,9 @@ fun WeatherPopupOverlay(
 
 @Composable
 private fun WeatherStatMini(icon: ImageVector, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(imageVector = icon, contentDescription = null, tint = Color.White.copy(alpha = 0.68f), modifier = Modifier.size(13.dp))
-        Text(text = label, color = Color.White.copy(alpha = 0.86f), fontSize = 11.5.sp)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Icon(imageVector = icon, contentDescription = null, tint = Color.White.copy(alpha = 0.52f), modifier = Modifier.size(13.dp))
+        Text(text = label, color = Color.White.copy(alpha = 0.72f), fontSize = 11.5.sp)
     }
 }
 

@@ -17,6 +17,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasslauncher.data.model.ClockStyle
 
+internal fun resolveClockWeight(weight: FontWeight, bold: Boolean): FontWeight {
+    if (!bold) return weight
+    return if (weight >= FontWeight.Bold) FontWeight.ExtraBold else FontWeight.Bold
+}
+
 /**
  * The one clock used everywhere (Home, Settings previews, theme previews), so every style looks
  * the same wherever you see it. [baseSizeSp] is the size of the Minimal style; others scale from it.
@@ -31,14 +36,15 @@ fun ClockFace(
     fontFamily: FontFamily,
     baseSizeSp: Float,
     modifier: Modifier = Modifier,
-    shadow: Shadow? = null
+    shadow: Shadow? = null,
+    bold: Boolean = false
 ) {
     val time = clockTimeText(hour, minute, use24h)
     val white = Color.White.copy(alpha = 0.98f)
     fun style(size: Float, weight: FontWeight, color: Color = white, family: FontFamily = fontFamily, spacing: Float = -1f) = TextStyle(
         color = color,
         fontSize = size.sp,
-        fontWeight = weight,
+        fontWeight = resolveClockWeight(weight, bold),
         fontFamily = family,
         letterSpacing = (spacing * size / 48f).sp,
         lineHeight = (size * 1.05f).sp,
@@ -70,7 +76,7 @@ fun ClockFace(
         ClockStyle.OUTLINE -> Text(
             time, modifier = modifier,
             style = style(baseSizeSp * 1.04f, FontWeight.Bold, spacing = -1.5f).copy(
-                drawStyle = Stroke(width = (baseSizeSp / 24f).coerceAtLeast(1f))
+                drawStyle = Stroke(width = (baseSizeSp / if (bold) 14f else 24f).coerceAtLeast(if (bold) 1.8f else 1f))
             )
         )
         ClockStyle.WORDS -> {

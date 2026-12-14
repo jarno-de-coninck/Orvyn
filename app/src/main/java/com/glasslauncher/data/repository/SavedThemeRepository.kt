@@ -5,12 +5,17 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import com.glasslauncher.data.local.SettingsDataStore
 import com.glasslauncher.data.model.ClockStyle
-import com.glasslauncher.data.model.GlassPalette
+import com.glasslauncher.data.model.DateStyle
+import com.glasslauncher.data.model.HomeAlignment
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.data.model.LauncherSettingsSnapshot
 import com.glasslauncher.data.model.MediaPlayerStyle
+import com.glasslauncher.data.model.WeatherDetail
+import com.glasslauncher.data.model.WeatherPosition
+import com.glasslauncher.data.model.applyTo
 import com.glasslauncher.system.IconPackManager
 import com.glasslauncher.ui.settings.PresetArtwork
 import com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer
@@ -19,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -40,23 +46,69 @@ data class SavedTheme(
     val glassTintAlpha: Float = 0.10f,
     val specularBorderAlpha: Float = 0.52f,
     val mediaPlayerStyle: String = MediaPlayerStyle.VINYL_STRIP.name,
+    val mediaCardBackground: Boolean = true,
     val font: String = LauncherFont.INTER.name,
     val clockStyle: String = ClockStyle.MINIMAL_LIGHT.name,
     val clockSizeScale: Float = 1.0f,
     val use24HourClock: Boolean = true,
+    val dateStyle: String = DateStyle.SHORT.name,
     val showWeatherInHeader: Boolean = true,
+    val weatherPosition: String = WeatherPosition.RIGHT.name,
+    val weatherDetail: String = WeatherDetail.RAIN.name,
     val calendarPillEnabled: Boolean = true,
     val showNextAlarm: Boolean = true,
     val iconPackPackage: String? = null,
     val iconFilterStyle: String = IconFilterStyle.GLASS.name,
     val iconShape: String = IconShapeStyle.PEBBLE.name,
     val iconSizeDp: Int = 38,
+    val appLabelSizeSp: Int = 16,
     val appListSpacingDp: Int = 6,
+    val homeAlignment: String = HomeAlignment.LEFT.name,
     val showAppLabels: Boolean = true,
     val paletteTintArgb: Long = 0xFF141820,
     val paletteAccentArgb: Long = 0xFF7DD3FC,
     val paletteIsDark: Boolean = true
 )
+
+internal fun SavedTheme.toVisualSnapshot(): LauncherSettingsSnapshot = LauncherSettingsSnapshot(
+    wallpaperDimAlpha = wallpaperDimAlpha,
+    parallaxEnabled = parallaxEnabled,
+    parallaxIntensity = parallaxIntensity,
+    glassBlurRadiusDp = glassBlurRadiusDp,
+    glassTintAlpha = glassTintAlpha,
+    specularBorderAlpha = specularBorderAlpha,
+    mediaPlayerStyle = mediaPlayerStyle,
+    mediaCardBackground = mediaCardBackground,
+    font = font,
+    clockStyle = clockStyle,
+    clockSizeScale = clockSizeScale,
+    use24HourClock = use24HourClock,
+    dateStyle = dateStyle,
+    showWeatherInHeader = showWeatherInHeader,
+    weatherPosition = weatherPosition,
+    weatherDetail = weatherDetail,
+    calendarPillEnabled = calendarPillEnabled,
+    showNextAlarm = showNextAlarm,
+    iconPackPackage = iconPackPackage,
+    iconFilterStyle = iconFilterStyle,
+    iconShape = iconShape,
+    iconSizeDp = iconSizeDp,
+    appLabelSizeSp = appLabelSizeSp,
+    appListSpacingDp = appListSpacingDp,
+    homeAlignment = homeAlignment,
+    showAppLabels = showAppLabels,
+    autoWallpaperColors = false,
+    paletteTintArgb = paletteTintArgb,
+    paletteAccentArgb = paletteAccentArgb,
+    paletteIsDark = paletteIsDark
+)
+
+private val savedThemesJson = Json { ignoreUnknownKeys = true; prettyPrint = true }
+
+internal fun encodeSavedThemes(list: List<SavedTheme>): String = savedThemesJson.encodeToString(list)
+
+internal fun decodeSavedThemes(raw: String): List<SavedTheme> =
+    runCatching { savedThemesJson.decodeFromString<List<SavedTheme>>(raw) }.getOrDefault(emptyList())
 
 @Singleton
 class SavedThemeRepository @Inject constructor(
@@ -64,7 +116,6 @@ class SavedThemeRepository @Inject constructor(
     private val settingsDataStore: SettingsDataStore,
     private val iconPackManager: IconPackManager
 ) {
-    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
     private val dir: File get() = File(context.filesDir, "saved_themes").apply { mkdirs() }
     private val indexFile: File get() = File(dir, "themes.json")
 
@@ -74,7 +125,7 @@ class SavedThemeRepository @Inject constructor(
     suspend fun loadAll() = withContext(Dispatchers.IO) {
         val loaded = runCatching {
             if (!indexFile.exists()) return@runCatching emptyList<SavedTheme>()
-            json.decodeFromString<List<SavedTheme>>(indexFile.readText())
+            decodeSavedThemes(indexFile.readText())
         }.getOrDefault(emptyList())
         _savedThemes.value = loaded
     }
@@ -121,18 +172,24 @@ class SavedThemeRepository @Inject constructor(
             glassTintAlpha = settings.glassTintAlpha,
             specularBorderAlpha = settings.specularBorderAlpha,
             mediaPlayerStyle = settings.mediaPlayerStyle.name,
+            mediaCardBackground = settings.mediaCardBackground,
             font = settings.font.name,
             clockStyle = settings.clockStyle.name,
             clockSizeScale = settings.clockSizeScale,
             use24HourClock = settings.use24HourClock,
+            dateStyle = settings.dateStyle.name,
             showWeatherInHeader = settings.showWeatherInHeader,
+            weatherPosition = settings.weatherPosition.name,
+            weatherDetail = settings.weatherDetail.name,
             calendarPillEnabled = settings.calendarPillEnabled,
             showNextAlarm = settings.showNextAlarm,
             iconPackPackage = settings.iconPackPackage,
             iconFilterStyle = settings.iconFilterStyle.name,
             iconShape = settings.iconShape.name,
             iconSizeDp = settings.iconSizeDp,
+            appLabelSizeSp = settings.appLabelSizeSp,
             appListSpacingDp = settings.appListSpacingDp,
+            homeAlignment = settings.homeAlignment.name,
             showAppLabels = settings.showAppLabels,
             paletteTintArgb = settings.palette.tintArgb,
             paletteAccentArgb = settings.palette.accentArgb,
@@ -146,44 +203,10 @@ class SavedThemeRepository @Inject constructor(
     }
 
     suspend fun applySavedTheme(theme: SavedTheme) = withContext(Dispatchers.IO) {
-        val palette = GlassPalette(
-            tintArgb = theme.paletteTintArgb,
-            accentArgb = theme.paletteAccentArgb,
-            isDarkWallpaper = theme.paletteIsDark
-        )
-        settingsDataStore.updateWallpaper(theme.wallpaperPath, palette)
-        // A saved theme brings its own colors, so stop following the wallpaper's
-        settingsDataStore.updateAutoWallpaperColors(false)
-        settingsDataStore.updateGlassStyle(
-            blurDp = theme.glassBlurRadiusDp,
-            tintAlpha = theme.glassTintAlpha,
-            specularAlpha = theme.specularBorderAlpha,
-            wallpaperDim = theme.wallpaperDimAlpha
-        )
-        settingsDataStore.updateParallax(theme.parallaxEnabled)
-        settingsDataStore.updateParallaxIntensity(theme.parallaxIntensity)
-        runCatching { LauncherFont.valueOf(theme.font) }.getOrNull()?.let { settingsDataStore.updateFont(it) }
-        runCatching { ClockStyle.valueOf(theme.clockStyle) }.getOrNull()?.let { settingsDataStore.updateClockStyle(it) }
-        settingsDataStore.updateClockSizeScale(theme.clockSizeScale)
-        settingsDataStore.updateUse24HourClock(theme.use24HourClock)
-        settingsDataStore.updateShowWeatherInHeader(theme.showWeatherInHeader)
-        settingsDataStore.updateCalendarPillEnabled(theme.calendarPillEnabled)
-        settingsDataStore.updateShowNextAlarm(theme.showNextAlarm)
-        runCatching { MediaPlayerStyle.valueOf(theme.mediaPlayerStyle) }.getOrNull()?.let {
-            settingsDataStore.updateMediaPlayerStyle(it)
-        }
-        runCatching { IconShapeStyle.valueOf(theme.iconShape) }.getOrNull()?.let {
-            settingsDataStore.updateIconShape(it)
-        }
-        settingsDataStore.updateIconSizeDp(theme.iconSizeDp)
-        settingsDataStore.updateAppListSpacingDp(theme.appListSpacingDp)
-        settingsDataStore.updateShowAppLabels(theme.showAppLabels)
-
-        iconPackManager.loadIconPack(theme.iconPackPackage)
-        settingsDataStore.updateIconPack(theme.iconPackPackage)
-        runCatching { IconFilterStyle.valueOf(theme.iconFilterStyle) }.getOrNull()?.let {
-            settingsDataStore.updateIconFilterStyle(it)
-        }
+        val current = settingsDataStore.settingsFlow.first()
+        val merged = theme.toVisualSnapshot().applyTo(current, visualOnly = true)
+        settingsDataStore.applySettings(merged)
+        iconPackManager.loadIconPack(merged.iconPackPackage)
 
         // Applying a saved theme is an explicit choice: set its wallpaper as the Android wallpaper
         val wp = theme.wallpaperPath
@@ -223,6 +246,6 @@ class SavedThemeRepository @Inject constructor(
     }
 
     private fun persistIndex(list: List<SavedTheme>) {
-        runCatching { indexFile.writeText(json.encodeToString(list)) }
+        runCatching { indexFile.writeText(encodeSavedThemes(list)) }
     }
 }

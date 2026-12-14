@@ -8,6 +8,26 @@ import com.glasslauncher.data.repository.UpdateRepository
 import com.glasslauncher.data.repository.isUserUninstallable
 import com.glasslauncher.system.GestureNavContractHandler
 import com.glasslauncher.data.model.AppInfo
+import com.glasslauncher.data.model.CalendarEventInfo
+import com.glasslauncher.data.model.ClockStyle
+import com.glasslauncher.data.model.GlassPalette
+import com.glasslauncher.data.model.HomeAlignment
+import com.glasslauncher.data.model.IconFilterStyle
+import com.glasslauncher.data.model.IconShapeStyle
+import com.glasslauncher.data.model.LauncherFont
+import com.glasslauncher.data.model.MediaPlayerStyle
+import com.glasslauncher.data.model.applyTo
+import com.glasslauncher.data.repository.BackupFavoriteDto
+import com.glasslauncher.data.repository.SavedTheme
+import com.glasslauncher.data.repository.createBackupDto
+import com.glasslauncher.data.repository.decodeBackup
+import com.glasslauncher.data.repository.decodeSavedThemes
+import com.glasslauncher.data.repository.encodeBackup
+import com.glasslauncher.data.repository.encodeSavedThemes
+import com.glasslauncher.data.repository.isValidDepthCutout
+import com.glasslauncher.data.repository.restoreSettings
+import com.glasslauncher.data.repository.toVisualSnapshot
+import com.glasslauncher.ui.glass.GlassDialogTokens
 import com.glasslauncher.data.repository.parseGeocodingResults
 import com.glasslauncher.data.repository.roundCoordinate
 import com.glasslauncher.ui.drawer.computeDrawerScrollEnabled
@@ -28,11 +48,18 @@ import com.glasslauncher.data.repository.parseHistoryFile
 import com.glasslauncher.data.repository.keysToClear
 import com.glasslauncher.ui.home.clockTimeText
 import com.glasslauncher.ui.home.clockWords
+import com.glasslauncher.ui.home.resolveClockWeight
 import com.glasslauncher.ui.settings.PresetArtwork
 import com.glasslauncher.data.model.DateStyle
 import com.glasslauncher.ui.glass.glassBaseAlpha
 import com.glasslauncher.ui.home.CHANGELOG_ENTRIES
+import com.glasslauncher.ui.home.RowHorizontalSwipeAction
 import com.glasslauncher.ui.home.cleanCalendarTitle
+import com.glasslauncher.ui.home.computeDepthWallpaperPlacement
+import com.glasslauncher.ui.home.groupCalendarEventsByDay
+import com.glasslauncher.ui.home.isEventOngoing
+import com.glasslauncher.ui.home.isFramelessFolderStyle
+import com.glasslauncher.ui.home.resolveHomeRowHorizontalSwipe
 import com.glasslauncher.ui.settings.LOOK_PRESETS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -478,5 +505,290 @@ class LauncherCoreTests {
         assertEquals("half" to "tien", clockWords(9, 30, hours, templates))
         assertEquals("kwart over" to "negen", clockWords(9, 15, hours, templates))
         assertEquals("tien" to "uur", clockWords(9, 59, hours, templates))
+    }
+
+    @Test
+    fun `upcoming calendar events are grouped by day in chronological order`() {
+        assertTrue(groupCalendarEventsByDay(emptyList()).isEmpty())
+
+        val events = listOf(
+            CalendarEventInfo(1L, "Standup", 1000L, 2000L, isToday = true, dayLabel = "Today", timeLabel = "09:00", metaLabel = "in 1h"),
+            CalendarEventInfo(2L, "Lunch", 3000L, 4000L, isToday = true, dayLabel = "Today", timeLabel = "12:00", metaLabel = "in 4h"),
+            CalendarEventInfo(3L, "Review", 5000L, 6000L, isToday = false, dayLabel = "Tomorrow", timeLabel = "10:00", metaLabel = "Tomorrow"),
+            CalendarEventInfo(4L, "Demo", 7000L, 8000L, isToday = false, dayLabel = "Mon, 14 Dec", timeLabel = "14:00", metaLabel = "Mon, 14 Dec")
+        )
+
+        val groups = groupCalendarEventsByDay(events)
+        assertEquals(listOf("Today", "Tomorrow", "Mon, 14 Dec"), groups.map { it.dayLabel })
+        assertEquals(listOf(true, false, false), groups.map { it.isToday })
+        assertEquals(listOf(1000L, 5000L, 7000L), groups.map { it.firstStartMillis })
+        assertEquals(listOf(2, 1, 1), groups.map { it.events.size })
+        assertEquals(listOf("Standup", "Lunch"), groups[0].events.map { it.title })
+
+        // Ongoing event detection (inclusive start, exclusive end)
+        assertFalse(isEventOngoing(events[0], 999L))
+        assertTrue(isEventOngoing(events[0], 1000L))
+        assertTrue(isEventOngoing(events[0], 1500L))
+        assertFalse(isEventOngoing(events[0], 2000L))
+    }
+
+    @Test
+    fun `backup v2 round-trips all user settings while preserving device flags`() {
+        val custom = LauncherSettings(
+            wallpaperDimAlpha = 0.25f,
+            parallaxEnabled = false,
+            parallaxIntensity = 0.4f,
+            glassBlurRadiusDp = 18f,
+            glassTintAlpha = 0.22f,
+            specularBorderAlpha = 0.7f,
+            widgetStackHeightDp = 110,
+            mediaPlayerStyle = MediaPlayerStyle.ALBUM_BACKDROP,
+            mediaCardBackground = false,
+            font = LauncherFont.SPACE_GROTESK,
+            clockStyle = ClockStyle.WORDS,
+            clockSizeScale = 1.25f,
+            use24HourClock = false,
+            depthClockEnabled = true,
+            clockBold = true,
+            showDateInHeader = false,
+            showWeatherInHeader = true,
+            weatherPosition = WeatherPosition.INLINE,
+            weatherDetail = WeatherDetail.WIND,
+            dateStyle = DateStyle.NUMERIC,
+            autoWallpaperColors = false,
+            swipeLeftPackage = "com.example.camera",
+            swipeRightPackage = "com.example.notes",
+            weatherCityName = "Amsterdam",
+            weatherCityLat = 52.3676,
+            weatherCityLon = 4.9041,
+            showStatusBar = false,
+            clockLaunchPackage = "com.example.alarm",
+            iconPackPackage = "com.example.icons",
+            iconFilterStyle = IconFilterStyle.STICKER,
+            iconShape = IconShapeStyle.HEXAGON,
+            iconSizeDp = 44,
+            appLabelSizeSp = 18,
+            appListSpacingDp = 10,
+            homeAlignment = HomeAlignment.CENTER,
+            clockTopPaddingDp = 52,
+            widgetGapDp = 20,
+            homeTopSpacerDp = 16,
+            showAppLabels = false,
+            showNotificationPreviews = false,
+            hideMediaWhenIdle = false,
+            hapticFeedbackEnabled = false,
+            swipeDownAction = SwipeDownAction.LOCK_SCREEN,
+            drawerAutoKeyboard = true,
+            drawerShowRecents = false,
+            drawerOnlineSearch = false,
+            calendarPillEnabled = false,
+            showNextAlarm = false,
+            autoHideAlphabet = false,
+            useMostUsedApps = true,
+            doubleTapToLock = false,
+            onboardingCompleted = false,
+            lastSeenVersionCode = 1,
+            palette = GlassPalette(tintArgb = 0xFF1A2230, accentArgb = 0xFFFF7A90, isDarkWallpaper = true)
+        )
+
+        val dto = createBackupDto(
+            settings = custom,
+            favorites = listOf(BackupFavoriteDto("pkg/cls", 0, "Phone")),
+            hiddenKeys = listOf("pkg/hidden")
+        )
+        val decoded = decodeBackup(encodeBackup(dto))
+        assertEquals(2, decoded.version)
+        assertEquals(1, decoded.favorites.size)
+        assertEquals(listOf("pkg/hidden"), decoded.hiddenKeys)
+
+        val deviceBase = LauncherSettings(onboardingCompleted = true, lastSeenVersionCode = 18)
+        val restored = decoded.restoreSettings(deviceBase)
+        assertEquals(custom.copy(onboardingCompleted = true, lastSeenVersionCode = 18), restored)
+    }
+
+    @Test
+    fun `backup v1 JSON still imports cleanly without wiping newer settings`() {
+        val legacyJson = """
+            {
+              "version": 1,
+              "wallpaperDimAlpha": 0.30,
+              "parallaxEnabled": false,
+              "glassBlurRadiusDp": 16.0,
+              "glassTintAlpha": 0.18,
+              "specularBorderAlpha": 0.60,
+              "widgetStackHeightDp": 104,
+              "mediaPlayerStyle": "CLASSIC_GLASS",
+              "iconPackPackage": "com.legacy.pack",
+              "autoHideAlphabet": false,
+              "favorites": [],
+              "hiddenKeys": ["pkg/a"]
+            }
+        """.trimIndent()
+
+        val base = LauncherSettings(
+            clockStyle = ClockStyle.NEON_GLOW,
+            weatherCityName = "Ghent",
+            swipeLeftPackage = "com.example.cam"
+        )
+        val restored = decodeBackup(legacyJson).restoreSettings(base)
+        assertEquals(0.30f, restored.wallpaperDimAlpha, 0.001f)
+        assertFalse(restored.parallaxEnabled)
+        assertEquals(16f, restored.glassBlurRadiusDp, 0.001f)
+        assertEquals(MediaPlayerStyle.CLASSIC_GLASS, restored.mediaPlayerStyle)
+        assertEquals("com.legacy.pack", restored.iconPackPackage)
+        assertFalse(restored.autoHideAlphabet)
+        // Newer settings untouched by v1 backup stay intact
+        assertEquals(ClockStyle.NEON_GLOW, restored.clockStyle)
+        assertEquals("Ghent", restored.weatherCityName)
+        assertEquals("com.example.cam", restored.swipeLeftPackage)
+    }
+
+    @Test
+    fun `saved theme visual snapshot preserves behavior settings and handles legacy JSON`() {
+        val theme = SavedTheme(
+            id = "t1",
+            name = "Night",
+            createdAt = 123L,
+            font = LauncherFont.JETBRAINS_MONO.name,
+            clockStyle = ClockStyle.SPLIT_ACCENT.name,
+            dateStyle = DateStyle.LONG.name,
+            mediaCardBackground = false,
+            iconFilterStyle = IconFilterStyle.DUOTONE.name,
+            iconShape = IconShapeStyle.LEAF.name,
+            homeAlignment = HomeAlignment.RIGHT.name,
+            paletteTintArgb = 0xFF0A0F14,
+            paletteAccentArgb = 0xFF38BDF8
+        )
+        val roundTripped = decodeSavedThemes(encodeSavedThemes(listOf(theme)))
+        assertEquals(listOf(theme), roundTripped)
+        assertTrue(decodeSavedThemes("not valid json {{{").isEmpty())
+
+        val current = LauncherSettings(
+            autoWallpaperColors = true,
+            swipeLeftPackage = "com.example.cam",
+            weatherCityName = "Utrecht",
+            doubleTapToLock = false,
+            onboardingCompleted = true
+        )
+        val applied = theme.toVisualSnapshot().applyTo(current, visualOnly = true)
+        assertEquals(LauncherFont.JETBRAINS_MONO, applied.font)
+        assertEquals(ClockStyle.SPLIT_ACCENT, applied.clockStyle)
+        assertEquals(DateStyle.LONG, applied.dateStyle)
+        assertFalse(applied.mediaCardBackground)
+        assertEquals(IconFilterStyle.DUOTONE, applied.iconFilterStyle)
+        assertEquals(IconShapeStyle.LEAF, applied.iconShape)
+        assertEquals(HomeAlignment.RIGHT, applied.homeAlignment)
+        assertFalse(applied.autoWallpaperColors)
+        // Non-visual settings stay untouched
+        assertEquals("com.example.cam", applied.swipeLeftPackage)
+        assertEquals("Utrecht", applied.weatherCityName)
+        assertFalse(applied.doubleTapToLock)
+        assertTrue(applied.onboardingCompleted)
+    }
+
+    @Test
+    fun `glass dialog tokens clamp extreme blur and tint values safely`() {
+        val low = LauncherSettings(glassBlurRadiusDp = 0f, glassTintAlpha = 0f)
+        val high = LauncherSettings(glassBlurRadiusDp = 50f, glassTintAlpha = 0.9f)
+        assertEquals(8f, GlassDialogTokens.blurRadius(low).value, 0.01f)
+        assertEquals(24f, GlassDialogTokens.blurRadius(high).value, 0.01f)
+        assertEquals(0.16f, GlassDialogTokens.tintAlpha(low), 0.001f)
+        assertEquals(0.44f, GlassDialogTokens.tintAlpha(high), 0.001f)
+    }
+
+    @Test
+    fun `hidden apps only appear in drawer search on exact name match`() {
+        val visible = listOf(
+            AppInfo("pkg/notes", "pkg.notes", "Main", 0L, "Notes", 'N')
+        )
+        val hidden = listOf(
+            AppInfo("pkg/vault", "pkg.vault", "Main", 0L, "Vault", 'V')
+        )
+        // Partial match must NOT reveal hidden app
+        assertTrue(rankAppMatches(visible, "vau", hidden).isEmpty())
+        assertTrue(rankAppMatches(visible, "vaul", hidden).isEmpty())
+        // Exact match (case-insensitive, trimmed) reveals it cleanly
+        val exact = rankAppMatches(visible, "  vault ", hidden)
+        assertEquals(listOf("Vault"), exact.map { it.label })
+    }
+
+    @Test
+    fun `home row horizontal swipe routes cleanly between folder, notification dismiss, and home gestures`() {
+        // Folder row always opens folder on swipe right
+        assertEquals(
+            RowHorizontalSwipeAction.OPEN_FOLDER,
+            resolveHomeRowHorizontalSwipe(100f, 68f, hasFolder = true, hasInlineNotification = false, hasHomeSwipeLeft = true, hasHomeSwipeRight = true)
+        )
+        // Row with an active notification opens its notification/popup sheet on swipe right even if Home swipe-right is set
+        assertEquals(
+            RowHorizontalSwipeAction.OPEN_FOLDER,
+            resolveHomeRowHorizontalSwipe(100f, 68f, hasFolder = false, hasInlineNotification = true, hasHomeSwipeLeft = true, hasHomeSwipeRight = true)
+        )
+        // Quiet non-folder row delegates swipe right to Home swipe-right shortcut when configured
+        assertEquals(
+            RowHorizontalSwipeAction.HOME_SWIPE_RIGHT,
+            resolveHomeRowHorizontalSwipe(100f, 68f, hasFolder = false, hasInlineNotification = false, hasHomeSwipeLeft = true, hasHomeSwipeRight = true)
+        )
+        // Non-folder row without Home swipe-right still opens popup folder sheet
+        assertEquals(
+            RowHorizontalSwipeAction.OPEN_FOLDER,
+            resolveHomeRowHorizontalSwipe(100f, 68f, hasFolder = false, hasInlineNotification = false, hasHomeSwipeLeft = false, hasHomeSwipeRight = false)
+        )
+        // Swipe left dismisses inline notification first when present
+        assertEquals(
+            RowHorizontalSwipeAction.DISMISS_NOTIFICATION,
+            resolveHomeRowHorizontalSwipe(-100f, 68f, hasFolder = false, hasInlineNotification = true, hasHomeSwipeLeft = true, hasHomeSwipeRight = false)
+        )
+        // Swipe left delegates to Home swipe-left shortcut when row has no inline notification
+        assertEquals(
+            RowHorizontalSwipeAction.HOME_SWIPE_LEFT,
+            resolveHomeRowHorizontalSwipe(-100f, 68f, hasFolder = false, hasInlineNotification = false, hasHomeSwipeLeft = true, hasHomeSwipeRight = false)
+        )
+        // Small drag below threshold does nothing
+        assertEquals(
+            RowHorizontalSwipeAction.NONE,
+            resolveHomeRowHorizontalSwipe(-30f, 68f, hasFolder = false, hasInlineNotification = true, hasHomeSwipeLeft = true, hasHomeSwipeRight = true)
+        )
+    }
+
+    @Test
+    fun `depth clock cutout validator rejects empty, solid, or bottom-only masks`() {
+        // Normal foreground subject reaching into upper half
+        assertTrue(isValidDepthCutout(opaqueFraction = 0.28f, topHalfOpaqueFraction = 0.08f))
+        // Empty or near-empty mask
+        assertFalse(isValidDepthCutout(opaqueFraction = 0.01f, topHalfOpaqueFraction = 0.01f))
+        // Solid full-screen mask that would completely obscure the clock
+        assertFalse(isValidDepthCutout(opaqueFraction = 0.92f, topHalfOpaqueFraction = 0.80f))
+        // Subject only at the very bottom (never overlaps the clock)
+        assertFalse(isValidDepthCutout(opaqueFraction = 0.25f, topHalfOpaqueFraction = 0.001f))
+    }
+
+    @Test
+    fun `depth wallpaper placement centers Android wallpaper max scale`() {
+        val (offset, size) = computeDepthWallpaperPlacement(
+            screenSize = androidx.compose.ui.unit.IntSize(1080, 2400),
+            wallpaperScale = 1.10f
+        )
+        assertEquals(1188, size.width)
+        assertEquals(2640, size.height)
+        assertEquals(-54, offset.x)
+        assertEquals(-120, offset.y)
+    }
+
+    @Test
+    fun `bold clock toggle upgrades weights across every clock style`() {
+        assertEquals(androidx.compose.ui.text.font.FontWeight.Light, resolveClockWeight(androidx.compose.ui.text.font.FontWeight.Light, bold = false))
+        assertEquals(androidx.compose.ui.text.font.FontWeight.Bold, resolveClockWeight(androidx.compose.ui.text.font.FontWeight.Light, bold = true))
+        assertEquals(androidx.compose.ui.text.font.FontWeight.Bold, resolveClockWeight(androidx.compose.ui.text.font.FontWeight.SemiBold, bold = true))
+        assertEquals(androidx.compose.ui.text.font.FontWeight.ExtraBold, resolveClockWeight(androidx.compose.ui.text.font.FontWeight.Bold, bold = true))
+    }
+
+    @Test
+    fun `standalone folders match frameless Glyph and Sticker icon styles`() {
+        assertTrue(isFramelessFolderStyle(IconFilterStyle.GLYPH))
+        assertTrue(isFramelessFolderStyle(IconFilterStyle.STICKER))
+        assertFalse(isFramelessFolderStyle(IconFilterStyle.GLASS))
+        assertFalse(isFramelessFolderStyle(IconFilterStyle.KEYCAP))
+        assertFalse(isFramelessFolderStyle(IconFilterStyle.DUOTONE))
     }
 }

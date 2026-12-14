@@ -46,6 +46,9 @@ interface HiddenAppDao {
 
     @Query("DELETE FROM hidden_apps WHERE componentKey = :componentKey")
     suspend fun delete(componentKey: String)
+
+    @Query("DELETE FROM hidden_apps")
+    suspend fun deleteAll()
 }
 
 @Dao

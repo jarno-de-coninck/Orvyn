@@ -51,6 +51,8 @@ class SettingsDataStore @Inject constructor(
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_SIZE_SCALE = floatPreferencesKey("clock_size_scale")
         val USE_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
+        val DEPTH_CLOCK_ENABLED = booleanPreferencesKey("depth_clock_enabled")
+        val CLOCK_BOLD = booleanPreferencesKey("clock_bold")
         val SHOW_DATE_HEADER = booleanPreferencesKey("show_date_header")
         val SHOW_WEATHER_HEADER = booleanPreferencesKey("show_weather_header")
         val WEATHER_POSITION = stringPreferencesKey("weather_position")
@@ -119,6 +121,8 @@ class SettingsDataStore @Inject constructor(
             } ?: defaults.clockStyle,
             clockSizeScale = prefs[Keys.CLOCK_SIZE_SCALE] ?: defaults.clockSizeScale,
             use24HourClock = prefs[Keys.USE_24H_CLOCK] ?: defaults.use24HourClock,
+            depthClockEnabled = prefs[Keys.DEPTH_CLOCK_ENABLED] ?: defaults.depthClockEnabled,
+            clockBold = prefs[Keys.CLOCK_BOLD] ?: defaults.clockBold,
             showDateInHeader = prefs[Keys.SHOW_DATE_HEADER] ?: defaults.showDateInHeader,
             showWeatherInHeader = prefs[Keys.SHOW_WEATHER_HEADER] ?: defaults.showWeatherInHeader,
             weatherPosition = prefs[Keys.WEATHER_POSITION]?.let { name ->
@@ -180,6 +184,79 @@ class SettingsDataStore @Inject constructor(
                 isDarkWallpaper = prefs[Keys.PALETTE_IS_DARK] ?: defaults.palette.isDarkWallpaper
             )
         )
+    }
+
+    /**
+     * Atomically writes all user-configurable settings in a single DataStore transaction.
+     * Shared by both Backup/Restore and Saved Theme application so they never drift.
+     */
+    suspend fun applySettings(settings: LauncherSettings) {
+        context.settingsDataStore.edit { prefs ->
+            prefs.remove(Keys.WALLPAPER_PATH)
+            prefs[Keys.WALLPAPER_DIM] = settings.wallpaperDimAlpha
+            prefs[Keys.PARALLAX_ENABLED] = settings.parallaxEnabled
+            prefs[Keys.PARALLAX_INTENSITY] = settings.parallaxIntensity
+            prefs[Keys.GLASS_BLUR_DP] = settings.glassBlurRadiusDp
+            prefs[Keys.GLASS_TINT_ALPHA] = settings.glassTintAlpha
+            prefs[Keys.SPECULAR_ALPHA] = settings.specularBorderAlpha
+            prefs[Keys.WIDGET_HEIGHT_DP] = settings.widgetStackHeightDp
+            prefs[Keys.MEDIA_STYLE] = settings.mediaPlayerStyle.name
+            prefs[Keys.MEDIA_CARD_BG] = settings.mediaCardBackground
+            prefs[Keys.FONT_FAMILY] = settings.font.name
+            if (settings.clockLaunchPackage.isNullOrBlank()) prefs.remove(Keys.CLOCK_LAUNCH_PKG)
+            else prefs[Keys.CLOCK_LAUNCH_PKG] = settings.clockLaunchPackage
+            prefs[Keys.CLOCK_STYLE] = settings.clockStyle.name
+            prefs[Keys.CLOCK_SIZE_SCALE] = settings.clockSizeScale
+            prefs[Keys.USE_24H_CLOCK] = settings.use24HourClock
+            prefs[Keys.DEPTH_CLOCK_ENABLED] = settings.depthClockEnabled
+            prefs[Keys.CLOCK_BOLD] = settings.clockBold
+            prefs[Keys.SHOW_DATE_HEADER] = settings.showDateInHeader
+            prefs[Keys.SHOW_WEATHER_HEADER] = settings.showWeatherInHeader
+            prefs[Keys.WEATHER_POSITION] = settings.weatherPosition.name
+            prefs[Keys.WEATHER_DETAIL] = settings.weatherDetail.name
+            prefs[Keys.DATE_STYLE] = settings.dateStyle.name
+            prefs[Keys.AUTO_WALLPAPER_COLORS] = settings.autoWallpaperColors
+            if (settings.swipeLeftPackage.isNullOrBlank()) prefs.remove(Keys.SWIPE_LEFT_PKG)
+            else prefs[Keys.SWIPE_LEFT_PKG] = settings.swipeLeftPackage
+            if (settings.swipeRightPackage.isNullOrBlank()) prefs.remove(Keys.SWIPE_RIGHT_PKG)
+            else prefs[Keys.SWIPE_RIGHT_PKG] = settings.swipeRightPackage
+            if (settings.weatherCityName.isNullOrBlank() || settings.weatherCityLat == null || settings.weatherCityLon == null) {
+                prefs.remove(Keys.WEATHER_CITY_NAME)
+                prefs.remove(Keys.WEATHER_CITY_LAT)
+                prefs.remove(Keys.WEATHER_CITY_LON)
+            } else {
+                prefs[Keys.WEATHER_CITY_NAME] = settings.weatherCityName
+                prefs[Keys.WEATHER_CITY_LAT] = settings.weatherCityLat
+                prefs[Keys.WEATHER_CITY_LON] = settings.weatherCityLon
+            }
+            prefs[Keys.SHOW_STATUS_BAR] = settings.showStatusBar
+            prefs[Keys.ICON_PACK_PKG] = settings.iconPackPackage.orEmpty()
+            prefs[Keys.ICON_FILTER_STYLE] = settings.iconFilterStyle.name
+            prefs[Keys.ICON_SHAPE] = settings.iconShape.name
+            prefs[Keys.ICON_SIZE_DP] = settings.iconSizeDp
+            prefs[Keys.APP_LABEL_SIZE_SP] = settings.appLabelSizeSp
+            prefs[Keys.APP_LIST_SPACING_DP] = settings.appListSpacingDp
+            prefs[Keys.HOME_ALIGNMENT] = settings.homeAlignment.name
+            prefs[Keys.CLOCK_TOP_PADDING_DP] = settings.clockTopPaddingDp
+            prefs[Keys.WIDGET_GAP_DP] = settings.widgetGapDp
+            prefs[Keys.HOME_TOP_SPACER_DP] = settings.homeTopSpacerDp
+            prefs[Keys.SHOW_APP_LABELS] = settings.showAppLabels
+            prefs[Keys.SHOW_NOTIFICATION_PREVIEWS] = settings.showNotificationPreviews
+            prefs[Keys.HIDE_MEDIA_WHEN_IDLE] = settings.hideMediaWhenIdle
+            prefs[Keys.HAPTIC_FEEDBACK_ENABLED] = settings.hapticFeedbackEnabled
+            prefs[Keys.SWIPE_DOWN_ACTION] = settings.swipeDownAction.name
+            prefs[Keys.DRAWER_AUTO_KEYBOARD] = settings.drawerAutoKeyboard
+            prefs[Keys.DRAWER_SHOW_RECENTS] = settings.drawerShowRecents
+            prefs[Keys.DRAWER_ONLINE_SEARCH] = settings.drawerOnlineSearch
+            prefs[Keys.CALENDAR_PILL_ENABLED] = settings.calendarPillEnabled
+            prefs[Keys.SHOW_NEXT_ALARM] = settings.showNextAlarm
+            prefs[Keys.AUTO_HIDE_ALPHABET] = settings.autoHideAlphabet
+            prefs[Keys.USE_MOST_USED_APPS] = settings.useMostUsedApps
+            prefs[Keys.DOUBLE_TAP_TO_LOCK] = settings.doubleTapToLock
+            prefs[Keys.PALETTE_TINT] = settings.palette.tintArgb
+            prefs[Keys.PALETTE_ACCENT] = settings.palette.accentArgb
+            prefs[Keys.PALETTE_IS_DARK] = settings.palette.isDarkWallpaper
+        }
     }
 
     /** Updates the glass palette. The wallpaper itself always lives in Android, so no path is stored. */
@@ -290,6 +367,14 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun updateUse24HourClock(use24h: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.USE_24H_CLOCK] = use24h }
+    }
+
+    suspend fun updateDepthClockEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.DEPTH_CLOCK_ENABLED] = enabled }
+    }
+
+    suspend fun updateClockBold(bold: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.CLOCK_BOLD] = bold }
     }
 
     suspend fun updateShowWeatherInHeader(show: Boolean) {

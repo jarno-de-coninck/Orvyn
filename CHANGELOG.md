@@ -2,6 +2,16 @@
 
 All notable changes to Orvyn Launcher are documented here.
 
+## v1.4.8
+- **Depth-Effect Clock & Bold Clock Toggle**: Optional on-device ML Kit subject segmentation masks the Home clock seamlessly behind your wallpaper's foreground subject (using `BlendMode.DstOut` aligned to Android's system wallpaper scale), plus a new **Bold clock** toggle in Settings → Clock & Header that makes any clock style bold (and thickens Outline strokes).
+- **Full Backup & Restore (v2)**: Backups now save and restore all visual, layout, gesture, weather location, and drawer settings through the same atomic `SettingsDataStore.applySettings` path used by Saved Themes, while keeping full backwards compatibility with v1 backups and cleanly replacing hidden apps on restore.
+- **Clearer Day Separation, Live Now & Quick-Add in Calendar**: Upcoming events are grouped under tappable day header pills with full-width divider lines, live "Now" highlights for ongoing events, a `+` quick-add button in the header, event counts, and a 25-event cap across the next 7 days.
+- **Calmer Weather Popup**: Redesigned the weather popup with a cleaner hero layout, inline stats, a compact tappable location pill, manual refresh button, and minimal 24-hour / 7-day forecast strips that hide 0% rain noise.
+- **App Drawer Search QOL**: Auto-scrolls to the top when Google results or Instant Answers arrive, shows a "Copied" confirmation pill when tapping an Instant Answer to copy, and reveals hidden apps on exact-name search without unhiding them.
+- **Reliable Home Swipe Left & Right**: Fixed pinned app rows swallowing horizontal swipes on Home. Swipe left now launches your Home swipe-left app whenever a row has no inline notification, swipe right launches your Home swipe-right app on non-folder rows (while folder rows and apps with active notifications still open their popup sheet), and cancelled drags always settle cleanly.
+- **Consistent Folder Icon Styling**: Standalone folders now follow frameless icon styles (Glyph Only and Sticker) and neon/phosphor glow styles instead of falling back to a frosted glass tile.
+- **Consistent Glass Popups & Refreshed Onboarding**: Unified scrim darkness, corner radius, blur/tint response, and close buttons across all glass popups and dialogs, and updated onboarding with live theme-accent styling and feature highlight chips (25 themes, custom icons, 4 languages).
+
 ## v1.4.7
 - **Dutch, French and German**: Orvyn now speaks Nederlands, Français and Deutsch and follows your phone's language automatically, with English for any other language. Pick a different language for Orvyn only in Settings → Backup & About → Language (or Android's per-app language setting). Dates, times, weather words and the Words clock follow the language too.
 - **Tidy Settings**: Settings is grouped into Look, Home and System, with ten clear pages that each show their current value. Lists use rows with the current value underneath, then sliders and switches.

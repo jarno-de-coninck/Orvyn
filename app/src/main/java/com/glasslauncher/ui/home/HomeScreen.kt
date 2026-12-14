@@ -86,7 +86,15 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -160,6 +168,8 @@ fun HomeScreen(
     val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
     val updateDownloadProgress by viewModel.updateDownloadProgress.collectAsStateWithLifecycle()
     val savedThemes by viewModel.savedThemes.collectAsStateWithLifecycle()
+    val depthForegroundBitmap by viewModel.depthForeground.collectAsStateWithLifecycle()
+    val depthForegroundImage = remember(depthForegroundBitmap) { depthForegroundBitmap?.asImageBitmap() }
     var dismissedUpdateVersion by remember { mutableStateOf<String?>(null) }
     var dismissedDefaultLauncherBanner by remember { mutableStateOf(false) }
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
@@ -420,6 +430,10 @@ fun HomeScreen(
     GlassLauncherTheme(font = settings.font) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
+        val screenSizePx = IntSize(
+            with(density) { maxWidth.toPx() }.roundToInt().coerceAtLeast(1),
+            screenHeightPx.roundToInt().coerceAtLeast(1)
+        )
         val dragRangePx = (screenHeightPx * 0.40f).coerceAtLeast(1f)
         val swipeThresholdPx = with(density) { 52.dp.toPx() }
         val maxBobPx = with(density) { 26.dp.toPx() }
@@ -445,7 +459,15 @@ fun HomeScreen(
                     )
                 }
                 // Optional: swipe left / right on empty Home space opens a chosen app
-                .pointerInput(anyOverlayOpen, isLayoutEditMode, settings.swipeLeftPackage, settings.swipeRightPackage) {
+                .pointerInput(
+                    anyOverlayOpen,
+                    isLayoutEditMode,
+                    isHomeInteractive,
+                    swipeThresholdPx,
+                    settings.hapticFeedbackEnabled,
+                    settings.swipeLeftPackage,
+                    settings.swipeRightPackage
+                ) {
                     if (settings.swipeLeftPackage == null && settings.swipeRightPackage == null) return@pointerInput
                     var totalDx = 0f
                     detectHorizontalDragGestures(
@@ -462,7 +484,8 @@ fun HomeScreen(
                                 }
                             }
                             totalDx = 0f
-                        }
+                        },
+                        onDragCancel = { totalDx = 0f }
                     )
                 }
                 .pointerInput(anyOverlayOpen, isLayoutEditMode, swipeThresholdPx, settings.swipeDownAction) {
@@ -680,6 +703,8 @@ fun HomeScreen(
                         hasCalendarPermission = uiState.hasCalendarPermission,
                         calendarPillEnabled = settings.calendarPillEnabled,
                         settings = settings,
+                        depthForeground = if (settings.depthClockEnabled) depthForegroundImage else null,
+                        screenSize = screenSizePx,
                         onClockClick = { if (!isLayoutEditMode) viewModel.launchClockApp() },
                         onWeatherClick = { if (!isLayoutEditMode) isWeatherPopupOpen = true },
                         onCalendarClick = {
@@ -920,6 +945,12 @@ fun HomeScreen(
                                 popupFolderParent = app
                             },
                             onDismissNotification = { key -> viewModel.dismissNotification(key) },
+                            onHomeSwipeLeft = settings.swipeLeftPackage?.let { pkg ->
+                                { viewModel.launchPackage(pkg) }
+                            },
+                            onHomeSwipeRight = settings.swipeRightPackage?.let { pkg ->
+                                { viewModel.launchPackage(pkg) }
+                            },
                             reorderEnabled = canReorder,
                             onReorderMove = { dy ->
                                 actionSheetApp = null
@@ -977,6 +1008,7 @@ fun HomeScreen(
                 googleSuggestions = googleSuggestions,
                 recentApps = uiState.recentApps,
                 allApps = uiState.allApps,
+                hiddenApps = uiState.hiddenAppsList,
                 favoriteKeys = uiState.favoriteKeys,
                 tiltXProvider = tiltXProvider,
                 tiltYProvider = tiltYProvider,
@@ -1044,6 +1076,8 @@ fun HomeScreen(
                     tiltYProvider = tiltYProvider,
                     onRefreshCalendar = viewModel::refreshContextSignals,
                     onOpenEvent = viewModel::openCalendarEvent,
+                    onOpenDay = viewModel::openCalendarDay,
+                    onAddEvent = viewModel::openNewCalendarEvent,
                     onOpenFullCalendar = viewModel::openCalendarApp,
                     onDismiss = { isCalendarPopupOpen = false }
                 )
@@ -1248,6 +1282,8 @@ fun HomeScreen(
                     onSetClockStyle = viewModel::setClockStyle,
                     onSetClockSizeScale = viewModel::setClockSizeScale,
                     onSetUse24HourClock = viewModel::setUse24HourClock,
+                    onSetDepthClockEnabled = viewModel::setDepthClockEnabled,
+                    onSetClockBold = viewModel::setClockBold,
                     onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
                     onSetWeatherPosition = viewModel::setWeatherPosition,
                     onSetWeatherDetail = viewModel::setWeatherDetail,
@@ -1812,6 +1848,8 @@ private fun ClockAndCalendarHeader(
     hasCalendarPermission: Boolean,
     calendarPillEnabled: Boolean,
     settings: LauncherSettings,
+    depthForeground: ImageBitmap? = null,
+    screenSize: IntSize = IntSize.Zero,
     onClockClick: () -> Unit,
     onWeatherClick: () -> Unit,
     onCalendarClick: () -> Unit
@@ -1862,11 +1900,19 @@ private fun ClockAndCalendarHeader(
                     offset = Offset(0f, 3f),
                     blurRadius = 10f
                 )
+                var clockOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+                val wallpaperScale = remember { readSystemWallpaperMaxScale() }
                 Box(
                     modifier = Modifier
+                        .onGloballyPositioned { coords ->
+                            clockOriginInRoot = coords.positionInRoot()
+                        }
                         .graphicsLayer {
                             scaleX = clockScale
                             scaleY = clockScale
+                            if (depthForeground != null) {
+                                compositingStrategy = CompositingStrategy.Offscreen
+                            }
                         }
                         .clip(RoundedCornerShape(14.dp))
                         .clickable(
@@ -1875,6 +1921,23 @@ private fun ClockAndCalendarHeader(
                             onClick = onClockClick
                         )
                         .padding(vertical = 2.dp, horizontal = 2.dp)
+                        .drawWithContent {
+                            drawContent()
+                            if (depthForeground != null && screenSize.width > 0 && screenSize.height > 0) {
+                                val (bgOffset, bgSize) = computeDepthWallpaperPlacement(screenSize, wallpaperScale)
+                                // Erase clock pixels wherever the foreground subject sits so the real
+                                // dimmed Android wallpaper shows through seamlessly with zero seam.
+                                drawImage(
+                                    image = depthForeground,
+                                    dstOffset = IntOffset(
+                                        bgOffset.x - clockOriginInRoot.x.roundToInt(),
+                                        bgOffset.y - clockOriginInRoot.y.roundToInt()
+                                    ),
+                                    dstSize = bgSize,
+                                    blendMode = BlendMode.DstOut
+                                )
+                            }
+                        }
                 ) {
                     ClockFace(
                         style = settings.clockStyle,
@@ -1884,7 +1947,8 @@ private fun ClockAndCalendarHeader(
                         accent = accentColor,
                         fontFamily = settings.font.toFontFamily(),
                         baseSizeSp = 48f * scale,
-                        shadow = clockShadow
+                        shadow = clockShadow,
+                        bold = settings.clockBold
                     )
                 }
             } else {
@@ -2171,6 +2235,58 @@ internal fun cleanCalendarTitle(raw: String): String {
     return s.trim().ifBlank { raw.trim() }
 }
 
+internal fun readSystemWallpaperMaxScale(): Float {
+    val res = android.content.res.Resources.getSystem()
+    val id = res.getIdentifier("config_wallpaperMaxScale", "dimen", "android")
+    if (id == 0) return 1.10f
+    return runCatching { res.getFloat(id) }.getOrDefault(1.10f).coerceIn(1.0f, 1.35f)
+}
+
+internal fun computeDepthWallpaperPlacement(
+    screenSize: IntSize,
+    wallpaperScale: Float
+): Pair<IntOffset, IntSize> {
+    val scale = wallpaperScale.coerceIn(1.0f, 1.35f)
+    val scaledW = (screenSize.width * scale).roundToInt()
+    val scaledH = (screenSize.height * scale).roundToInt()
+    val offsetX = ((screenSize.width - scaledW) / 2f).roundToInt()
+    val offsetY = ((screenSize.height - scaledH) / 2f).roundToInt()
+    return IntOffset(offsetX, offsetY) to IntSize(scaledW, scaledH)
+}
+
+internal enum class RowHorizontalSwipeAction {
+    OPEN_FOLDER,
+    DISMISS_NOTIFICATION,
+    HOME_SWIPE_LEFT,
+    HOME_SWIPE_RIGHT,
+    NONE
+}
+
+internal fun resolveHomeRowHorizontalSwipe(
+    totalDx: Float,
+    thresholdPx: Float,
+    hasFolder: Boolean,
+    hasInlineNotification: Boolean,
+    hasHomeSwipeLeft: Boolean,
+    hasHomeSwipeRight: Boolean
+): RowHorizontalSwipeAction {
+    if (totalDx > thresholdPx) {
+        return when {
+            hasFolder || hasInlineNotification -> RowHorizontalSwipeAction.OPEN_FOLDER
+            hasHomeSwipeRight -> RowHorizontalSwipeAction.HOME_SWIPE_RIGHT
+            else -> RowHorizontalSwipeAction.OPEN_FOLDER
+        }
+    }
+    if (totalDx < -thresholdPx) {
+        return when {
+            hasInlineNotification -> RowHorizontalSwipeAction.DISMISS_NOTIFICATION
+            hasHomeSwipeLeft -> RowHorizontalSwipeAction.HOME_SWIPE_LEFT
+            else -> RowHorizontalSwipeAction.NONE
+        }
+    }
+    return RowHorizontalSwipeAction.NONE
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeAppRow(
@@ -2191,6 +2307,8 @@ private fun HomeAppRow(
     onLongPress: (Float) -> Unit,
     onOpenPopupFolder: (Float) -> Unit,
     onDismissNotification: (String) -> Unit,
+    onHomeSwipeLeft: (() -> Unit)? = null,
+    onHomeSwipeRight: (() -> Unit)? = null,
     reorderEnabled: Boolean = false,
     onReorderMove: (Float) -> Unit = {},
     onReorderEnd: () -> Unit = {}
@@ -2219,22 +2337,55 @@ private fun HomeAppRow(
             .onGloballyPositioned { coords ->
                 rowCenterY = coords.positionInRoot().y + coords.size.height * 0.5f
             }
-            .pointerInput(app.componentKey, inlineNotification?.key) {
+            .pointerInput(
+                app.componentKey,
+                hasFolderItems,
+                inlineNotification?.key,
+                onHomeSwipeLeft != null,
+                onHomeSwipeRight != null,
+                hapticsEnabled
+            ) {
                 var totalDx = 0f
+                val rowSwipeThreshold = 68f
                 detectHorizontalDragGestures(
                     onDragStart = { totalDx = 0f },
                     onHorizontalDrag = { _, dragAmount ->
                         totalDx += dragAmount
-                        val clamped = totalDx.coerceIn(-90f, 110f)
+                        val minSlide = if (inlineNotification != null) -90f else if (onHomeSwipeLeft != null) -18f else 0f
+                        val maxSlide = if (hasFolderItems || inlineNotification != null || onHomeSwipeRight == null) 110f else 18f
+                        val clamped = totalDx.coerceIn(minSlide, maxSlide)
                         scope.launch { swipeOffsetX.snapTo(clamped) }
                     },
                     onDragEnd = {
-                        if (totalDx > 68f) {
-                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            onOpenPopupFolder(rowCenterY)
-                        } else if (totalDx < -68f && inlineNotification != null) {
-                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            onDismissNotification(inlineNotification.key)
+                        when (
+                            resolveHomeRowHorizontalSwipe(
+                                totalDx = totalDx,
+                                thresholdPx = rowSwipeThreshold,
+                                hasFolder = hasFolderItems,
+                                hasInlineNotification = inlineNotification != null,
+                                hasHomeSwipeLeft = onHomeSwipeLeft != null,
+                                hasHomeSwipeRight = onHomeSwipeRight != null
+                            )
+                        ) {
+                            RowHorizontalSwipeAction.OPEN_FOLDER -> {
+                                if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                onOpenPopupFolder(rowCenterY)
+                            }
+                            RowHorizontalSwipeAction.DISMISS_NOTIFICATION -> {
+                                if (inlineNotification != null) {
+                                    if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    onDismissNotification(inlineNotification.key)
+                                }
+                            }
+                            RowHorizontalSwipeAction.HOME_SWIPE_LEFT -> {
+                                if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                onHomeSwipeLeft?.invoke()
+                            }
+                            RowHorizontalSwipeAction.HOME_SWIPE_RIGHT -> {
+                                if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                onHomeSwipeRight?.invoke()
+                            }
+                            RowHorizontalSwipeAction.NONE -> Unit
                         }
                         scope.launch {
                             swipeOffsetX.animateTo(

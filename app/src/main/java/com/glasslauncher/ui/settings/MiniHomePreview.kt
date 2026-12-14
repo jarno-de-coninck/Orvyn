@@ -113,7 +113,8 @@ fun MiniHome(
                         accent = accent,
                         fontFamily = family,
                         baseSizeSp = 48f * settings.clockSizeScale.coerceIn(0.75f, 1.35f),
-                        shadow = shadow
+                        shadow = shadow,
+                        bold = settings.clockBold
                     )
                 }
                 Spacer(Modifier.height(10.dp))

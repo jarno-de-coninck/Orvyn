@@ -16,6 +16,8 @@
     <string name="action_cancel">Annuleren</string>
     <string name="action_clear">Wissen</string>
     <string name="action_close">Sluiten</string>
+    <string name="action_copied">Gekopieerd</string>
+    <string name="action_refresh">Vernieuwen</string>
     <string name="action_continue">Doorgaan</string>
     <string name="action_done">Klaar</string>
     <string name="action_got_it">Begrepen</string>
@@ -41,6 +43,7 @@
     <string name="badge_currency">Valuta</string>
     <string name="badge_info">Info</string>
     <string name="badge_math">Rekenen</string>
+    <string name="cal_add_event">Afspraak toevoegen</string>
     <string name="cal_all_day">Hele dag</string>
     <string name="cal_empty">Geen afspraken in de komende 7 dagen.</string>
     <string name="cal_in_hours">over %1$d u</string>
@@ -62,6 +65,9 @@
     <string name="cat_wallpaper">Achtergrond</string>
     <string name="cat_widgets">Widgets en media</string>
     <string name="clock_24h">24-uursklok</string>
+    <string name="clock_bold">Vetgedrukte klok</string>
+    <string name="clock_depth">Diepte-effect</string>
+    <string name="clock_depth_hint">Plaats de klok achter het onderwerp van je achtergrond</string>
     <string name="clock_size">Grootte</string>
     <string name="clock_style_bold_modern">Vet</string>
     <string name="clock_style_classic_serif">Redactioneel</string>
@@ -277,6 +283,9 @@
     <string name="ob_wallpaper">Wijzig je achtergrond</string>
     <string name="ob_wallpaper_hint">Optioneel. Orvyn gebruikt je Android-achtergrond. Een foto die je hier kiest, wordt je achtergrond</string>
     <string name="ob_welcome_body">Een minimalistische launcher voor één hand, met matglas, 25 thema\'s, eigen pictogrammen, live ruimte-instellingen en direct zoeken.</string>
+    <string name="ob_chip_icons">Eigen iconen</string>
+    <string name="ob_chip_languages">4 talen</string>
+    <string name="ob_chip_themes">25 thema\'s</string>
     <string name="ob_welcome_title">Welkom bij Orvyn</string>
     <string name="percent_value">%1$d%%</string>
     <string name="permissions_a11y">Toegankelijkheidsservice</string>
@@ -497,10 +506,10 @@
         <item>vijf voor|{h}|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Orvyn spreekt Nederlands, Frans en Duits en volgt de taal van je telefoon (wijzigen in Instellingen, Back-up en info)</item>
-        <item>Instellingen gegroepeerd in Uiterlijk, Startscherm en Systeem, met elke keuze als mini-startscherm</item>
-        <item>9 nieuwe thema\'s en achtergronden (25 elk), en elke ingebouwde achtergrond op start, vergrendeling of beide</item>
-        <item>Nieuwe klokstijlen: Gesplitst, Neon, Omlijning en Woorden, plus datumnotaties</item>
-        <item>Stickerpictogrammen, stijlen in je accentkleur en nieuwe vormen (Zeshoek, Ruit, Blad, Bloem)</item>
+        <item>Diepte-effect voor de klok achter je achtergrondonderwerp en een vetgedrukte klok-optie voor elke klokstijl</item>
+        <item>Agenda-pop-up gegroepeerd per dag met tikbare dagkoppen, Nu-markering en snel toevoegen (+)</item>
+        <item>Rustigere weer-pop-up met schonere indeling, compacte gegevens en handmatig vernieuwen</item>
+        <item>Volledige back-up en herstel v2 die dezelfde instellingen-engine deelt met opgeslagen thema\'s</item>
+        <item>Betrouwbaar naar links/rechts vegen op het startscherm, consistente map-iconen, automatisch scrollen en verborgen apps openen op exacte naam</item>
     </string-array>
 </resources>

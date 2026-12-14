@@ -22,8 +22,8 @@ android {
         applicationId = "com.glasslauncher"
         minSdk = 33
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.4.7"
+        versionCode = 19
+        versionName = "1.4.8"
         buildConfigField("String", "GITHUB_REPO", "\"jarno-de-coninck/Orvyn\"")
     }
 
@@ -106,6 +106,7 @@ dependencies {
     implementation(libs.androidx.palette.ktx)
     implementation(libs.coil.compose)
     implementation(libs.haze)
+    implementation(libs.mlkit.subject.segmentation)
 
     testImplementation("junit:junit:4.13.2")
     // Real org.json on the JVM so JSON parsing can be unit tested (Android's copy is a stub in tests)

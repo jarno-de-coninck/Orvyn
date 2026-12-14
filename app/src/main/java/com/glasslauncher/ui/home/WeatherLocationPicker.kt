@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.repository.WeatherCity
+import com.glasslauncher.ui.glass.GlassDialogCloseButton
+import com.glasslauncher.ui.glass.GlassDialogTokens
 import com.glasslauncher.ui.glass.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 import kotlin.math.abs
@@ -83,7 +85,7 @@ fun WeatherLocationPicker(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.55f))
+            .background(Color.Black.copy(alpha = GlassDialogTokens.ScrimAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -91,15 +93,15 @@ fun WeatherLocationPicker(
             )
             .statusBarsPadding()
             .imePadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = GlassDialogTokens.HorizontalMargin, vertical = 12.dp),
         contentAlignment = Alignment.TopCenter
     ) {
         LiquidGlassSurface(
             hazeState = hazeState,
-            cornerRadius = 26.dp,
-            blurRadius = (settings.glassBlurRadiusDp + 8f).coerceAtMost(24f).dp,
+            cornerRadius = GlassDialogTokens.CornerRadius,
+            blurRadius = GlassDialogTokens.blurRadius(settings),
             tintColor = Color(settings.palette.tintArgb),
-            tintAlpha = (settings.glassTintAlpha + 0.20f).coerceAtMost(0.50f),
+            tintAlpha = GlassDialogTokens.tintAlpha(settings),
             specularAlpha = settings.specularBorderAlpha,
             modifier = Modifier
                 .fillMaxWidth()
@@ -112,7 +114,7 @@ fun WeatherLocationPicker(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(GlassDialogTokens.ContentPadding),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,16 +125,10 @@ fun WeatherLocationPicker(
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Close, stringResource(R.string.action_close), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
-                    }
+                    GlassDialogCloseButton(
+                        onClick = onDismiss,
+                        contentDescription = stringResource(R.string.action_close)
+                    )
                 }
 
                 // Search field

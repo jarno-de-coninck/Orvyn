@@ -16,6 +16,8 @@
     <string name="action_cancel">Annuler</string>
     <string name="action_clear">Effacer</string>
     <string name="action_close">Fermer</string>
+    <string name="action_copied">Copié</string>
+    <string name="action_refresh">Actualiser</string>
     <string name="action_continue">Continuer</string>
     <string name="action_done">OK</string>
     <string name="action_got_it">Compris</string>
@@ -41,6 +43,7 @@
     <string name="badge_currency">Devise</string>
     <string name="badge_info">Info</string>
     <string name="badge_math">Calcul</string>
+    <string name="cal_add_event">Ajouter un événement</string>
     <string name="cal_all_day">Toute la journée</string>
     <string name="cal_empty">Aucun événement dans les 7 prochains jours.</string>
     <string name="cal_in_hours">dans %1$d h</string>
@@ -62,6 +65,9 @@
     <string name="cat_wallpaper">Fond d\'écran</string>
     <string name="cat_widgets">Widgets et médias</string>
     <string name="clock_24h">Format 24 heures</string>
+    <string name="clock_bold">Horloge en gras</string>
+    <string name="clock_depth">Effet de profondeur</string>
+    <string name="clock_depth_hint">Place l\'horloge derrière le sujet du fond d\'écran</string>
     <string name="clock_size">Taille</string>
     <string name="clock_style_bold_modern">Gras</string>
     <string name="clock_style_classic_serif">Éditorial</string>
@@ -277,6 +283,9 @@
     <string name="ob_wallpaper">Changez votre fond d\'écran</string>
     <string name="ob_wallpaper_hint">Facultatif. Orvyn utilise votre fond d\'écran Android. Une photo choisie ici devient votre fond</string>
     <string name="ob_welcome_body">Un lanceur minimaliste à une main, avec verre dépoli, 25 thèmes, icônes personnalisées, espacement en direct et recherche instantanée.</string>
+    <string name="ob_chip_icons">Icônes perso</string>
+    <string name="ob_chip_languages">4 langues</string>
+    <string name="ob_chip_themes">25 thèmes</string>
     <string name="ob_welcome_title">Bienvenue dans Orvyn</string>
     <string name="percent_value">%1$d %%</string>
     <string name="permissions_a11y">Service d\'accessibilité</string>
@@ -497,10 +506,10 @@
         <item>{h}|moins cinq|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Orvyn parle néerlandais, français et allemand, et suit la langue de votre téléphone (modifiable dans Paramètres, Sauvegarde et infos)</item>
-        <item>Paramètres regroupés en Apparence, Accueil et Système, chaque choix affiché en mini-accueil</item>
-        <item>9 nouveaux thèmes et fonds (25 chacun), et chaque fond intégré sur l\'accueil, le verrouillage ou les deux</item>
-        <item>Nouveaux styles d\'horloge : Divisé, Néon, Contour et En lettres, plus des formats de date</item>
-        <item>Icônes autocollants, styles à votre couleur d\'accent et nouvelles formes (Hexagone, Losange, Feuille, Fleur)</item>
+        <item>Horloge à effet de profondeur derrière le sujet du fond d\'écran et option Horloge en gras pour chaque style</item>
+        <item>Fenêtre d\'agenda groupée par jour avec en-têtes cliquables, badge En cours et ajout rapide (+)</item>
+        <item>Fenêtre météo plus calme avec mise en page épurée, statistiques en ligne et actualisation manuelle</item>
+        <item>Sauvegarde et restauration complète v2 partageant le même moteur de paramètres que les thèmes enregistrés</item>
+        <item>Balayage gauche/droite fiable sur l\'accueil, icônes de dossier cohérentes, défilement auto du tiroir et ouverture des apps masquées par nom exact</item>
     </string-array>
 </resources>

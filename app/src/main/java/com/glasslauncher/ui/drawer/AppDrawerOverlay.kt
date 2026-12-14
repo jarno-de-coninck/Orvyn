@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FlashlightOff
@@ -106,6 +107,8 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 
 internal fun computeDrawerScrollEnabled(wasEnabled: Boolean, drawerProgress: Float): Boolean = when {
     drawerProgress <= 0.02f -> false
@@ -127,6 +130,7 @@ fun AppDrawerOverlay(
     googleSuggestions: ImmutableList<String>,
     recentApps: ImmutableList<AppInfo>,
     allApps: ImmutableList<AppInfo>,
+    hiddenApps: ImmutableList<AppInfo> = persistentListOf(),
     favoriteKeys: ImmutableSet<String>,
     tiltXProvider: () -> Float,
     tiltYProvider: () -> Float,
@@ -148,12 +152,19 @@ fun AppDrawerOverlay(
     modifier: Modifier = Modifier
 ) {
     val trimmed = query.trim()
-    val filteredApps = remember(trimmed, allApps) { rankAppMatches(allApps, trimmed) }
+    val filteredApps = remember(trimmed, allApps, hiddenApps) { rankAppMatches(allApps, trimmed, hiddenApps) }
 
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     var isListScrollEnabled by remember { mutableStateOf(false) }
+
+    // Always snap to top when search results or async Google / Instant Answer cards arrive
+    LaunchedEffect(trimmed, instantAnswer != null, googleSuggestions.size) {
+        if (trimmed.isNotEmpty() || listState.firstVisibleItemIndex > 0) {
+            listState.scrollToItem(0)
+        }
+    }
 
     // Hysteresis lock: prevents accidental scroll while sliding open, stays unlocked while dragging down to close
     LaunchedEffect(Unit) {
@@ -629,6 +640,14 @@ private fun InstantAnswerGlassCard(
 ) {
     val clipboard = LocalClipboardManager.current
     val shape = RoundedCornerShape(20.dp)
+    var copied by remember(answer) { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1500)
+            copied = false
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -648,7 +667,10 @@ private fun InstantAnswerGlassCard(
             )
             .clickable {
                 when {
-                    answer.copyText != null -> clipboard.setText(AnnotatedString(answer.copyText))
+                    answer.copyText != null -> {
+                        clipboard.setText(AnnotatedString(answer.copyText))
+                        copied = true
+                    }
                     answer.openUrl != null -> onOpenUrl(answer.openUrl)
                 }
             }
@@ -710,19 +732,44 @@ private fun InstantAnswerGlassCard(
                 )
             } else if (answer.copyText != null) {
                 Spacer(Modifier.width(10.dp))
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = stringResource(R.string.drawer_copy_result),
-                        tint = Color.White.copy(alpha = 0.88f),
-                        modifier = Modifier.size(16.dp)
-                    )
+                if (copied) {
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(accentColor.copy(alpha = 0.24f))
+                            .border(1.dp, accentColor.copy(alpha = 0.50f), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.action_copied),
+                            color = Color.White,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = stringResource(R.string.drawer_copy_result),
+                            tint = Color.White.copy(alpha = 0.88f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }
@@ -903,10 +950,14 @@ private fun DrawerActionRow(
  * 4. the letters appear in order, for small typos ("wtsap" -> WhatsApp)
  * Ties keep alphabetical order.
  */
-internal fun rankAppMatches(apps: List<AppInfo>, query: String): List<AppInfo> {
+internal fun rankAppMatches(
+    apps: List<AppInfo>,
+    query: String,
+    hiddenApps: List<AppInfo> = emptyList()
+): List<AppInfo> {
     val q = query.trim().lowercase()
     if (q.isEmpty()) return emptyList()
-    return apps.mapNotNull { app ->
+    val visibleMatches = apps.mapNotNull { app ->
         val label = app.label.lowercase()
         val tier = when {
             label.startsWith(q) -> 0
@@ -917,6 +968,14 @@ internal fun rankAppMatches(apps: List<AppInfo>, query: String): List<AppInfo> {
         }
         tier to app
     }.sortedWith(compareBy({ it.first }, { it.second.label.lowercase() })).map { it.second }
+
+    if (hiddenApps.isEmpty()) return visibleMatches
+    val seen = visibleMatches.mapTo(HashSet()) { it.componentKey }
+    val exactHidden = hiddenApps.filter { hidden ->
+        hidden.componentKey !in seen && hidden.label.trim().lowercase() == q
+    }.sortedBy { it.label.lowercase() }
+
+    return if (exactHidden.isEmpty()) visibleMatches else exactHidden + visibleMatches
 }
 
 private fun isSubsequence(needle: String, haystack: String): Boolean {

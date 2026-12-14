@@ -71,6 +71,50 @@ class WallpaperRepository @Inject constructor(
     }
 
     private val historyDir get() = File(context.filesDir, "wallpaper_history")
+    private val depthCutoutFile: File
+        get() = File(File(context.filesDir, "wallpapers").apply { mkdirs() }, "depth_foreground.png")
+
+    private val _depthForeground = kotlinx.coroutines.flow.MutableStateFlow<Bitmap?>(null)
+    /** Cached foreground subject cutout aligned 1:1 with the Home wallpaper for Depth-Effect Clock. */
+    val depthForeground: kotlinx.coroutines.flow.StateFlow<Bitmap?> = _depthForeground
+
+    suspend fun loadCachedDepthForeground() = withContext(Dispatchers.IO) {
+        val file = depthCutoutFile
+        if (file.exists()) {
+            _depthForeground.value = runCatching {
+                android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+            }.getOrNull()
+        }
+    }
+
+    suspend fun generateDepthForeground(source: Bitmap): Boolean = withContext(Dispatchers.IO) {
+        val cutout = WallpaperDepthSegmenter.extractForegroundSubject(source)
+        if (cutout != null) {
+            runCatching {
+                FileOutputStream(depthCutoutFile).use { fos ->
+                    cutout.compress(Bitmap.CompressFormat.PNG, 100, fos)
+                }
+            }
+            _depthForeground.value = cutout
+            true
+        } else {
+            runCatching { depthCutoutFile.delete() }
+            _depthForeground.value = null
+            false
+        }
+    }
+
+    suspend fun ensureDepthForegroundFromLatestHistory(): Boolean = withContext(Dispatchers.IO) {
+        if (_depthForeground.value != null) return@withContext true
+        loadCachedDepthForeground()
+        if (_depthForeground.value != null) return@withContext true
+        refreshHistory()
+        val latestHome = _history.value.firstOrNull { it.home } ?: return@withContext false
+        val bmp = runCatching {
+            android.graphics.BitmapFactory.decodeFile(latestHome.file.absolutePath)
+        }.getOrNull() ?: return@withContext false
+        generateDepthForeground(bmp)
+    }
 
     private val _history = kotlinx.coroutines.flow.MutableStateFlow<List<WallpaperHistoryItem>>(emptyList())
     /** Newest first. Each entry is the exact cropped image that was applied, plus where it went. */
@@ -115,6 +159,7 @@ class WallpaperRepository @Inject constructor(
             val final = Bitmap.createScaledBitmap(cropped, outWidth.coerceAtLeast(1), outHeight.coerceAtLeast(1), true)
             setOnScreens(final, home, lock)
             saveToHistory(final, home, lock)
+            if (home) generateDepthForeground(final)
             true
         }.getOrDefault(false)
     }
@@ -124,6 +169,7 @@ class WallpaperRepository @Inject constructor(
         runCatching {
             setOnScreens(bitmap, home, lock)
             saveToHistory(bitmap, home, lock)
+            if (home) generateDepthForeground(bitmap)
             true
         }.getOrDefault(false)
     }
@@ -133,6 +179,7 @@ class WallpaperRepository @Inject constructor(
         runCatching {
             val bmp = android.graphics.BitmapFactory.decodeFile(item.file.absolutePath) ?: return@runCatching false
             setOnScreens(bmp, item.home, item.lock)
+            if (item.home) generateDepthForeground(bmp)
             item.file.setLastModified(System.currentTimeMillis())
             val renamed = File(historyDir, historyFileName(System.currentTimeMillis(), item.home, item.lock))
             item.file.renameTo(renamed)

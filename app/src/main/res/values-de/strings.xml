@@ -16,6 +16,8 @@
     <string name="action_cancel">Abbrechen</string>
     <string name="action_clear">Löschen</string>
     <string name="action_close">Schließen</string>
+    <string name="action_copied">Kopiert</string>
+    <string name="action_refresh">Aktualisieren</string>
     <string name="action_continue">Weiter</string>
     <string name="action_done">Fertig</string>
     <string name="action_got_it">Verstanden</string>
@@ -41,6 +43,7 @@
     <string name="badge_currency">Währung</string>
     <string name="badge_info">Info</string>
     <string name="badge_math">Rechnen</string>
+    <string name="cal_add_event">Termin hinzufügen</string>
     <string name="cal_all_day">Ganztägig</string>
     <string name="cal_empty">Keine Termine in den nächsten 7 Tagen.</string>
     <string name="cal_in_hours">in %1$d Std.</string>
@@ -62,6 +65,9 @@
     <string name="cat_wallpaper">Hintergrund</string>
     <string name="cat_widgets">Widgets und Medien</string>
     <string name="clock_24h">24-Stunden-Format</string>
+    <string name="clock_bold">Fette Uhr</string>
+    <string name="clock_depth">Tiefeneffekt</string>
+    <string name="clock_depth_hint">Uhr hinter dem Motiv deines Hintergrunds platzieren</string>
     <string name="clock_size">Größe</string>
     <string name="clock_style_bold_modern">Fett</string>
     <string name="clock_style_classic_serif">Editorial</string>
@@ -277,6 +283,9 @@
     <string name="ob_wallpaper">Hintergrund ändern</string>
     <string name="ob_wallpaper_hint">Optional. Orvyn nutzt deinen Android-Hintergrund. Ein hier gewähltes Foto wird dein Hintergrund</string>
     <string name="ob_welcome_body">Ein minimalistischer Launcher für eine Hand, mit Milchglas, 25 Designs, eigenen Symbolen, Live-Abständen und Sofortsuche.</string>
+    <string name="ob_chip_icons">Eigene Icons</string>
+    <string name="ob_chip_languages">4 Sprachen</string>
+    <string name="ob_chip_themes">25 Themes</string>
     <string name="ob_welcome_title">Willkommen bei Orvyn</string>
     <string name="percent_value">%1$d %%</string>
     <string name="permissions_a11y">Bedienungshilfe-Dienst</string>
@@ -497,10 +506,10 @@
         <item>fünf vor|{h}|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Orvyn spricht Niederländisch, Französisch und Deutsch und folgt der Sprache deines Handys (änderbar unter Einstellungen, Sicherung und Info)</item>
-        <item>Einstellungen gruppiert in Aussehen, Startbildschirm und System, jede Auswahl als Mini-Startbildschirm</item>
-        <item>9 neue Designs und Hintergründe (je 25), jeder integrierte Hintergrund für Start, Sperre oder beides</item>
-        <item>Neue Uhrstile: Geteilt, Neon, Umriss und Wörter, dazu Datumsformate</item>
-        <item>Sticker-Symbole, Stile in deiner Akzentfarbe und neue Formen (Sechseck, Raute, Blatt, Blume)</item>
+        <item>Tiefeneffekt-Uhr hinter deinem Hintergrundmotiv und eine Option für fette Schrift bei jedem Uhrstil</item>
+        <item>Nach Tagen gruppiertes Kalender-Popup mit tippbaren Tagesköpfen, Jetzt-Markierung und Schnell-Hinzufügen (+)</item>
+        <item>Ruhigeres Wetter-Popup mit klarerem Aufbau, kompakten Werten und manuellem Aktualisieren</item>
+        <item>Vollständiges Backup &amp; Wiederherstellen v2 mit derselben Einstellungs-Engine wie gespeicherte Themes</item>
+        <item>Zuverlässiges Wischen links/rechts am Startbildschirm, konsistente Ordnersymbole, Auto-Scroll im Drawer und versteckte Apps per exaktem Namen</item>
     </string-array>
 </resources>

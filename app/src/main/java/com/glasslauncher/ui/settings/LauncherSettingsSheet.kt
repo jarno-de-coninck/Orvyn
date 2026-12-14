@@ -193,6 +193,8 @@ fun LauncherSettingsSheet(
     onSetClockStyle: (ClockStyle) -> Unit,
     onSetClockSizeScale: (Float) -> Unit,
     onSetUse24HourClock: (Boolean) -> Unit,
+    onSetDepthClockEnabled: (Boolean) -> Unit,
+    onSetClockBold: (Boolean) -> Unit,
     onSetShowWeatherInHeader: (Boolean) -> Unit,
     onSetWeatherPosition: (WeatherPosition) -> Unit,
     onSetWeatherDetail: (com.glasslauncher.data.model.WeatherDetail) -> Unit,
@@ -667,13 +669,21 @@ fun LauncherSettingsSheet(
                                     if (style == ClockStyle.HIDDEN) {
                                         Text(stringResource(R.string.state_off), color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp)
                                     } else {
-                                        com.glasslauncher.ui.home.ClockFace(style, 9, 41, settings.use24HourClock, accent, settings.font.toFontFamily(), baseSizeSp = 22f)
+                                        com.glasslauncher.ui.home.ClockFace(style, 9, 41, settings.use24HourClock, accent, settings.font.toFontFamily(), baseSizeSp = 22f, bold = settings.clockBold)
                                     }
                                 }
                                 SettingsSectionCard(stringResource(R.string.clock_title)) {
                                     if (settings.clockStyle != ClockStyle.HIDDEN) {
                                         SettingSliderRow(stringResource(R.string.clock_size), stringResource(R.string.percent_value, (settings.clockSizeScale * 100).roundToInt()), settings.clockSizeScale, 0.75f..1.35f, accent, onSetClockSizeScale)
                                         SettingSwitchRow(stringResource(R.string.clock_24h), settings.use24HourClock, accent, onSetUse24HourClock)
+                                        SettingSwitchRow(stringResource(R.string.clock_bold), settings.clockBold, accent, onSetClockBold)
+                                        SettingSwitchRow(
+                                            label = stringResource(R.string.clock_depth),
+                                            subtitle = stringResource(R.string.clock_depth_hint),
+                                            checked = settings.depthClockEnabled,
+                                            accent = accent,
+                                            onCheckedChange = onSetDepthClockEnabled
+                                        )
                                     }
                                 }
                                 SettingsSectionCard(stringResource(R.string.date_title)) {
@@ -1120,13 +1130,33 @@ private fun SettingSwitchRow(
     checked: Boolean,
     accent: Color,
     onCheckedChange: (Boolean) -> Unit
+) = SettingSwitchRow(
+    label = label,
+    subtitle = null,
+    checked = checked,
+    accent = accent,
+    onCheckedChange = onCheckedChange
+)
+
+@Composable
+private fun SettingSwitchRow(
+    label: String,
+    subtitle: String?,
+    checked: Boolean,
+    accent: Color,
+    onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) }.padding(vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.weight(1f))
+        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(label, fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.92f))
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, fontSize = 11.sp, color = Color.White.copy(alpha = 0.54f), lineHeight = 14.sp)
+            }
+        }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
