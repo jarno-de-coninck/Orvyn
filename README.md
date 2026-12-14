@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Orvyn Launcher" width="100%" />
+  <img src="docs/images/banner.png?v=148" alt="Orvyn Launcher" width="100%" />
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/showcase.png" alt="Orvyn Launcher Real Screenshots" width="100%" />
+  <img src="docs/images/showcase.png?v=148" alt="Orvyn Launcher Real Screenshots" width="100%" />
 </p>
 
 ## Why Orvyn
