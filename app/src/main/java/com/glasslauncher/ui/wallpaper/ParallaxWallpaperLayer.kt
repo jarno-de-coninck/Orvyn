@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
@@ -78,10 +77,12 @@ fun ParallaxWallpaperLayer(
         WallpaperMemoryCache.cachedBitmaps
     } else null
 
-    val bitmaps by produceState(initialValue = initialCached, key1 = cacheKey) {
-        if (useSystemWallpaper || themeArtwork != null) {
-            value = null
-        } else if (value == null) {
+    val bitmapState = androidx.compose.runtime.remember(cacheKey) {
+        androidx.compose.runtime.mutableStateOf(initialCached)
+    }
+    val bitmaps by bitmapState
+    androidx.compose.runtime.LaunchedEffect(cacheKey) {
+        if (!useSystemWallpaper && themeArtwork == null && bitmapState.value == null) {
             val pathArg = if (wallpaperPath == "__STOCK__") null else wallpaperPath
             val loaded = withContext(Dispatchers.IO) {
                 loadWallpaperAndBlur(context, pathArg)
@@ -90,7 +91,7 @@ fun ParallaxWallpaperLayer(
                 WallpaperMemoryCache.cachedKey = cacheKey
                 WallpaperMemoryCache.cachedBitmaps = loaded
             }
-            value = loaded
+            bitmapState.value = loaded
         }
     }
 

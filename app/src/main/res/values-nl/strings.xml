@@ -184,7 +184,13 @@
     <string name="icon_style_duotone">Duotoon</string>
     <string name="icon_style_gameboy_lcd">Zak-lcd</string>
     <string name="icon_style_glass">Matglas</string>
+    <string name="icon_style_clay_3d">3D Klei</string>
+    <string name="icon_style_color_glass">Kleurrijk Glas</string>
     <string name="icon_style_glyph">Alleen symbool</string>
+    <string name="icon_style_holo_prism">Holo Prisma</string>
+    <string name="icon_style_lightning">Bliksem</string>
+    <string name="icon_style_liquid_chrome">Vloeibaar Chroom</string>
+    <string name="icon_style_oil_paint">Olieverf</string>
     <string name="icon_style_keycap">Toetsdop</string>
     <string name="icon_style_monochrome">Zwart-wit</string>
     <string name="icon_style_original">Originele kleur</string>
@@ -211,6 +217,11 @@
     <string name="layout_on_home">Wat op het startscherm staat</string>
     <string name="layout_row_spacing">Regelafstand</string>
     <string name="layout_spacing">Ruimte</string>
+    <string name="layout_style_icon_dock">Icoondock</string>
+    <string name="layout_style_list">Enkele lijst</string>
+    <string name="layout_style_text_only">Alleen tekst</string>
+    <string name="layout_style_title">App-indeling</string>
+    <string name="layout_style_two_column">Twee kolommen</string>
     <string name="layout_top_space">Ruimte bovenaan</string>
     <string name="loc_approximate">Geschatte locatie</string>
     <string name="loc_fixed_city">%1$s (vaste stad)</string>
@@ -282,10 +293,10 @@
     <string name="ob_usage_on">Gebruikstoegang aan</string>
     <string name="ob_wallpaper">Wijzig je achtergrond</string>
     <string name="ob_wallpaper_hint">Optioneel. Orvyn gebruikt je Android-achtergrond. Een foto die je hier kiest, wordt je achtergrond</string>
-    <string name="ob_welcome_body">Een minimalistische launcher voor één hand, met matglas, 25 thema\'s, eigen pictogrammen, live ruimte-instellingen en direct zoeken.</string>
+    <string name="ob_welcome_body">Een minimalistische launcher voor één hand, met matglas, 40 thema\'s, eigen iconen, Live Studio en direct zoeken.</string>
     <string name="ob_chip_icons">Eigen iconen</string>
     <string name="ob_chip_languages">4 talen</string>
-    <string name="ob_chip_themes">25 thema\'s</string>
+    <string name="ob_chip_themes">40 thema\'s</string>
     <string name="ob_welcome_title">Welkom bij Orvyn</string>
     <string name="percent_value">%1$d%%</string>
     <string name="permissions_a11y">Toegankelijkheidsservice</string>
@@ -295,7 +306,7 @@
     <string name="popup_folder">Pop-upmap</string>
     <string name="preview_active">Actief thema</string>
     <string name="preview_apply">%1$s toepassen</string>
-    <string name="preview_include_wallpaper">Achtergrond van het thema meenemen</string>
+    <string name="preview_include_wallpaper">Thema-achtergrond</string>
     <string name="preview_keep_wallpaper">Mijn huidige achtergrond houden</string>
     <string name="preview_song_meta">Neon Coast · 1:42</string>
     <string name="preview_song_title">Night Drive</string>
@@ -365,6 +376,66 @@
     <string name="tagline_city_night">Verlichte ramen · Vette klok · Goud duotoon</string>
     <string name="tagline_crimson_kyoto">Rode maan · Gestapelde klok · Duotoon-cirkels</string>
     <string name="tagline_crystal_pebble">Helder druppelglas · Minimale klok</string>
+    <string name="tagline_cathedral_prism">Glas-in-lood · Holo ruiten</string>
+    <string name="tagline_frutiger_aero">Glanzende bubbels · Kleurrijk glas</string>
+    <string name="tagline_gallery_impasto">Olieverfstreken · Schreefposter</string>
+    <string name="tagline_high_voltage">Bliksemstorm · Elektrische gloed</string>
+    <string name="tagline_liquid_mercury">Vloeibaar chroom · Omlijnde klok</string>
+    <string name="tagline_soft_clay">Zachte 3D-klei · Woordklok</string>
+    <string name="tagline_alpine_twilight">Schemerpieken · Spiegelmeer</string>
+    <string name="tagline_tokyo_rain_bokeh">Regenglas · Lichtgevend bokeh</string>
+    <string name="tagline_golden_hour_coast">Warme zonsondergang · Olieverf</string>
+    <string name="tagline_misty_pine_forest">Mistig dennenbos · Strakke tekst</string>
+    <string name="tagline_velvet_northern_sky">Melkwegnacht · Vloeibaar chroom</string>
+    <string name="tagline_sunlit_travertine">Zonnige kalksteen · Raamschaduw</string>
+    <string name="studio_title">Live Studio</string>
+    <string name="studio_subtitle">Tik op voorbeeld</string>
+    <string name="studio_menu_subtitle">Zie elke wijziging direct</string>
+    <string name="studio_open_pill">Live aanpassen</string>
+    <string name="studio_alignment">Uitlijning</string>
+    <string name="studio_tab_layout">Indeling</string>
+    <string name="studio_tab_clock">Klok</string>
+    <string name="studio_tab_icons">Iconen</string>
+    <string name="studio_tab_font">Lettertype</string>
+    <string name="studio_tab_glass">Glas</string>
+    <string name="studio_tab_media">Media</string>
+    <string name="studio_tab_themes">Thema\'s</string>
+    <string name="studio_filter_all">Alle</string>
+    <string name="studio_filter_realistic">Realistisch</string>
+    <string name="studio_filter_signature">Uniek</string>
+    <string name="studio_filter_classic">Klassiek</string>
+    <string name="studio_clock_top_pad">Bovenruimte klok</string>
+    <string name="studio_widget_gap">Ruimte klok tot widget</string>
+    <string name="studio_apps_gap">Ruimte widget tot apps</string>
+    <string name="studio_reset_spacing">Afstanden herstellen</string>
+    <string name="icon_style_lux_dark">Lux Donker</string>
+    <string name="icon_style_linebit">Gekleurde Lijn</string>
+    <string name="icon_style_pure_line">Witte Lijn</string>
+    <string name="icon_style_pastel_soft">Zacht Pastel</string>
+    <string name="icon_color_auto">Auto</string>
+    <string name="icon_color_brand">App</string>
+    <string name="icon_color_accent">Accent</string>
+    <string name="icon_color_white">Wit</string>
+    <string name="icons_fine_tune">Iconen verfijnen</string>
+    <string name="icons_symbol_color">Symboolkleur</string>
+    <string name="icons_tile_opacity">Tegeldekking</string>
+    <string name="icons_symbol_size">Symboolgrootte</string>
+    <string name="layout_label_bold">Vette appnamen</string>
+    <string name="layout_label_caps">Hoofdletters</string>
+    <string name="media_style_compact_pill">Zwevende Pil</string>
+    <string name="media_style_tape_deck">Cassettedeck</string>
+    <string name="media_style_minimal_wave">Minimale Golf</string>
+    <string name="wm_card_battery">Batterij</string>
+    <string name="wm_card_note">Snelle Notitie</string>
+    <string name="wm_card_focus">Focustimer</string>
+    <string name="widget_battery_level">Batterij %1$d%%</string>
+    <string name="widget_battery_charging">Opladen · %1$d%%</string>
+    <string name="widget_storage_free">%1$d GB vrij</string>
+    <string name="widget_note_empty">Snelle notitie</string>
+    <string name="widget_note_hint">Schrijf een korte notitie…</string>
+    <string name="widget_note_tap">Tik om te bewerken</string>
+    <string name="widget_focus_ready">Focustimer · Tik om te starten</string>
+    <string name="widget_focus_running">Focus actief · Tik voor pauze</string>
     <string name="tagline_cyber_terminal">Monoklok · Crt-fosforvierkanten</string>
     <string name="tagline_deep_orbit">Planeet met ringen · Getinte glazen cirkels</string>
     <string name="tagline_dot_grid">Ruitjespapier · Monoklok · Papieren tegels</string>
@@ -506,10 +577,14 @@
         <item>vijf voor|{h}|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Diepte-effect voor de klok achter je achtergrondonderwerp en een vetgedrukte klok-optie voor elke klokstijl</item>
-        <item>Agenda-pop-up gegroepeerd per dag met tikbare dagkoppen, Nu-markering en snel toevoegen (+)</item>
-        <item>Rustigere weer-pop-up met schonere indeling, compacte gegevens en handmatig vernieuwen</item>
-        <item>Volledige back-up en herstel v2 die dezelfde instellingen-engine deelt met opgeslagen thema\'s</item>
-        <item>Betrouwbaar naar links/rechts vegen op het startscherm, consistente map-iconen, automatisch scrollen en verborgen apps openen op exacte naam</item>
+        <item>Live Studio: pas indeling, afstanden, klok, iconen, lettertype, glas, media en thema\'s live aan over je echte achtergrond</item>
+        <item>40 ingebouwde thema\'s met 15 nieuwe realistische en unieke stijlen, 4 startschermindelingen en eigen klokuitlijning</item>
+        <item>3 nieuwe muziekspelers (6 totaal): Cassette Deck met albumhoes, Minimal Wave met sleepbare equalizer-tijdlijn en Floating Pill</item>
+        <item>3 nieuwe ingebouwde matglas-widgets: Batterij, Snelle notitie en Focustimer</item>
+        <item>26 icoonstijlen waaronder Lux Dark, Gekleurde lijn, Witte lijn, Zacht pastel en scherp Kleurglas, plus eigen symboolkleur, -grootte, dekking en naamstijl</item>
+        <item>Vergrendelscherm-achtergrond op Android 14 hersteld en live-achtergrondvoorbeelden in Instellingen opgeschoond</item>
     </string-array>
+    <string name="tagline_solar_drift">Abrikozenzon · Paarse duinen</string>
+    <string name="tagline_jade_contours">Mintgroene hoogtelijnen</string>
+    <string name="tagline_lunar_tide">Indigozee bij maanlicht</string>
 </resources>

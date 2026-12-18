@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import com.glasslauncher.ui.settings.LOOK_PRESETS
 import com.glasslauncher.ui.settings.PresetArtwork
 import com.glasslauncher.ui.settings.drawPresetWallpaper
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,7 @@ object PresetWallpaperRenderer {
             canvas = Canvas(image),
             size = Size(w.toFloat(), h.toFloat())
         ) {
-            drawPresetWallpaper(artwork)
+            drawPresetWallpaper(artwork, LOOK_PRESETS.first { it.artwork == artwork }.accentColor)
         }
         return image.asAndroidBitmap()
     }

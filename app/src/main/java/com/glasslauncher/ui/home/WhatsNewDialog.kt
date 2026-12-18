@@ -49,8 +49,19 @@ internal data class ChangelogEntry(
 
 internal val CHANGELOG_ENTRIES = listOf(
     ChangelogEntry(
-        version = "v1.4.8",
+        version = "v1.4.9",
         highlightsRes = com.glasslauncher.R.array.whats_new_latest,
+        highlights = listOf(
+            "Live Studio: customize layout, spacing, clock, icons, font, glass, media, and themes with a true 1:1 preview over your live wallpaper",
+            "40 built-in themes with 15 new realistic atmospheric and signature looks, 4 Home app layouts, and independent clock alignment",
+            "3 new music player styles (6 total): Cassette Deck with album-art label, Minimal Wave with draggable equalizer timeline, and Floating Pill",
+            "3 new built-in Liquid Glass widgets (Battery, Quick Note, Focus Timer) in the Widget Stack",
+            "26 icon styles including Lux Dark, Colored Line, White Line, Soft Pastel, sharper Colorful Glass, and live symbol color, size, opacity, and label styling",
+            "Fixed Lock Screen wallpaper setting on Android 14 and removed stale orb backdrops from Settings previews when using a live wallpaper"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.4.8",
         highlights = listOf(
             "Depth-effect clock behind your wallpaper subject and a Bold clock toggle for every clock style",
             "Day-grouped upcoming calendar popup with tappable day headers, live Now highlights, and quick-add (+)",
@@ -203,7 +214,7 @@ fun WhatsNewOverlay(
             cornerRadius = GlassDialogTokens.CornerRadius,
             blurRadius = GlassDialogTokens.blurRadius(settings),
             tintColor = Color(settings.palette.tintArgb),
-            tintAlpha = GlassDialogTokens.tintAlpha(settings),
+            tintAlpha = (settings.glassTintAlpha + 0.32f).coerceIn(0.36f, 0.62f),
             specularAlpha = settings.specularBorderAlpha,
             tiltXProvider = tiltXProvider,
             tiltYProvider = tiltYProvider,

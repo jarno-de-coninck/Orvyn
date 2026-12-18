@@ -184,7 +184,13 @@
     <string name="icon_style_duotone">Bichromie</string>
     <string name="icon_style_gameboy_lcd">LCD de poche</string>
     <string name="icon_style_glass">Verre dépoli</string>
+    <string name="icon_style_clay_3d">Argile 3D</string>
+    <string name="icon_style_color_glass">Verre coloré</string>
     <string name="icon_style_glyph">Symbole seul</string>
+    <string name="icon_style_holo_prism">Prisme Holo</string>
+    <string name="icon_style_lightning">Éclair</string>
+    <string name="icon_style_liquid_chrome">Chrome liquide</string>
+    <string name="icon_style_oil_paint">Peinture à l\'huile</string>
     <string name="icon_style_keycap">Touche de clavier</string>
     <string name="icon_style_monochrome">Encre monochrome</string>
     <string name="icon_style_original">Couleur d\'origine</string>
@@ -211,6 +217,11 @@
     <string name="layout_on_home">Ce qui s\'affiche sur l\'accueil</string>
     <string name="layout_row_spacing">Espacement des lignes</string>
     <string name="layout_spacing">Espacement</string>
+    <string name="layout_style_icon_dock">Dock d\'icônes</string>
+    <string name="layout_style_list">Liste simple</string>
+    <string name="layout_style_text_only">Texte seul</string>
+    <string name="layout_style_title">Disposition des apps</string>
+    <string name="layout_style_two_column">Deux colonnes</string>
     <string name="layout_top_space">Espace en haut</string>
     <string name="loc_approximate">Position approximative</string>
     <string name="loc_fixed_city">%1$s (ville fixe)</string>
@@ -282,10 +293,10 @@
     <string name="ob_usage_on">Accès à l\'utilisation activé</string>
     <string name="ob_wallpaper">Changez votre fond d\'écran</string>
     <string name="ob_wallpaper_hint">Facultatif. Orvyn utilise votre fond d\'écran Android. Une photo choisie ici devient votre fond</string>
-    <string name="ob_welcome_body">Un lanceur minimaliste à une main, avec verre dépoli, 25 thèmes, icônes personnalisées, espacement en direct et recherche instantanée.</string>
+    <string name="ob_welcome_body">Un lanceur minimaliste à une main, avec verre dépoli, 40 thèmes, icônes perso, Studio en direct et recherche instantanée.</string>
     <string name="ob_chip_icons">Icônes perso</string>
     <string name="ob_chip_languages">4 langues</string>
-    <string name="ob_chip_themes">25 thèmes</string>
+    <string name="ob_chip_themes">40 thèmes</string>
     <string name="ob_welcome_title">Bienvenue dans Orvyn</string>
     <string name="percent_value">%1$d %%</string>
     <string name="permissions_a11y">Service d\'accessibilité</string>
@@ -295,7 +306,7 @@
     <string name="popup_folder">Dossier contextuel</string>
     <string name="preview_active">Thème actif</string>
     <string name="preview_apply">Appliquer %1$s</string>
-    <string name="preview_include_wallpaper">Inclure le fond d\'écran du thème</string>
+    <string name="preview_include_wallpaper">Fond du thème</string>
     <string name="preview_keep_wallpaper">Garder mon fond d\'écran actuel</string>
     <string name="preview_song_meta">Neon Coast · 1:42</string>
     <string name="preview_song_title">Night Drive</string>
@@ -365,6 +376,66 @@
     <string name="tagline_city_night">Fenêtres éclairées · Horloge grasse · Bichromie dorée</string>
     <string name="tagline_crimson_kyoto">Lune rouge · Horloge empilée · Cercles bichromes</string>
     <string name="tagline_crystal_pebble">Verre goutte limpide · Horloge minimale</string>
+    <string name="tagline_cathedral_prism">Vitrail · Losanges holo</string>
+    <string name="tagline_frutiger_aero">Bulles brillantes · Verre coloré</string>
+    <string name="tagline_gallery_impasto">Coups de pinceau · Affiche serif</string>
+    <string name="tagline_high_voltage">Éclairs d\'orage · Lueur électrique</string>
+    <string name="tagline_liquid_mercury">Chrome liquide · Horloge contour</string>
+    <string name="tagline_soft_clay">Argile 3D douce · Horloge en lettres</string>
+    <string name="tagline_alpine_twilight">Sommets bleutés · Lac miroir</string>
+    <string name="tagline_tokyo_rain_bokeh">Vitre sous la pluie · Bokeh lumineux</string>
+    <string name="tagline_golden_hour_coast">Mer au couchant · Touches à l\'huile</string>
+    <string name="tagline_misty_pine_forest">Pins dans la brume · Texte épuré</string>
+    <string name="tagline_velvet_northern_sky">Voie lactée · Chrome liquide</string>
+    <string name="tagline_sunlit_travertine">Pierre ensoleillée · Ombres douces</string>
+    <string name="studio_title">Studio en direct</string>
+    <string name="studio_subtitle">Touchez l\'aperçu</string>
+    <string name="studio_menu_subtitle">Aperçu en direct</string>
+    <string name="studio_open_pill">Personnaliser</string>
+    <string name="studio_alignment">Alignement</string>
+    <string name="studio_tab_layout">Disposition</string>
+    <string name="studio_tab_clock">Horloge</string>
+    <string name="studio_tab_icons">Icônes</string>
+    <string name="studio_tab_font">Police</string>
+    <string name="studio_tab_glass">Verre</string>
+    <string name="studio_tab_media">Média</string>
+    <string name="studio_tab_themes">Thèmes</string>
+    <string name="studio_filter_all">Tous</string>
+    <string name="studio_filter_realistic">Réaliste</string>
+    <string name="studio_filter_signature">Signature</string>
+    <string name="studio_filter_classic">Classique</string>
+    <string name="studio_clock_top_pad">Marge haute horloge</string>
+    <string name="studio_widget_gap">Espace horloge-widget</string>
+    <string name="studio_apps_gap">Espace widget-apps</string>
+    <string name="studio_reset_spacing">Réinitialiser les marges</string>
+    <string name="icon_style_lux_dark">Lux Sombre</string>
+    <string name="icon_style_linebit">Ligne Couleur</string>
+    <string name="icon_style_pure_line">Ligne Blanche</string>
+    <string name="icon_style_pastel_soft">Pastel Doux</string>
+    <string name="icon_color_auto">Auto</string>
+    <string name="icon_color_brand">App</string>
+    <string name="icon_color_accent">Accent</string>
+    <string name="icon_color_white">Blanc</string>
+    <string name="icons_fine_tune">Affiner les icônes</string>
+    <string name="icons_symbol_color">Couleur du symbole</string>
+    <string name="icons_tile_opacity">Opacité du fond</string>
+    <string name="icons_symbol_size">Taille du symbole</string>
+    <string name="layout_label_bold">Noms en gras</string>
+    <string name="layout_label_caps">Noms en majuscules</string>
+    <string name="media_style_compact_pill">Pilule Flottante</string>
+    <string name="media_style_tape_deck">Platine Cassette</string>
+    <string name="media_style_minimal_wave">Onde Minimale</string>
+    <string name="wm_card_battery">Batterie</string>
+    <string name="wm_card_note">Note Rapide</string>
+    <string name="wm_card_focus">Minuteur Focus</string>
+    <string name="widget_battery_level">Batterie %1$d%%</string>
+    <string name="widget_battery_charging">En charge · %1$d%%</string>
+    <string name="widget_storage_free">%1$d Go libres</string>
+    <string name="widget_note_empty">Note rapide</string>
+    <string name="widget_note_hint">Écrivez une note…</string>
+    <string name="widget_note_tap">Touchez pour modifier</string>
+    <string name="widget_focus_ready">Minuteur focus · Lancer</string>
+    <string name="widget_focus_running">En cours · Mettre en pause</string>
     <string name="tagline_cyber_terminal">Horloge mono · Carrés phosphore CRT</string>
     <string name="tagline_deep_orbit">Planète à anneaux · Cercles de verre teinté</string>
     <string name="tagline_dot_grid">Papier d\'ingénieur · Horloge mono · Tuiles papier</string>
@@ -506,10 +577,14 @@
         <item>{h}|moins cinq|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Horloge à effet de profondeur derrière le sujet du fond d\'écran et option Horloge en gras pour chaque style</item>
-        <item>Fenêtre d\'agenda groupée par jour avec en-têtes cliquables, badge En cours et ajout rapide (+)</item>
-        <item>Fenêtre météo plus calme avec mise en page épurée, statistiques en ligne et actualisation manuelle</item>
-        <item>Sauvegarde et restauration complète v2 partageant le même moteur de paramètres que les thèmes enregistrés</item>
-        <item>Balayage gauche/droite fiable sur l\'accueil, icônes de dossier cohérentes, défilement auto du tiroir et ouverture des apps masquées par nom exact</item>
+        <item>Studio en direct : réglez disposition, marges, horloge, icônes, police, verre, média et thèmes en direct sur votre fond d\'écran animé</item>
+        <item>40 thèmes intégrés dont 15 nouveaux looks réalistes et signature, 4 dispositions d\'accueil et alignement d\'horloge indépendant</item>
+        <item>3 nouveaux lecteurs audio (6 au total) : Cassette avec pochette, Onde minimale avec égaliseur tactile et Pilule flottante</item>
+        <item>3 nouveaux widgets verre dépoli : Batterie, Note rapide et Minuteur Focus</item>
+        <item>26 styles d\'icônes dont Lux Dark, Ligne colorée, Ligne blanche, Pastel doux et Verre coloré affiné, plus réglages couleur, taille, opacité et titres</item>
+        <item>Correction du fond d\'écran verrouillé sur Android 14 et aperçu plus propre dans les réglages avec fond d\'écran animé</item>
     </string-array>
+    <string name="tagline_solar_drift">Soleil abricot · Dunes pourpres</string>
+    <string name="tagline_jade_contours">Courbes de niveau menthe</string>
+    <string name="tagline_lunar_tide">Mer indigo au clair de lune</string>
 </resources>

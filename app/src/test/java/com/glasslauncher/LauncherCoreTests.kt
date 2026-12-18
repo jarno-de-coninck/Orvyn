@@ -1,5 +1,6 @@
 package com.glasslauncher
 
+import com.glasslauncher.ui.settings.applyTo
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.SwipeDownAction
 import com.glasslauncher.data.model.WeatherPosition
@@ -12,6 +13,7 @@ import com.glasslauncher.data.model.CalendarEventInfo
 import com.glasslauncher.data.model.ClockStyle
 import com.glasslauncher.data.model.GlassPalette
 import com.glasslauncher.data.model.HomeAlignment
+import com.glasslauncher.data.model.HomeLayoutStyle
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
@@ -37,6 +39,7 @@ import com.glasslauncher.ui.home.windowBlurRadiusPx
 import com.glasslauncher.ui.home.weatherExtraLabel
 import com.glasslauncher.ui.home.reorderSteps
 import com.glasslauncher.system.customIconFileName
+import com.glasslauncher.system.fallbackBrandColor
 import com.glasslauncher.data.repository.paletteFromWallpaperColors
 import com.glasslauncher.data.repository.luminanceOf
 import com.glasslauncher.data.repository.LiveWeatherInfo
@@ -49,6 +52,8 @@ import com.glasslauncher.data.repository.keysToClear
 import com.glasslauncher.ui.home.clockTimeText
 import com.glasslauncher.ui.home.clockWords
 import com.glasslauncher.ui.home.resolveClockWeight
+import com.glasslauncher.data.model.applyTo
+import com.glasslauncher.data.model.toSnapshot
 import com.glasslauncher.ui.settings.PresetArtwork
 import com.glasslauncher.data.model.DateStyle
 import com.glasslauncher.ui.glass.glassBaseAlpha
@@ -427,9 +432,73 @@ class LauncherCoreTests {
 
     @Test
     fun `every built-in wallpaper has its own theme`() {
-        assertEquals(25, PresetArtwork.entries.size)
+        assertEquals(40, PresetArtwork.entries.size)
+        assertEquals(PresetArtwork.entries.size, LOOK_PRESETS.size)
+        for (preset in LOOK_PRESETS) {
+            val applied = preset.applyTo(com.glasslauncher.data.model.LauncherSettings())
+            assertEquals(listOf(preset), LOOK_PRESETS.filter { it.applyTo(applied) == applied })
+        }
         assertEquals(LOOK_PRESETS.size, LOOK_PRESETS.map { it.name }.toSet().size)
         assertEquals(PresetArtwork.entries.toSet(), LOOK_PRESETS.map { it.artwork }.toSet())
+    }
+
+    @Test
+    fun `live studio exposes all visual customization tabs`() {
+        val tabs = com.glasslauncher.ui.settings.StudioTab.entries
+        assertEquals(7, tabs.size)
+        assertEquals(tabs.size, tabs.map { it.labelRes }.toSet().size)
+    }
+
+    @Test
+    fun `morphological glyph outline hollows solid icons and keeps edges crisp`() {
+        val w = 24
+        val h = 24
+        val alpha = IntArray(w * h)
+        // Solid 12x12 filled square centered at (6..17, 6..17)
+        for (y in 6..17) {
+            for (x in 6..17) {
+                alpha[y * w + x] = 255
+            }
+        }
+        val outline = com.glasslauncher.system.extractOutlineAlpha(alpha, w, h, radius = 2)
+        // Deep center must be hollow (0)
+        assertEquals(0, outline[12 * w + 12])
+        // Far outside must remain transparent (0)
+        assertEquals(0, outline[0])
+        // Border pixel must be crisp opaque (255)
+        assertEquals(255, outline[6 * w + 12])
+        assertEquals(255, outline[12 * w + 6])
+    }
+
+    @Test
+    fun `new icon styles, fine-tune settings, media styles, and widgets round-trip cleanly`() {
+        assertEquals(6, com.glasslauncher.data.model.MediaPlayerStyle.entries.size)
+        assertEquals(7, com.glasslauncher.data.model.WidgetType.entries.size)
+        assertTrue(com.glasslauncher.data.model.IconFilterStyle.entries.containsAll(
+            listOf(
+                com.glasslauncher.data.model.IconFilterStyle.LUX_DARK,
+                com.glasslauncher.data.model.IconFilterStyle.LINEBIT,
+                com.glasslauncher.data.model.IconFilterStyle.PURE_LINE,
+                com.glasslauncher.data.model.IconFilterStyle.PASTEL_SOFT
+            )
+        ))
+        val custom = com.glasslauncher.data.model.LauncherSettings(
+            iconFilterStyle = com.glasslauncher.data.model.IconFilterStyle.LUX_DARK,
+            iconBgAlpha = 0.55f,
+            iconGlyphScale = 1.15f,
+            iconColorMode = com.glasslauncher.data.model.IconColorMode.ACCENT,
+            appLabelBold = true,
+            appLabelUppercase = true,
+            mediaPlayerStyle = com.glasslauncher.data.model.MediaPlayerStyle.TAPE_DECK
+        )
+        val restored = custom.toSnapshot().applyTo(com.glasslauncher.data.model.LauncherSettings(), visualOnly = true)
+        assertEquals(com.glasslauncher.data.model.IconFilterStyle.LUX_DARK, restored.iconFilterStyle)
+        assertEquals(0.55f, restored.iconBgAlpha, 0.001f)
+        assertEquals(1.15f, restored.iconGlyphScale, 0.001f)
+        assertEquals(com.glasslauncher.data.model.IconColorMode.ACCENT, restored.iconColorMode)
+        assertTrue(restored.appLabelBold)
+        assertTrue(restored.appLabelUppercase)
+        assertEquals(com.glasslauncher.data.model.MediaPlayerStyle.TAPE_DECK, restored.mediaPlayerStyle)
     }
 
     @Test
@@ -550,6 +619,7 @@ class LauncherCoreTests {
             use24HourClock = false,
             depthClockEnabled = true,
             clockBold = true,
+            clockAlignment = HomeAlignment.CENTER,
             showDateInHeader = false,
             showWeatherInHeader = true,
             weatherPosition = WeatherPosition.INLINE,
@@ -570,6 +640,7 @@ class LauncherCoreTests {
             appLabelSizeSp = 18,
             appListSpacingDp = 10,
             homeAlignment = HomeAlignment.CENTER,
+            homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
             clockTopPaddingDp = 52,
             widgetGapDp = 20,
             homeTopSpacerDp = 16,
@@ -790,5 +861,39 @@ class LauncherCoreTests {
         assertFalse(isFramelessFolderStyle(IconFilterStyle.GLASS))
         assertFalse(isFramelessFolderStyle(IconFilterStyle.KEYCAP))
         assertFalse(isFramelessFolderStyle(IconFilterStyle.DUOTONE))
+    }
+
+    @Test
+    fun `built-in themes cover all 4 home layout styles and all 3 clock alignments`() {
+        assertEquals(HomeLayoutStyle.entries.toSet(), LOOK_PRESETS.map { it.homeLayoutStyle }.toSet())
+        assertEquals(HomeAlignment.entries.toSet(), LOOK_PRESETS.map { it.clockAlignment }.toSet())
+    }
+
+    @Test
+    fun `procedural icon styles include new tactile looks and deterministic brand fallback colors`() {
+        val required = setOf(
+            IconFilterStyle.COLOR_GLASS,
+            IconFilterStyle.LIGHTNING,
+            IconFilterStyle.OIL_PAINT,
+            IconFilterStyle.LIQUID_CHROME,
+            IconFilterStyle.CLAY_3D,
+            IconFilterStyle.HOLO_PRISM
+        )
+        assertTrue(IconFilterStyle.entries.containsAll(required))
+        val c1 = fallbackBrandColor("com.example.alpha")
+        val c2 = fallbackBrandColor("com.example.alpha")
+        assertEquals(c1, c2)
+        assertEquals(0xFF000000L, c1 and 0xFF000000L)
+    }
+
+    @Test
+    fun `active wallpaper preview skips stale history for live or external wallpapers`() {
+        assertTrue(com.glasslauncher.data.repository.shouldUseHistoryWallpaper(isLiveWallpaper = false, currentSystemWallpaperId = 42, lastAppliedWallpaperId = 42))
+        // Live wallpaper active: never show old static history photo
+        assertFalse(com.glasslauncher.data.repository.shouldUseHistoryWallpaper(isLiveWallpaper = true, currentSystemWallpaperId = 42, lastAppliedWallpaperId = 42))
+        // System wallpaper changed outside Orvyn
+        assertFalse(com.glasslauncher.data.repository.shouldUseHistoryWallpaper(isLiveWallpaper = false, currentSystemWallpaperId = 43, lastAppliedWallpaperId = 42))
+        // No wallpaper applied via Orvyn yet
+        assertFalse(com.glasslauncher.data.repository.shouldUseHistoryWallpaper(isLiveWallpaper = false, currentSystemWallpaperId = 42, lastAppliedWallpaperId = -1))
     }
 }

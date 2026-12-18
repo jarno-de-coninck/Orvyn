@@ -185,7 +185,13 @@
     <string name="icon_style_duotone">Duotone</string>
     <string name="icon_style_gameboy_lcd">Pocket LCD</string>
     <string name="icon_style_glass">Frosted Glass</string>
+    <string name="icon_style_clay_3d">3D Clay</string>
+    <string name="icon_style_color_glass">Colorful Glass</string>
     <string name="icon_style_glyph">Glyph Only</string>
+    <string name="icon_style_holo_prism">Iridescent Holo</string>
+    <string name="icon_style_lightning">Lightning</string>
+    <string name="icon_style_liquid_chrome">Liquid Chrome</string>
+    <string name="icon_style_oil_paint">Oil Paint</string>
     <string name="icon_style_keycap">Hardware Keycap</string>
     <string name="icon_style_monochrome">Monochrome Ink</string>
     <string name="icon_style_original">Original Color</string>
@@ -212,6 +218,11 @@
     <string name="layout_on_home">What shows on Home</string>
     <string name="layout_row_spacing">Row spacing</string>
     <string name="layout_spacing">Spacing</string>
+    <string name="layout_style_icon_dock">Icon dock</string>
+    <string name="layout_style_list">Single list</string>
+    <string name="layout_style_text_only">Text only</string>
+    <string name="layout_style_title">App layout</string>
+    <string name="layout_style_two_column">Two columns</string>
     <string name="layout_top_space">Space at the top</string>
     <string name="loc_approximate">Approximate location</string>
     <string name="loc_fixed_city">%1$s (fixed city)</string>
@@ -283,10 +294,10 @@
     <string name="ob_usage_on">Usage access on</string>
     <string name="ob_wallpaper">Change your wallpaper</string>
     <string name="ob_wallpaper_hint">Optional. Orvyn uses your Android wallpaper. A photo picked here becomes your wallpaper</string>
-    <string name="ob_welcome_body">A minimal, one-handed launcher with frosted glass, 25 themes, custom icons, live spacing controls, and instant search.</string>
+    <string name="ob_welcome_body">A minimal, one-handed launcher with frosted glass, 40 themes, custom icons, Live Studio, and instant search.</string>
     <string name="ob_chip_icons">Custom icons</string>
     <string name="ob_chip_languages">4 languages</string>
-    <string name="ob_chip_themes">25 themes</string>
+    <string name="ob_chip_themes">40 themes</string>
     <string name="ob_welcome_title">Welcome to Orvyn</string>
     <string name="percent_value">%1$d%%</string>
     <string name="permissions_a11y">Accessibility service</string>
@@ -296,7 +307,7 @@
     <string name="popup_folder">Pop-up folder</string>
     <string name="preview_active">Active theme</string>
     <string name="preview_apply">Apply %1$s</string>
-    <string name="preview_include_wallpaper">Include full-screen theme wallpaper</string>
+    <string name="preview_include_wallpaper">Use theme wallpaper</string>
     <string name="preview_keep_wallpaper">Keep my current wallpaper</string>
     <string name="preview_song_meta">Neon Coast · 1:42</string>
     <string name="preview_song_title">Night Drive</string>
@@ -366,6 +377,66 @@
     <string name="tagline_city_night">Lit windows · Bold clock · Gold duotone</string>
     <string name="tagline_crimson_kyoto">Red moon · Stacked clock · Duotone circles</string>
     <string name="tagline_crystal_pebble">Clear droplet glass · Minimal clock</string>
+    <string name="tagline_cathedral_prism">Stained glass · Holo diamonds</string>
+    <string name="tagline_frutiger_aero">Glossy bubbles · Colorful glass</string>
+    <string name="tagline_gallery_impasto">Oil brushstrokes · Serif poster</string>
+    <string name="tagline_high_voltage">Storm lightning · Electric glow</string>
+    <string name="tagline_liquid_mercury">Molten chrome · Outline clock</string>
+    <string name="tagline_soft_clay">Tactile 3D clay · Words clock</string>
+    <string name="tagline_alpine_twilight">Blue-hour peaks · Mirrored lake</string>
+    <string name="tagline_tokyo_rain_bokeh">Rainy city glass · Luminous bokeh</string>
+    <string name="tagline_golden_hour_coast">Warm sunset sea · Oil brushstrokes</string>
+    <string name="tagline_misty_pine_forest">Foggy evergreen ridges · Clean text</string>
+    <string name="tagline_velvet_northern_sky">Milky Way night · Liquid chrome</string>
+    <string name="tagline_sunlit_travertine">Sunlit limestone · Window shadows</string>
+    <string name="studio_title">Live Studio</string>
+    <string name="studio_subtitle">Tap preview to edit</string>
+    <string name="studio_menu_subtitle">Preview every change live</string>
+    <string name="studio_open_pill">Customize live</string>
+    <string name="studio_alignment">Alignment</string>
+    <string name="studio_tab_layout">Layout</string>
+    <string name="studio_tab_clock">Clock</string>
+    <string name="studio_tab_icons">Icons</string>
+    <string name="studio_tab_font">Font</string>
+    <string name="studio_tab_glass">Glass</string>
+    <string name="studio_tab_media">Media</string>
+    <string name="studio_tab_themes">Themes</string>
+    <string name="studio_filter_all">All</string>
+    <string name="studio_filter_realistic">Realistic</string>
+    <string name="studio_filter_signature">Signature</string>
+    <string name="studio_filter_classic">Classic</string>
+    <string name="studio_clock_top_pad">Clock top padding</string>
+    <string name="studio_widget_gap">Clock to widget gap</string>
+    <string name="studio_apps_gap">Widget to apps gap</string>
+    <string name="studio_reset_spacing">Reset spacing</string>
+    <string name="icon_style_lux_dark">Lux Dark</string>
+    <string name="icon_style_linebit">Colored Line</string>
+    <string name="icon_style_pure_line">White Line</string>
+    <string name="icon_style_pastel_soft">Soft Pastel</string>
+    <string name="icon_color_auto">Auto</string>
+    <string name="icon_color_brand">App</string>
+    <string name="icon_color_accent">Accent</string>
+    <string name="icon_color_white">White</string>
+    <string name="icons_fine_tune">Fine-tune icons</string>
+    <string name="icons_symbol_color">Symbol color</string>
+    <string name="icons_tile_opacity">Tile opacity</string>
+    <string name="icons_symbol_size">Symbol size</string>
+    <string name="layout_label_bold">Bold app names</string>
+    <string name="layout_label_caps">Uppercase app names</string>
+    <string name="media_style_compact_pill">Floating Pill</string>
+    <string name="media_style_tape_deck">Cassette Deck</string>
+    <string name="media_style_minimal_wave">Minimal Wave</string>
+    <string name="wm_card_battery">Battery</string>
+    <string name="wm_card_note">Quick Note</string>
+    <string name="wm_card_focus">Focus Timer</string>
+    <string name="widget_battery_level">Battery %1$d%%</string>
+    <string name="widget_battery_charging">Charging · %1$d%%</string>
+    <string name="widget_storage_free">%1$d GB free</string>
+    <string name="widget_note_empty">Quick note</string>
+    <string name="widget_note_hint">Write a short note…</string>
+    <string name="widget_note_tap">Tap to edit</string>
+    <string name="widget_focus_ready">Focus timer · Tap to start</string>
+    <string name="widget_focus_running">Focusing · Tap to pause</string>
     <string name="tagline_cyber_terminal">Mono clock · Phosphor CRT squares</string>
     <string name="tagline_deep_orbit">Ringed planet · Tinted glass circles</string>
     <string name="tagline_dot_grid">Engineer\'s paper · Mono clock · Paper tiles</string>
@@ -507,10 +578,14 @@
         <item>five to|{h}|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Depth-effect clock behind your wallpaper subject and a Bold clock toggle for every clock style</item>
-        <item>Day-grouped upcoming calendar popup with tappable day headers, live Now highlights, and quick-add (+)</item>
-        <item>Calmer weather popup with a cleaner hero layout, inline stats, and manual refresh</item>
-        <item>Full Backup &amp; Restore v2 sharing one atomic settings engine with Saved Themes</item>
-        <item>Reliable Home swipe left/right around apps, frameless folder styling, drawer auto-scroll, tap-to-copy answers, and exact-name hidden app search</item>
+        <item>Live Studio: customize layout, spacing, clock, icons, font, glass, media, and themes with a true 1:1 preview over your live wallpaper</item>
+        <item>40 built-in themes with 15 new realistic and signature looks, 4 Home app layouts, and independent clock alignment</item>
+        <item>3 new music player styles (6 total): Cassette Deck with album-art label, Minimal Wave with draggable equalizer timeline, and Floating Pill</item>
+        <item>3 new built-in Liquid Glass widgets: Battery, Quick Note, and Focus Timer</item>
+        <item>26 icon styles including Lux Dark, Colored Line, White Line, Soft Pastel, sharper Colorful Glass, plus live symbol color, size, opacity, and label controls</item>
+        <item>Fixed Lock Screen wallpaper updates on Android 14 and cleaned up live wallpaper previews in Settings</item>
     </string-array>
+    <string name="tagline_solar_drift">Apricot sun · Plum dunes</string>
+    <string name="tagline_jade_contours">Mint contour lines</string>
+    <string name="tagline_lunar_tide">Moonlit indigo sea</string>
 </resources>

@@ -14,6 +14,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.glasslauncher.data.model.ClockStyle
 import com.glasslauncher.data.model.GlassPalette
 import com.glasslauncher.data.model.HomeAlignment
+import com.glasslauncher.data.model.HomeLayoutStyle
+import com.glasslauncher.data.model.IconColorMode
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
@@ -53,6 +55,7 @@ class SettingsDataStore @Inject constructor(
         val USE_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
         val DEPTH_CLOCK_ENABLED = booleanPreferencesKey("depth_clock_enabled")
         val CLOCK_BOLD = booleanPreferencesKey("clock_bold")
+        val CLOCK_ALIGNMENT = stringPreferencesKey("clock_alignment")
         val SHOW_DATE_HEADER = booleanPreferencesKey("show_date_header")
         val SHOW_WEATHER_HEADER = booleanPreferencesKey("show_weather_header")
         val WEATHER_POSITION = stringPreferencesKey("weather_position")
@@ -68,10 +71,17 @@ class SettingsDataStore @Inject constructor(
         val ICON_PACK_PKG = stringPreferencesKey("icon_pack_pkg")
         val ICON_FILTER_STYLE = stringPreferencesKey("icon_filter_style")
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val ICON_BG_ALPHA = floatPreferencesKey("icon_bg_alpha")
+        val ICON_GLYPH_SCALE = floatPreferencesKey("icon_glyph_scale")
+        val ICON_COLOR_MODE = stringPreferencesKey("icon_color_mode")
         val ICON_SIZE_DP = intPreferencesKey("icon_size_dp")
         val APP_LABEL_SIZE_SP = intPreferencesKey("app_label_size_sp")
+        val APP_LABEL_BOLD = booleanPreferencesKey("app_label_bold")
+        val APP_LABEL_UPPERCASE = booleanPreferencesKey("app_label_uppercase")
         val APP_LIST_SPACING_DP = intPreferencesKey("app_list_spacing_dp")
+        val QUICK_NOTE = stringPreferencesKey("quick_note")
         val HOME_ALIGNMENT = stringPreferencesKey("home_alignment")
+        val HOME_LAYOUT_STYLE = stringPreferencesKey("home_layout_style")
         val CLOCK_TOP_PADDING_DP = intPreferencesKey("clock_top_padding_dp")
         val WIDGET_GAP_DP = intPreferencesKey("widget_gap_dp")
         val HOME_TOP_SPACER_DP = intPreferencesKey("home_top_spacer_dp")
@@ -123,6 +133,9 @@ class SettingsDataStore @Inject constructor(
             use24HourClock = prefs[Keys.USE_24H_CLOCK] ?: defaults.use24HourClock,
             depthClockEnabled = prefs[Keys.DEPTH_CLOCK_ENABLED] ?: defaults.depthClockEnabled,
             clockBold = prefs[Keys.CLOCK_BOLD] ?: defaults.clockBold,
+            clockAlignment = prefs[Keys.CLOCK_ALIGNMENT]?.let { name ->
+                runCatching { HomeAlignment.valueOf(name) }.getOrNull()
+            } ?: defaults.clockAlignment,
             showDateInHeader = prefs[Keys.SHOW_DATE_HEADER] ?: defaults.showDateInHeader,
             showWeatherInHeader = prefs[Keys.SHOW_WEATHER_HEADER] ?: defaults.showWeatherInHeader,
             weatherPosition = prefs[Keys.WEATHER_POSITION]?.let { name ->
@@ -152,18 +165,29 @@ class SettingsDataStore @Inject constructor(
             iconShape = prefs[Keys.ICON_SHAPE]?.let { name ->
                 runCatching { IconShapeStyle.valueOf(name) }.getOrNull()
             } ?: defaults.iconShape,
+            iconBgAlpha = (prefs[Keys.ICON_BG_ALPHA] ?: defaults.iconBgAlpha).coerceIn(0.20f, 1.0f),
+            iconGlyphScale = (prefs[Keys.ICON_GLYPH_SCALE] ?: defaults.iconGlyphScale).coerceIn(0.70f, 1.25f),
+            iconColorMode = prefs[Keys.ICON_COLOR_MODE]?.let { name ->
+                runCatching { IconColorMode.valueOf(name) }.getOrNull()
+            } ?: defaults.iconColorMode,
             iconSizeDp = prefs[Keys.ICON_SIZE_DP] ?: defaults.iconSizeDp,
             appLabelSizeSp = prefs[Keys.APP_LABEL_SIZE_SP] ?: defaults.appLabelSizeSp,
+            appLabelBold = prefs[Keys.APP_LABEL_BOLD] ?: defaults.appLabelBold,
+            appLabelUppercase = prefs[Keys.APP_LABEL_UPPERCASE] ?: defaults.appLabelUppercase,
             appListSpacingDp = prefs[Keys.APP_LIST_SPACING_DP] ?: defaults.appListSpacingDp,
             homeAlignment = prefs[Keys.HOME_ALIGNMENT]?.let { name ->
                 runCatching { HomeAlignment.valueOf(name) }.getOrNull()
             } ?: defaults.homeAlignment,
+            homeLayoutStyle = prefs[Keys.HOME_LAYOUT_STYLE]?.let { name ->
+                runCatching { HomeLayoutStyle.valueOf(name) }.getOrNull()
+            } ?: defaults.homeLayoutStyle,
             clockTopPaddingDp = prefs[Keys.CLOCK_TOP_PADDING_DP] ?: defaults.clockTopPaddingDp,
             widgetGapDp = prefs[Keys.WIDGET_GAP_DP] ?: defaults.widgetGapDp,
             homeTopSpacerDp = prefs[Keys.HOME_TOP_SPACER_DP] ?: defaults.homeTopSpacerDp,
             showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: defaults.showAppLabels,
             showNotificationPreviews = prefs[Keys.SHOW_NOTIFICATION_PREVIEWS] ?: defaults.showNotificationPreviews,
             hideMediaWhenIdle = prefs[Keys.HIDE_MEDIA_WHEN_IDLE] ?: defaults.hideMediaWhenIdle,
+            quickNote = prefs[Keys.QUICK_NOTE] ?: defaults.quickNote,
             hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK_ENABLED] ?: defaults.hapticFeedbackEnabled,
             swipeDownAction = prefs[Keys.SWIPE_DOWN_ACTION]?.let { name ->
                 runCatching { SwipeDownAction.valueOf(name) }.getOrNull()
@@ -210,6 +234,7 @@ class SettingsDataStore @Inject constructor(
             prefs[Keys.USE_24H_CLOCK] = settings.use24HourClock
             prefs[Keys.DEPTH_CLOCK_ENABLED] = settings.depthClockEnabled
             prefs[Keys.CLOCK_BOLD] = settings.clockBold
+            prefs[Keys.CLOCK_ALIGNMENT] = settings.clockAlignment.name
             prefs[Keys.SHOW_DATE_HEADER] = settings.showDateInHeader
             prefs[Keys.SHOW_WEATHER_HEADER] = settings.showWeatherInHeader
             prefs[Keys.WEATHER_POSITION] = settings.weatherPosition.name
@@ -233,10 +258,16 @@ class SettingsDataStore @Inject constructor(
             prefs[Keys.ICON_PACK_PKG] = settings.iconPackPackage.orEmpty()
             prefs[Keys.ICON_FILTER_STYLE] = settings.iconFilterStyle.name
             prefs[Keys.ICON_SHAPE] = settings.iconShape.name
+            prefs[Keys.ICON_BG_ALPHA] = settings.iconBgAlpha.coerceIn(0.20f, 1.0f)
+            prefs[Keys.ICON_GLYPH_SCALE] = settings.iconGlyphScale.coerceIn(0.70f, 1.25f)
+            prefs[Keys.ICON_COLOR_MODE] = settings.iconColorMode.name
             prefs[Keys.ICON_SIZE_DP] = settings.iconSizeDp
             prefs[Keys.APP_LABEL_SIZE_SP] = settings.appLabelSizeSp
+            prefs[Keys.APP_LABEL_BOLD] = settings.appLabelBold
+            prefs[Keys.APP_LABEL_UPPERCASE] = settings.appLabelUppercase
             prefs[Keys.APP_LIST_SPACING_DP] = settings.appListSpacingDp
             prefs[Keys.HOME_ALIGNMENT] = settings.homeAlignment.name
+            prefs[Keys.HOME_LAYOUT_STYLE] = settings.homeLayoutStyle.name
             prefs[Keys.CLOCK_TOP_PADDING_DP] = settings.clockTopPaddingDp
             prefs[Keys.WIDGET_GAP_DP] = settings.widgetGapDp
             prefs[Keys.HOME_TOP_SPACER_DP] = settings.homeTopSpacerDp
@@ -377,6 +408,10 @@ class SettingsDataStore @Inject constructor(
         context.settingsDataStore.edit { prefs -> prefs[Keys.CLOCK_BOLD] = bold }
     }
 
+    suspend fun updateClockAlignment(alignment: HomeAlignment) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.CLOCK_ALIGNMENT] = alignment.name }
+    }
+
     suspend fun updateShowWeatherInHeader(show: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.SHOW_WEATHER_HEADER] = show }
     }
@@ -431,6 +466,10 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun updateHomeAlignment(alignment: HomeAlignment) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.HOME_ALIGNMENT] = alignment.name }
+    }
+
+    suspend fun updateHomeLayoutStyle(style: HomeLayoutStyle) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.HOME_LAYOUT_STYLE] = style.name }
     }
 
     suspend fun updateHomeTopSpacerDp(dp: Int) {
@@ -518,5 +557,29 @@ class SettingsDataStore @Inject constructor(
                 prefs[Keys.CLOCK_LAUNCH_PKG] = packageName
             }
         }
+    }
+
+    suspend fun updateIconBgAlpha(alpha: Float) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.ICON_BG_ALPHA] = alpha.coerceIn(0.20f, 1.0f) }
+    }
+
+    suspend fun updateIconGlyphScale(scale: Float) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.ICON_GLYPH_SCALE] = scale.coerceIn(0.70f, 1.25f) }
+    }
+
+    suspend fun updateIconColorMode(mode: IconColorMode) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.ICON_COLOR_MODE] = mode.name }
+    }
+
+    suspend fun updateAppLabelBold(bold: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.APP_LABEL_BOLD] = bold }
+    }
+
+    suspend fun updateAppLabelUppercase(uppercase: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.APP_LABEL_UPPERCASE] = uppercase }
+    }
+
+    suspend fun updateQuickNote(note: String) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.QUICK_NOTE] = note.take(180) }
     }
 }

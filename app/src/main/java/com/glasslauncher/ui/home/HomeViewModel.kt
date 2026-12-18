@@ -1,5 +1,6 @@
 package com.glasslauncher.ui.home
 
+import com.glasslauncher.ui.settings.applyTo
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -436,6 +437,9 @@ class HomeViewModel @Inject constructor(
             _mostUsedPackages.value = appRepository.getMostUsedPackages()
             refreshPermissions()
             mediaSessionMonitor.attach()
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                wallpaperRepository.refreshActiveWallpaperState()
+            }
             // Auto-check GitHub Releases in the background every 30 minutes when returning to Home
             val now = System.currentTimeMillis()
             if (now - lastUpdateCheckMs > 30 * 60 * 1000L) {
@@ -862,7 +866,10 @@ class HomeViewModel @Inject constructor(
 
     fun saveCurrentTheme(name: String) {
         viewModelScope.launch {
-            val latestHomeWallpaper = wallpaperRepository.history.value.firstOrNull { it.home }?.file
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                wallpaperRepository.refreshActiveWallpaperState()
+            }
+            val latestHomeWallpaper = wallpaperRepository.activeHomeWallpaperFile.value
             savedThemeRepository.saveCurrentTheme(name, uiState.value.settings, latestHomeWallpaper)
         }
     }
@@ -897,6 +904,24 @@ class HomeViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             settingsDataStore.updateGlassStyle(blurDp, tintAlpha, specularAlpha, wallpaperDim, widgetHeightDp)
+        }
+    }
+
+    fun applyLookPreset(
+        preset: com.glasslauncher.ui.settings.LookPreset,
+        includeWallpaper: Boolean = true
+    ) {
+        viewModelScope.launch {
+            val current = uiState.value.settings
+            val updated = preset.applyTo(current)
+            iconPackManager.loadIconPack(null)
+            settingsDataStore.applySettings(updated)
+            if (includeWallpaper) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val bmp = com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer.render(context, preset.artwork)
+                    wallpaperRepository.applyBitmap(bmp, home = true, lock = false)
+                }
+            }
         }
     }
 
@@ -1038,6 +1063,14 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsDataStore.updateClockBold(bold) }
     }
 
+    fun setClockAlignment(alignment: com.glasslauncher.data.model.HomeAlignment) {
+        viewModelScope.launch { settingsDataStore.updateClockAlignment(alignment) }
+    }
+
+    fun setHomeLayoutStyle(style: com.glasslauncher.data.model.HomeLayoutStyle) {
+        viewModelScope.launch { settingsDataStore.updateHomeLayoutStyle(style) }
+    }
+
     fun setShowWeatherInHeader(show: Boolean) {
         viewModelScope.launch { settingsDataStore.updateShowWeatherInHeader(show) }
     }
@@ -1090,6 +1123,30 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsDataStore.updateAppLabelSizeSp(sizeSp) }
     }
 
+    fun setIconBgAlpha(alpha: Float) {
+        viewModelScope.launch { settingsDataStore.updateIconBgAlpha(alpha) }
+    }
+
+    fun setIconGlyphScale(scale: Float) {
+        viewModelScope.launch { settingsDataStore.updateIconGlyphScale(scale) }
+    }
+
+    fun setIconColorMode(mode: com.glasslauncher.data.model.IconColorMode) {
+        viewModelScope.launch { settingsDataStore.updateIconColorMode(mode) }
+    }
+
+    fun setAppLabelBold(bold: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateAppLabelBold(bold) }
+    }
+
+    fun setAppLabelUppercase(uppercase: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateAppLabelUppercase(uppercase) }
+    }
+
+    fun setQuickNote(note: String) {
+        viewModelScope.launch { settingsDataStore.updateQuickNote(note) }
+    }
+
     fun setHomeAlignment(alignment: com.glasslauncher.data.model.HomeAlignment) {
         viewModelScope.launch { settingsDataStore.updateHomeAlignment(alignment) }
     }
@@ -1138,6 +1195,9 @@ class HomeViewModel @Inject constructor(
 
     val wallpaperHistory: StateFlow<List<com.glasslauncher.data.repository.WallpaperHistoryItem>>
         get() = wallpaperRepository.history
+
+    val activeHomeWallpaperFile: StateFlow<java.io.File?>
+        get() = wallpaperRepository.activeHomeWallpaperFile
 
     fun onWallpaperPhotoChosen(uri: Uri, home: Boolean, lock: Boolean) {
         viewModelScope.launch {

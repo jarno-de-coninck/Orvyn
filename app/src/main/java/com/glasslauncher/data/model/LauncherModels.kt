@@ -40,7 +40,10 @@ enum class WidgetType {
     APP_WIDGET,
     BUILT_IN_MEDIA,
     BUILT_IN_WEATHER,
-    BUILT_IN_AGENDA
+    BUILT_IN_AGENDA,
+    BUILT_IN_BATTERY,
+    BUILT_IN_NOTE,
+    BUILT_IN_FOCUS
 }
 
 @Entity(tableName = "widget_stack")
@@ -64,11 +67,26 @@ data class GlassPalette(
 enum class MediaPlayerStyle(@StringRes val labelRes: Int) {
     VINYL_STRIP(R.string.media_style_vinyl_strip),
     CLASSIC_GLASS(R.string.media_style_classic_glass),
-    ALBUM_BACKDROP(R.string.media_style_album_backdrop)
+    ALBUM_BACKDROP(R.string.media_style_album_backdrop),
+    COMPACT_PILL(R.string.media_style_compact_pill),
+    TAPE_DECK(R.string.media_style_tape_deck),
+    MINIMAL_WAVE(R.string.media_style_minimal_wave)
+}
+
+enum class IconColorMode(@StringRes val labelRes: Int) {
+    AUTO(R.string.icon_color_auto),
+    BRAND(R.string.icon_color_brand),
+    ACCENT(R.string.icon_color_accent),
+    WHITE(R.string.icon_color_white)
 }
 
 enum class IconFilterStyle(@StringRes val labelRes: Int) {
     GLASS(R.string.icon_style_glass),
+    LUX_DARK(R.string.icon_style_lux_dark),
+    COLOR_GLASS(R.string.icon_style_color_glass),
+    LINEBIT(R.string.icon_style_linebit),
+    PURE_LINE(R.string.icon_style_pure_line),
+    PASTEL_SOFT(R.string.icon_style_pastel_soft),
     ORIGINAL(R.string.icon_style_original),
     MONOCHROME(R.string.icon_style_monochrome),
     KEYCAP(R.string.icon_style_keycap),
@@ -83,7 +101,12 @@ enum class IconFilterStyle(@StringRes val labelRes: Int) {
     TINTED(R.string.icon_style_tinted),
     DUOTONE(R.string.icon_style_duotone),
     OUTLINED(R.string.icon_style_outlined),
-    GLYPH(R.string.icon_style_glyph)
+    GLYPH(R.string.icon_style_glyph),
+    LIGHTNING(R.string.icon_style_lightning),
+    OIL_PAINT(R.string.icon_style_oil_paint),
+    LIQUID_CHROME(R.string.icon_style_liquid_chrome),
+    CLAY_3D(R.string.icon_style_clay_3d),
+    HOLO_PRISM(R.string.icon_style_holo_prism)
 }
 
 enum class IconShapeStyle(@StringRes val labelRes: Int) {
@@ -127,6 +150,13 @@ enum class HomeAlignment(@StringRes val labelRes: Int) {
     LEFT(R.string.align_left),
     CENTER(R.string.align_center),
     RIGHT(R.string.align_right)
+}
+
+enum class HomeLayoutStyle(@StringRes val labelRes: Int) {
+    LIST(R.string.layout_style_list),
+    TWO_COLUMN(R.string.layout_style_two_column),
+    ICON_DOCK(R.string.layout_style_icon_dock),
+    TEXT_ONLY(R.string.layout_style_text_only)
 }
 
 enum class SwipeDownAction(@StringRes val labelRes: Int) {
@@ -181,6 +211,8 @@ data class LauncherSettings(
     val depthClockEnabled: Boolean = false,
     /** Render every clock style in bold weight (and thicker outline stroke). */
     val clockBold: Boolean = false,
+    /** Independent horizontal alignment for the clock header. */
+    val clockAlignment: HomeAlignment = HomeAlignment.LEFT,
     val showDateInHeader: Boolean = true,
     val showWeatherInHeader: Boolean = true,
     val weatherPosition: WeatherPosition = WeatherPosition.RIGHT,
@@ -200,16 +232,23 @@ data class LauncherSettings(
     val iconPackPackage: String? = null,
     val iconFilterStyle: IconFilterStyle = IconFilterStyle.GLASS,
     val iconShape: IconShapeStyle = IconShapeStyle.PEBBLE,
+    val iconBgAlpha: Float = 1.0f,
+    val iconGlyphScale: Float = 1.0f,
+    val iconColorMode: IconColorMode = IconColorMode.AUTO,
     val iconSizeDp: Int = 38,
     val appLabelSizeSp: Int = 16,
+    val appLabelBold: Boolean = false,
+    val appLabelUppercase: Boolean = false,
     val appListSpacingDp: Int = 6,
     val homeAlignment: HomeAlignment = HomeAlignment.LEFT,
+    val homeLayoutStyle: HomeLayoutStyle = HomeLayoutStyle.LIST,
     val clockTopPaddingDp: Int = 38,
     val widgetGapDp: Int = 14,
     val homeTopSpacerDp: Int = 0,
     val showAppLabels: Boolean = true,
     val showNotificationPreviews: Boolean = true,
     val hideMediaWhenIdle: Boolean = true,
+    val quickNote: String = "",
     val hapticFeedbackEnabled: Boolean = true,
     val swipeDownAction: SwipeDownAction = SwipeDownAction.NOTIFICATIONS,
     val drawerAutoKeyboard: Boolean = false,

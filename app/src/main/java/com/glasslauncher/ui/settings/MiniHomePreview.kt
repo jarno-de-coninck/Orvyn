@@ -94,40 +94,53 @@ fun MiniHome(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
-                        Brush.radialGradient(
-                            listOf(accent.copy(alpha = 0.30f), Color(0xFF0B1018), Color(0xFF06080D)),
-                            center = Offset(700f, 120f),
-                            radius = 1100f
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = 0.28f),
+                                Color.Black.copy(alpha = 0.46f)
+                            )
                         )
                     )
             )
         }
+        val clockAlign = when (settings.clockAlignment) {
+            com.glasslauncher.data.model.HomeAlignment.LEFT -> Alignment.Start
+            com.glasslauncher.data.model.HomeAlignment.CENTER -> Alignment.CenterHorizontally
+            com.glasslauncher.data.model.HomeAlignment.RIGHT -> Alignment.End
+        }
+        val appAlign = when (settings.homeAlignment) {
+            com.glasslauncher.data.model.HomeAlignment.LEFT -> Alignment.Start
+            com.glasslauncher.data.model.HomeAlignment.CENTER -> Alignment.CenterHorizontally
+            com.glasslauncher.data.model.HomeAlignment.RIGHT -> Alignment.End
+        }
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 24.dp)) {
             if (parts.clock) {
-                if (settings.clockStyle != ClockStyle.HIDDEN) {
-                    ClockFace(
-                        style = settings.clockStyle,
-                        hour = 9,
-                        minute = 41,
-                        use24h = settings.use24HourClock,
-                        accent = accent,
-                        fontFamily = family,
-                        baseSizeSp = 48f * settings.clockSizeScale.coerceIn(0.75f, 1.35f),
-                        shadow = shadow,
-                        bold = settings.clockBold
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (settings.showDateInHeader) {
-                        Text(
-                            settings.dateStyle.label,
-                            color = Color.White.copy(alpha = 0.88f), fontSize = 16.sp, fontFamily = family
+                Column(horizontalAlignment = clockAlign, modifier = Modifier.fillMaxWidth()) {
+                    if (settings.clockStyle != ClockStyle.HIDDEN) {
+                        ClockFace(
+                            style = settings.clockStyle,
+                            hour = 9,
+                            minute = 41,
+                            use24h = settings.use24HourClock,
+                            accent = accent,
+                            fontFamily = family,
+                            baseSizeSp = 48f * settings.clockSizeScale.coerceIn(0.75f, 1.85f),
+                            shadow = shadow,
+                            bold = settings.clockBold
                         )
                     }
-                    if (settings.showWeatherInHeader) {
-                        Text("14°", color = Color.White.copy(alpha = 0.88f), fontSize = 16.sp, fontFamily = family)
-                        Text(androidx.compose.ui.res.stringResource(com.glasslauncher.R.string.rain_at, "15:00"), color = accent, fontSize = 14.sp, fontFamily = family)
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (settings.showDateInHeader) {
+                            Text(
+                                settings.dateStyle.label,
+                                color = Color.White.copy(alpha = 0.88f), fontSize = 16.sp, fontFamily = family
+                            )
+                        }
+                        if (settings.showWeatherInHeader) {
+                            Text("14°", color = Color.White.copy(alpha = 0.88f), fontSize = 16.sp, fontFamily = family)
+                            Text(androidx.compose.ui.res.stringResource(com.glasslauncher.R.string.rain_at, "15:00"), color = accent, fontSize = 14.sp, fontFamily = family)
+                        }
                     }
                 }
             }
@@ -142,29 +155,133 @@ fun MiniHome(
             }
             if (parts.apps) {
                 Spacer(Modifier.height(20.dp))
-                Column(verticalArrangement = Arrangement.spacedBy((settings.appListSpacingDp + 10).dp)) {
-                    previewApps.take(maxApps).forEach { app ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SquircleAppIcon(
-                                app = app,
-                                iconPackKey = settings.iconPackPackage,
-                                loadIcon = loadIcon,
-                                size = settings.iconSizeDp.dp,
-                                iconFilter = settings.iconFilterStyle,
-                                iconShape = settings.iconShape,
-                                cachedIconProvider = cachedIconProvider,
-                                accent = accent
-                            )
-                            if (settings.showAppLabels) {
-                                Spacer(Modifier.width(14.dp))
+                when (settings.homeLayoutStyle) {
+                    com.glasslauncher.data.model.HomeLayoutStyle.TWO_COLUMN -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            previewApps.take(maxApps.coerceAtLeast(4)).chunked(2).forEach { pair ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    pair.forEach { app ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .background(Color.White.copy(alpha = 0.08f))
+                                                .border(0.8.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        ) {
+                                            SquircleAppIcon(
+                                                app = app,
+                                                iconPackKey = settings.iconPackPackage,
+                                                loadIcon = loadIcon,
+                                                size = (settings.iconSizeDp - 4).coerceAtLeast(28).dp,
+                                                iconFilter = settings.iconFilterStyle,
+                                                iconShape = settings.iconShape,
+                                                cachedIconProvider = cachedIconProvider,
+                                                accent = accent
+                                            )
+                                            Text(
+                                                if (settings.appLabelUppercase) app.label.uppercase() else app.label,
+                                                color = Color.White.copy(alpha = 0.94f),
+                                                fontSize = (settings.appLabelSizeSp - 2).coerceAtLeast(12).sp,
+                                                fontWeight = if (settings.appLabelBold) FontWeight.Bold else FontWeight.Medium,
+                                                fontFamily = family,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+
+                    com.glasslauncher.data.model.HomeLayoutStyle.ICON_DOCK -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            previewApps.take(4).forEach { app ->
+                                SquircleAppIcon(
+                                    app = app,
+                                    iconPackKey = settings.iconPackPackage,
+                                    loadIcon = loadIcon,
+                                    size = (settings.iconSizeDp + 10).coerceAtMost(56).dp,
+                                    iconFilter = settings.iconFilterStyle,
+                                    iconShape = settings.iconShape,
+                                    cachedIconProvider = cachedIconProvider,
+                                    accent = accent
+                                )
+                            }
+                        }
+                    }
+
+                    com.glasslauncher.data.model.HomeLayoutStyle.TEXT_ONLY -> {
+                        Column(
+                            horizontalAlignment = appAlign,
+                            verticalArrangement = Arrangement.spacedBy((settings.appListSpacingDp + 10).dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            previewApps.take(maxApps).forEach { app ->
                                 Text(
-                                    app.label,
-                                    color = Color.White.copy(alpha = 0.95f),
-                                    fontSize = settings.appLabelSizeSp.sp,
+                                    if (settings.appLabelUppercase) app.label.uppercase() else app.label,
+                                    color = Color.White.copy(alpha = 0.96f),
+                                    fontSize = (settings.appLabelSizeSp + 4).sp,
+                                    fontWeight = if (settings.appLabelBold) FontWeight.Bold else FontWeight.Medium,
                                     fontFamily = family,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                        }
+                    }
+
+                    com.glasslauncher.data.model.HomeLayoutStyle.LIST -> {
+                        Column(
+                            horizontalAlignment = appAlign,
+                            verticalArrangement = Arrangement.spacedBy((settings.appListSpacingDp + 10).dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            previewApps.take(maxApps).forEach { app ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (settings.homeAlignment == com.glasslauncher.data.model.HomeAlignment.RIGHT && settings.showAppLabels) {
+                                        Text(
+                                            if (settings.appLabelUppercase) app.label.uppercase() else app.label,
+                                            color = Color.White.copy(alpha = 0.95f),
+                                            fontSize = settings.appLabelSizeSp.sp,
+                                            fontWeight = if (settings.appLabelBold) FontWeight.SemiBold else FontWeight.Normal,
+                                            fontFamily = family,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(Modifier.width(14.dp))
+                                    }
+                                    SquircleAppIcon(
+                                        app = app,
+                                        iconPackKey = settings.iconPackPackage,
+                                        loadIcon = loadIcon,
+                                        size = settings.iconSizeDp.dp,
+                                        iconFilter = settings.iconFilterStyle,
+                                        iconShape = settings.iconShape,
+                                        cachedIconProvider = cachedIconProvider,
+                                        accent = accent
+                                    )
+                                    if (settings.homeAlignment != com.glasslauncher.data.model.HomeAlignment.RIGHT && settings.showAppLabels) {
+                                        Spacer(Modifier.width(14.dp))
+                                        Text(
+                                            if (settings.appLabelUppercase) app.label.uppercase() else app.label,
+                                            color = Color.White.copy(alpha = 0.95f),
+                                            fontSize = settings.appLabelSizeSp.sp,
+                                            fontWeight = if (settings.appLabelBold) FontWeight.SemiBold else FontWeight.Normal,
+                                            fontFamily = family,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

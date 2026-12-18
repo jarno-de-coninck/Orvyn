@@ -1,10 +1,16 @@
 package com.glasslauncher.ui.widgets
 
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Environment
+import android.os.StatFs
 import com.glasslauncher.R
 import androidx.compose.ui.res.stringResource
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -50,22 +56,31 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Thunderstorm
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,12 +97,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -110,6 +127,8 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.absoluteValue
 
+private val LocalMediaPreviewInteractive = compositionLocalOf { true }
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WidgetStackCard(
@@ -129,7 +148,8 @@ fun WidgetStackCard(
     onOpenMusic: () -> Unit,
     onEnableMediaAccess: () -> Unit,
     onOpenCalendar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSaveQuickNote: (String) -> Unit = {}
 ) {
     val items = stackedWidgets.ifEmpty {
         listOf(WidgetStackItemEntity(id = -1, type = WidgetType.BUILT_IN_MEDIA, position = 0, label = "Media"))
@@ -199,6 +219,23 @@ fun WidgetStackCard(
                             accentColor = Color(settings.palette.accentArgb),
                             showCard = settings.mediaCardBackground,
                             onOpenCalendar = onOpenCalendar,
+                            onLongPress = onOpenWidgetManager
+                        )
+                        WidgetType.BUILT_IN_BATTERY -> CompactBatteryWidget(
+                            accentColor = Color(settings.palette.accentArgb),
+                            showCard = settings.mediaCardBackground,
+                            onLongPress = onOpenWidgetManager
+                        )
+                        WidgetType.BUILT_IN_NOTE -> CompactNoteWidget(
+                            noteText = settings.quickNote,
+                            accentColor = Color(settings.palette.accentArgb),
+                            showCard = settings.mediaCardBackground,
+                            onSaveNote = onSaveQuickNote,
+                            onLongPress = onOpenWidgetManager
+                        )
+                        WidgetType.BUILT_IN_FOCUS -> CompactFocusWidget(
+                            accentColor = Color(settings.palette.accentArgb),
+                            showCard = settings.mediaCardBackground,
                             onLongPress = onOpenWidgetManager
                         )
                         WidgetType.APP_WIDGET -> {
@@ -290,20 +327,22 @@ fun MediaStylePreview(
         )
     }
     Box(modifier = modifier.height(92.dp)) {
-        MediaWidgetHost(
-            mediaState = sample,
-            style = style,
-            showCard = showCard,
-            accentColor = accentColor,
-            onPlayPause = {},
-            onNext = {},
-            onPrev = {},
-            onSeek = {},
-            onScrubActiveChanged = {},
-            onCycleStyle = {},
-            onOpenMusic = {},
-            onEnableMediaAccess = {}
-        )
+        CompositionLocalProvider(LocalMediaPreviewInteractive provides false) {
+            MediaWidgetHost(
+                mediaState = sample,
+                style = style,
+                showCard = showCard,
+                accentColor = accentColor,
+                onPlayPause = {},
+                onNext = {},
+                onPrev = {},
+                onSeek = {},
+                onScrubActiveChanged = {},
+                onCycleStyle = {},
+                onOpenMusic = {},
+                onEnableMediaAccess = {}
+            )
+        }
     }
 }
 
@@ -367,15 +406,22 @@ private fun MediaWidgetHost(
         }
     }
 
+    val interactive = LocalMediaPreviewInteractive.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {
-                    if (!mediaState.hasNotificationAccess) onEnableMediaAccess()
-                    else onOpenMusic()
+            .then(
+                if (interactive) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (!mediaState.hasNotificationAccess) onEnableMediaAccess()
+                            else onOpenMusic()
+                        }
+                    )
+                } else {
+                    Modifier
                 }
             )
     ) {
@@ -456,6 +502,46 @@ private fun MediaWidgetHost(
                     onPrev = onPrev,
                     onSeekFraction = handleSeekCommit
                 )
+                MediaPlayerStyle.COMPACT_PILL -> CompactPillMediaLayout(
+                    mediaState = mediaState,
+                    progress = displayedProgress,
+                    accentColor = accentColor,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrev = onPrev
+                )
+                MediaPlayerStyle.TAPE_DECK -> TapeDeckMediaLayout(
+                    mediaState = mediaState,
+                    showCard = showCard,
+                    progress = displayedProgress,
+                    accentColor = accentColor,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrev = onPrev,
+                    onSeekFraction = handleSeekCommit
+                )
+                MediaPlayerStyle.MINIMAL_WAVE -> MinimalWaveMediaLayout(
+                    mediaState = mediaState,
+                    progress = displayedProgress,
+                    accentColor = accentColor,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrev = onPrev,
+                    onScrubStart = { frac ->
+                        isScrubbing = true
+                        onScrubActiveChanged(true)
+                        scrubFraction = frac
+                    },
+                    onScrubMove = { frac ->
+                        scrubFraction = frac
+                    },
+                    onScrubEnd = { finalFrac ->
+                        isScrubbing = false
+                        onScrubActiveChanged(false)
+                        handleSeekCommit(finalFrac)
+                    },
+                    onSeekFraction = handleSeekCommit
+                )
             }
         }
     }
@@ -518,52 +604,59 @@ private fun VinylStripMediaLayout(
     val latestOnScrubEnd by rememberUpdatedState(onScrubEnd)
     var scrubOriginFrac by remember { mutableFloatStateOf(-1f) }
 
+    val interactive = LocalMediaPreviewInteractive.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(mediaState.durationMs) {
-                var originFrac = 0f
-                var rawFrac = 0f
-                var snappedToOrigin = true
-                detectDragGesturesAfterLongPress(
-                    onDragStart = {
-                        if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
-                        scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        originFrac = latestProgress.coerceIn(0f, 1f)
-                        rawFrac = originFrac
-                        snappedToOrigin = true
-                        scrubOriginFrac = originFrac
-                        latestOnScrubStart(originFrac)
-                    },
-                    onDrag = { change, dragAmount ->
-                        if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
-                        change.consume()
-                        // Velocity-sensitive scrubbing: slow drag = pinpoint precision, fast drag = zips further
-                        val speedBoost = 1f + (kotlin.math.abs(dragAmount.x) / 12f).coerceAtMost(3.0f)
-                        val deltaFrac = (dragAmount.x * speedBoost) / (size.width.coerceAtLeast(1) * 0.9f)
-                        rawFrac = (rawFrac + deltaFrac).coerceIn(0f, 1f)
+            .then(
+                if (interactive) {
+                    Modifier.pointerInput(mediaState.durationMs) {
+                        var originFrac = 0f
+                        var rawFrac = 0f
+                        var snappedToOrigin = true
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
+                                scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                originFrac = latestProgress.coerceIn(0f, 1f)
+                                rawFrac = originFrac
+                                snappedToOrigin = true
+                                scrubOriginFrac = originFrac
+                                latestOnScrubStart(originFrac)
+                            },
+                            onDrag = { change, dragAmount ->
+                                if (mediaState.durationMs <= 0L) return@detectDragGesturesAfterLongPress
+                                change.consume()
+                                // Velocity-sensitive scrubbing: slow drag = pinpoint precision, fast drag = zips further
+                                val speedBoost = 1f + (kotlin.math.abs(dragAmount.x) / 12f).coerceAtMost(3.0f)
+                                val deltaFrac = (dragAmount.x * speedBoost) / (size.width.coerceAtLeast(1) * 0.9f)
+                                rawFrac = (rawFrac + deltaFrac).coerceIn(0f, 1f)
 
-                        // Magnetic snap-back detent when dragging back near where you started
-                        val nearOrigin = kotlin.math.abs(rawFrac - originFrac) < 0.032f
-                        if (nearOrigin && !snappedToOrigin) {
-                            snappedToOrigin = true
-                            scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        } else if (!nearOrigin && snappedToOrigin) {
-                            snappedToOrigin = false
-                        }
-                        val effectiveFrac = if (nearOrigin) originFrac else rawFrac
-                        latestOnScrubMove(effectiveFrac)
-                    },
-                    onDragEnd = {
-                        scrubOriginFrac = -1f
-                        latestOnScrubEnd(snappedToOrigin)
-                    },
-                    onDragCancel = {
-                        scrubOriginFrac = -1f
-                        latestOnScrubEnd(true)
+                                // Magnetic snap-back detent when dragging back near where you started
+                                val nearOrigin = kotlin.math.abs(rawFrac - originFrac) < 0.032f
+                                if (nearOrigin && !snappedToOrigin) {
+                                    snappedToOrigin = true
+                                    scrubView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                } else if (!nearOrigin && snappedToOrigin) {
+                                    snappedToOrigin = false
+                                }
+                                val effectiveFrac = if (nearOrigin) originFrac else rawFrac
+                                latestOnScrubMove(effectiveFrac)
+                            },
+                            onDragEnd = {
+                                scrubOriginFrac = -1f
+                                latestOnScrubEnd(snappedToOrigin)
+                            },
+                            onDragCancel = {
+                                scrubOriginFrac = -1f
+                                latestOnScrubEnd(true)
+                            }
+                        )
                     }
-                )
-            }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Row(
             modifier = Modifier
@@ -659,7 +752,7 @@ private fun VinylStripMediaLayout(
                 verticalArrangement = Arrangement.Center
             ) {
                 AnimatedContent(
-                    targetState = trackKey,
+                    targetState = mediaState.title to mediaState.artist,
                     transitionSpec = {
                         val dir = skipDirection
                         (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { dir * (it / 4) } +
@@ -668,10 +761,10 @@ private fun VinylStripMediaLayout(
                                 fadeOut(tween(160)))
                     },
                     label = "trackTextSwitch"
-                ) { _ ->
+                ) { (title, artist) ->
                     Column {
                         Text(
-                            text = (mediaState.title.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_nothing)),
+                            text = (title.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_nothing)),
                             style = TextStyle(
                                 color = Color.White,
                                 fontSize = 15.sp,
@@ -691,9 +784,9 @@ private fun VinylStripMediaLayout(
                             )
                         )
                         val artistLine = if (mediaState.durationMs > 0L) {
-                            stringResource(R.string.two_part, mediaState.artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open), formatTimeMs(livePositionMs))
+                            stringResource(R.string.two_part, artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open), formatTimeMs(livePositionMs))
                         } else {
-                            (mediaState.artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open))
+                            (artist.takeIf { it.isNotBlank() } ?: stringResource(R.string.media_tap_open))
                         }
                         Text(
                             text = artistLine,
@@ -1087,23 +1180,31 @@ private fun MediaSeekBarWithTimers(
         )
 
         // Inline scrubbable track
+        val interactive = LocalMediaPreviewInteractive.current
         Box(
             modifier = Modifier
                 .weight(1f)
                 .height(16.dp)
-                .pointerInput(durationMs) {
-                    detectTapGestures { offset ->
-                        val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        onSeekFraction(frac)
+                .then(
+                    if (interactive) {
+                        Modifier
+                            .pointerInput(durationMs) {
+                                detectTapGestures { offset ->
+                                    val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    onSeekFraction(frac)
+                                }
+                            }
+                            .pointerInput(durationMs) {
+                                detectHorizontalDragGestures { change, _ ->
+                                    change.consume()
+                                    val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    onSeekFraction(frac)
+                                }
+                            }
+                    } else {
+                        Modifier
                     }
-                }
-                .pointerInput(durationMs) {
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        onSeekFraction(frac)
-                    }
-                },
+                ),
             contentAlignment = Alignment.CenterStart
         ) {
             Box(
@@ -1223,13 +1324,19 @@ private fun BouncyPlayPauseButton(
             .clip(CircleShape)
             .background(Color.White.copy(alpha = bgAlpha))
             .border(1.dp, Color.White.copy(alpha = if (pressed) 0.65f else if (solidWhite) 0.95f else 0.32f), CircleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = null
-            ) {
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                onClick()
-            },
+            .then(
+                if (LocalMediaPreviewInteractive.current) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null
+                    ) {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        onClick()
+                    }
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         AnimatedContent(
@@ -1290,13 +1397,19 @@ private fun BouncyMediaButton(
             }
             .clip(CircleShape)
             .background(Color.White.copy(alpha = pressGlowAlpha))
-            .clickable(
-                interactionSource = interaction,
-                indication = null
-            ) {
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                onClick()
-            },
+            .then(
+                if (LocalMediaPreviewInteractive.current) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null
+                    ) {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        onClick()
+                    }
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -1610,6 +1723,754 @@ private fun CompactAgendaWidget(
                             blurRadius = 5f
                         )
                     )
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Music Player Style 4: Floating Pill - compact Dynamic-Island frosted capsule with mini artwork,
+ * animated accent equalizer bars, and tight transport controls.
+ */
+@Composable
+private fun CompactPillMediaLayout(
+    mediaState: MediaPlaybackState,
+    progress: Float,
+    accentColor: Color,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrev: () -> Unit
+) {
+    val eqTransition = rememberInfiniteTransition(label = "pillEq")
+    val eqPhase by eqTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.283185f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing)),
+        label = "pillEqPhase"
+    )
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .clip(CircleShape)
+                .background(Color(0xB80E121B))
+                .border(
+                    1.dp,
+                    Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.55f), Color.White.copy(alpha = 0.16f), accentColor.copy(alpha = 0.35f))),
+                    CircleShape
+                )
+                .padding(start = 8.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(accentColor.copy(alpha = 0.55f), Color(0xFF151923)))),
+                contentAlignment = Alignment.Center
+            ) {
+                val art = mediaState.albumArt
+                if (art != null) {
+                    Image(
+                        bitmap = art,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(Icons.Rounded.MusicNote, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                }
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawArc(
+                        color = accentColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                        useCenter = false,
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Canvas(modifier = Modifier.width(12.dp).height(10.dp)) {
+                        val barW = size.width / 5f
+                        for (i in 0 until 3) {
+                            val hFrac = if (mediaState.isPlaying) {
+                                0.32f + 0.68f * kotlin.math.abs(kotlin.math.sin(eqPhase + i * 1.3f))
+                            } else {
+                                listOf(0.45f, 0.80f, 0.55f)[i]
+                            }
+                            val bh = size.height * hFrac
+                            drawLine(
+                                color = accentColor,
+                                start = Offset(barW * (i * 2 + 0.5f), size.height),
+                                end = Offset(barW * (i * 2 + 0.5f), size.height - bh),
+                                strokeWidth = barW,
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
+                    Text(
+                        text = mediaState.title.ifBlank { stringResource(R.string.media_nothing) },
+                        color = Color.White,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (mediaState.artist.isNotBlank()) {
+                    Text(
+                        text = mediaState.artist,
+                        color = Color.White.copy(alpha = 0.68f),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                BouncyMediaButton(Icons.Rounded.SkipPrevious, stringResource(R.string.media_previous), 28.dp, 16.dp, onPrev)
+                BouncyPlayPauseButton(mediaState.isPlaying, 34.dp, solidWhite = false, onClick = onPlayPause)
+                BouncyMediaButton(Icons.Rounded.SkipNext, stringResource(R.string.media_next), 28.dp, 16.dp, onNext)
+            }
+        }
+    }
+}
+
+/**
+ * Music Player Style 5: Cassette Deck - custom-printed album-art cassette label behind a
+ * translucent dual-reel window with spinning sprocket hubs and scrubbable tape bar.
+ */
+@Composable
+private fun TapeDeckMediaLayout(
+    mediaState: MediaPlaybackState,
+    showCard: Boolean,
+    progress: Float,
+    accentColor: Color,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrev: () -> Unit,
+    onSeekFraction: (Float) -> Unit
+) {
+    val reelTransition = rememberInfiniteTransition(label = "tapeReel")
+    val reelDeg by reelTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing)),
+        label = "tapeReelDeg"
+    )
+    val rotation = if (mediaState.isPlaying) reelDeg else 0f
+    val interactive = LocalMediaPreviewInteractive.current
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .orvynWidgetCard(showCard)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Cassette shell with album artwork printed across the label & clear central reel window
+        Box(
+            modifier = Modifier
+                .width(92.dp)
+                .height(58.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Brush.linearGradient(listOf(accentColor.copy(alpha = 0.34f), Color(0xFF141824))))
+                .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+                .then(
+                    if (interactive) {
+                        Modifier.pointerInput(mediaState.durationMs) {
+                            detectTapGestures { offset ->
+                                onSeekFraction((offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+                            }
+                        }
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            // Album artwork printed as the cassette's sticker label
+            val art = mediaState.albumArt
+            if (art != null) {
+                Image(
+                    bitmap = art,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = 0.22f), Color.Black.copy(alpha = 0.44f), Color.Black.copy(alpha = 0.55f))
+                            )
+                        )
+                )
+            }
+            // Frosted translucent central cassette window framing the dual spinning reels
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 7.dp, vertical = 10.dp)
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color.Black.copy(alpha = 0.36f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(9.dp))
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(2) { reelIdx ->
+                        val outerRadiusScale = if (reelIdx == 0) (1f - progress * 0.25f) else (0.75f + progress * 0.25f)
+                        Canvas(
+                            modifier = Modifier
+                                .size(25.dp)
+                                .graphicsLayer { rotationZ = rotation }
+                        ) {
+                            val r = size.minDimension * 0.48f
+                            drawCircle(Color.White.copy(alpha = 0.16f), radius = r * outerRadiusScale)
+                            drawCircle(accentColor.copy(alpha = 0.90f), radius = r * 0.56f, style = Stroke(width = 1.8.dp.toPx()))
+                            for (spoke in 0 until 3) {
+                                val a = spoke * (2.0 * Math.PI / 3.0)
+                                drawLine(
+                                    color = Color.White.copy(alpha = 0.90f),
+                                    start = center,
+                                    end = Offset(center.x + (r * 0.52f * kotlin.math.cos(a)).toFloat(), center.y + (r * 0.52f * kotlin.math.sin(a)).toFloat()),
+                                    strokeWidth = 1.5.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                            drawCircle(Color(0xFF0A0D14), radius = r * 0.22f)
+                        }
+                    }
+                }
+            }
+            // Tape progress line along the bottom rim of the cassette
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp)
+                    .fillMaxWidth(0.76f)
+                    .height(2.5.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.22f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0.05f, 1f))
+                        .height(2.5.dp)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                )
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                text = mediaState.title.ifBlank { stringResource(R.string.media_nothing) },
+                color = Color.White,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (mediaState.artist.isNotBlank()) {
+                Text(
+                    text = mediaState.artist,
+                    color = Color.White.copy(alpha = 0.68f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            BouncyMediaButton(Icons.Rounded.SkipPrevious, stringResource(R.string.media_previous), 28.dp, 16.dp, onPrev)
+            BouncyPlayPauseButton(mediaState.isPlaying, 34.dp, solidWhite = true, onClick = onPlayPause)
+            BouncyMediaButton(Icons.Rounded.SkipNext, stringResource(R.string.media_next), 28.dp, 16.dp, onNext)
+        }
+    }
+}
+
+/**
+ * Music Player Style 6: Minimal Wave - frameless rounded-square album cover on the left,
+ * clean editorial title/controls on the right, and a draggable/tappable equalizer waveform timeline!
+ */
+@Composable
+private fun MinimalWaveMediaLayout(
+    mediaState: MediaPlaybackState,
+    progress: Float,
+    accentColor: Color,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrev: () -> Unit,
+    onScrubStart: (Float) -> Unit,
+    onScrubMove: (Float) -> Unit,
+    onScrubEnd: (Float) -> Unit,
+    onSeekFraction: (Float) -> Unit
+) {
+    val waveTransition = rememberInfiniteTransition(label = "waveAnim")
+    val wavePhase by waveTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.283185f,
+        animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing)),
+        label = "wavePhase"
+    )
+    val interactive = LocalMediaPreviewInteractive.current
+    val view = LocalView.current
+    var dragFrac by remember { mutableFloatStateOf(progress) }
+    var draggingWave by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Crisp rounded-square album cover on the left
+        Box(
+            modifier = Modifier
+                .size(62.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Brush.linearGradient(listOf(accentColor.copy(alpha = 0.42f), Color(0xFF151924))))
+                .border(0.9.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            val art = mediaState.albumArt
+            if (art != null) {
+                Image(
+                    bitmap = art,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(24.dp))
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = mediaState.title.ifBlank { stringResource(R.string.media_nothing) },
+                        style = TextStyle(
+                            color = Color.White,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 2f), 8f)
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (mediaState.artist.isNotBlank()) {
+                        Text(
+                            text = mediaState.artist,
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    BouncyMediaButton(Icons.Rounded.SkipPrevious, stringResource(R.string.media_previous), 28.dp, 17.dp, onPrev)
+                    BouncyPlayPauseButton(mediaState.isPlaying, 32.dp, solidWhite = false, onClick = onPlayPause)
+                    BouncyMediaButton(Icons.Rounded.SkipNext, stringResource(R.string.media_next), 28.dp, 17.dp, onNext)
+                }
+            }
+
+            // Interactive equalizer waveform timeline - tap OR drag smoothly to scrub anywhere in the song!
+            val shownProgress = if (draggingWave) dragFrac else progress.coerceIn(0f, 1f)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .then(
+                        if (interactive) {
+                            Modifier
+                                .pointerInput(mediaState.durationMs) {
+                                    detectTapGestures { offset ->
+                                        val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onSeekFraction(frac)
+                                    }
+                                }
+                                .pointerInput(mediaState.durationMs) {
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { offset ->
+                                            val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                            draggingWave = true
+                                            dragFrac = frac
+                                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                            onScrubStart(frac)
+                                        },
+                                        onHorizontalDrag = { change, _ ->
+                                            change.consume()
+                                            val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                            dragFrac = frac
+                                            onScrubMove(frac)
+                                        },
+                                        onDragEnd = {
+                                            draggingWave = false
+                                            onScrubEnd(dragFrac)
+                                        },
+                                        onDragCancel = {
+                                            draggingWave = false
+                                            onScrubEnd(progress.coerceIn(0f, 1f))
+                                        }
+                                    )
+                                }
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                val bars = 24
+                val step = size.width / bars
+                val barW = (step * 0.48f).coerceAtLeast(2.dp.toPx())
+                val activeIdx = (shownProgress * (bars - 1)).toInt().coerceIn(0, bars - 1)
+                for (i in 0 until bars) {
+                    val baseH = 0.26f + 0.64f * kotlin.math.abs(kotlin.math.sin(i * 0.78 + 0.4)).toFloat()
+                    val liveMod = if (mediaState.isPlaying && !draggingWave) {
+                        0.76f + 0.24f * kotlin.math.sin(wavePhase + i * 0.55f)
+                    } else if (draggingWave && i == activeIdx) {
+                        1.15f
+                    } else 1f
+                    val h = size.height * (baseH * liveMod).coerceIn(0.20f, 1f)
+                    val x = i * step + step * 0.5f
+                    val top = (size.height - h) * 0.5f
+                    val barColor = when {
+                        i == activeIdx && draggingWave -> Color.White
+                        i <= activeIdx -> accentColor
+                        else -> Color.White.copy(alpha = 0.26f)
+                    }
+                    drawLine(
+                        color = barColor,
+                        start = Offset(x, top),
+                        end = Offset(x, top + h),
+                        strokeWidth = if (i == activeIdx && draggingWave) barW * 1.25f else barW,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Built-In Widget 4: Battery & Device - live Android battery ring, charging indicator,
+ * battery temperature, and free internal storage in sleek Liquid Glass.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CompactBatteryWidget(
+    accentColor: Color,
+    showCard: Boolean,
+    onLongPress: () -> Unit
+) {
+    val context = LocalContext.current
+    var batteryPct by remember { mutableIntStateOf(100) }
+    var isCharging by remember { mutableStateOf(false) }
+    var tempC by remember { mutableFloatStateOf(0f) }
+    var freeGb by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            runCatching {
+                val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                if (intent != null) {
+                    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                    if (level >= 0) batteryPct = ((level * 100f) / scale).toInt().coerceIn(0, 100)
+                    val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                    isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+                    tempC = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f
+                }
+                val stat = StatFs(Environment.getDataDirectory().path)
+                freeGb = (stat.availableBlocksLong * stat.blockSizeLong) / (1024f * 1024f * 1024f)
+            }
+            delay(30_000L)
+        }
+    }
+
+    val ringColor = when {
+        isCharging -> Color(0xFF34D399)
+        batteryPct <= 20 -> Color(0xFFF87171)
+        else -> accentColor
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .orvynWidgetCard(showCard)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+                onLongClick = onLongPress
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawArc(Color.White.copy(alpha = 0.16f), -90f, 360f, false, style = Stroke(width = 4.dp.toPx()))
+                drawArc(
+                    color = ringColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * (batteryPct / 100f),
+                    useCenter = false,
+                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            Icon(
+                imageVector = if (isCharging) Icons.Rounded.Bolt else Icons.Rounded.BatteryChargingFull,
+                contentDescription = null,
+                tint = ringColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                text = if (isCharging) stringResource(R.string.widget_battery_charging, batteryPct) else stringResource(R.string.widget_battery_level, batteryPct),
+                color = Color.White,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val meta = buildString {
+                if (freeGb > 0f) append(stringResource(R.string.widget_storage_free, freeGb.toInt()))
+                if (tempC > 0f) {
+                    if (isNotEmpty()) append(" · ")
+                    append("${tempC.toInt()}°C")
+                }
+            }
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta,
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Built-In Widget 5: Quick Note - tap directly on Home to jot or update a short reminder,
+ * persisted automatically in SettingsDataStore.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CompactNoteWidget(
+    noteText: String,
+    accentColor: Color,
+    showCard: Boolean,
+    onSaveNote: (String) -> Unit,
+    onLongPress: () -> Unit
+) {
+    var editing by remember { mutableStateOf(false) }
+    var draft by remember(noteText) { mutableStateOf(noteText) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .orvynWidgetCard(showCard)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { editing = true },
+                onLongClick = onLongPress
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(accentColor.copy(alpha = 0.16f))
+                .border(0.8.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.EditNote, null, tint = accentColor, modifier = Modifier.size(19.dp))
+        }
+        if (editing) {
+            Box(modifier = Modifier.weight(1f)) {
+                if (draft.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.widget_note_hint),
+                        color = Color.White.copy(alpha = 0.48f),
+                        fontSize = 13.sp,
+                        maxLines = 1
+                    )
+                }
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it.take(160) },
+                    textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                    cursorBrush = SolidColor(accentColor),
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(accentColor)
+                    .clickable {
+                        onSaveNote(draft.trim())
+                        editing = false
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Check, stringResource(R.string.action_save), tint = Color(0xFF0A0D14), modifier = Modifier.size(16.dp))
+            }
+        } else {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(
+                    text = noteText.ifBlank { stringResource(R.string.widget_note_empty) },
+                    color = if (noteText.isBlank()) Color.White.copy(alpha = 0.65f) else Color.White,
+                    fontSize = 13.5.sp,
+                    fontWeight = if (noteText.isBlank()) FontWeight.Normal else FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.widget_note_tap),
+                    color = accentColor.copy(alpha = 0.80f),
+                    fontSize = 10.5.sp,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Built-In Widget 6: Focus Timer - 1-tap 25-minute Liquid Glass Pomodoro timer right on Home.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CompactFocusWidget(
+    accentColor: Color,
+    showCard: Boolean,
+    onLongPress: () -> Unit
+) {
+    val totalSeconds = 25 * 60
+    var remainingSec by remember { mutableIntStateOf(totalSeconds) }
+    var running by remember { mutableStateOf(false) }
+
+    LaunchedEffect(running) {
+        while (running && remainingSec > 0) {
+            delay(1000L)
+            remainingSec = (remainingSec - 1).coerceAtLeast(0)
+            if (remainingSec == 0) running = false
+        }
+    }
+
+    val progress = remainingSec.toFloat() / totalSeconds.toFloat()
+    val timeText = String.format(Locale.getDefault(), "%02d:%02d", remainingSec / 60, remainingSec % 60)
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .orvynWidgetCard(showCard)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { running = !running },
+                onLongClick = onLongPress
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawArc(Color.White.copy(alpha = 0.16f), -90f, 360f, false, style = Stroke(width = 3.5.dp.toPx()))
+                drawArc(
+                    color = accentColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress,
+                    useCenter = false,
+                    style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            Icon(Icons.Rounded.Timer, null, tint = accentColor, modifier = Modifier.size(18.dp))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                text = timeText,
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+            Text(
+                text = if (running) stringResource(R.string.widget_focus_running) else stringResource(R.string.widget_focus_ready),
+                color = Color.White.copy(alpha = 0.68f),
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .clickable {
+                        running = false
+                        remainingSec = totalSeconds
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Refresh, stringResource(R.string.action_reset), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(15.dp))
+            }
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(if (running) accentColor.copy(alpha = 0.28f) else accentColor)
+                    .clickable {
+                        if (remainingSec == 0) remainingSec = totalSeconds
+                        running = !running
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (running) stringResource(R.string.media_pause) else stringResource(R.string.media_play),
+                    tint = if (running) Color.White else Color(0xFF0A0D14),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

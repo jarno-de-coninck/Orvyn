@@ -64,10 +64,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.ClockStyle
+import com.glasslauncher.data.model.HomeAlignment
+import com.glasslauncher.data.model.HomeLayoutStyle
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
+import com.glasslauncher.data.model.MediaPlayerStyle
 import com.glasslauncher.system.LoadedAppIcon
 import com.glasslauncher.ui.home.SquircleAppIcon
 import com.glasslauncher.ui.theme.toFontFamily
@@ -102,7 +105,22 @@ enum class PresetArtwork {
     CHROME_WAVES,
     CITY_NIGHT,
     PRISM_BEAM,
-    POCKET_LCD
+    POCKET_LCD,
+    FRUTIGER_AERO,
+    LIQUID_MERCURY,
+    HIGH_VOLTAGE,
+    GALLERY_IMPASTO,
+    SOFT_CLAY,
+    CATHEDRAL_PRISM,
+    ALPINE_TWILIGHT,
+    TOKYO_RAIN_BOKEH,
+    GOLDEN_HOUR_COAST,
+    MISTY_PINE_FOREST,
+    VELVET_NORTHERN_SKY,
+    SUNLIT_TRAVERTINE,
+    SOLAR_DRIFT,
+    JADE_CONTOURS,
+    LUNAR_TIDE
 }
 
 /** Built-in wallpaper names shown in Settings. */
@@ -130,8 +148,44 @@ data class LookPreset(
     val artwork: PresetArtwork,
     val iconFilter: IconFilterStyle,
     val iconShape: IconShapeStyle,
-    val showAppLabels: Boolean = true
+    val showAppLabels: Boolean = true,
+    val homeLayoutStyle: HomeLayoutStyle = HomeLayoutStyle.LIST,
+    val homeAlignment: HomeAlignment = HomeAlignment.LEFT,
+    val clockAlignment: HomeAlignment = HomeAlignment.LEFT,
+    val clockSizeScale: Float = 1.0f,
+    val clockBold: Boolean = false,
+    val mediaPlayerStyle: MediaPlayerStyle = MediaPlayerStyle.VINYL_STRIP,
+    val mediaCardBackground: Boolean = true
 )
+
+fun LookPreset.applyTo(current: LauncherSettings): LauncherSettings {
+    val nextPalette = current.palette.copy(
+        tintArgb = this.surfaceTintColor.value.shr(32).toLong(),
+        accentArgb = this.accentColor.value.shr(32).toLong(),
+        isDarkWallpaper = true
+    )
+    return current.copy(
+        glassBlurRadiusDp = blurDp,
+        glassTintAlpha = tintAlpha,
+        specularBorderAlpha = specularAlpha,
+        wallpaperDimAlpha = dimAlpha,
+        font = font,
+        clockStyle = clockStyle,
+        clockSizeScale = clockSizeScale,
+        clockBold = clockBold,
+        clockAlignment = clockAlignment,
+        homeAlignment = homeAlignment,
+        homeLayoutStyle = homeLayoutStyle,
+        mediaPlayerStyle = mediaPlayerStyle,
+        mediaCardBackground = mediaCardBackground,
+        iconPackPackage = null,
+        iconFilterStyle = iconFilter,
+        iconShape = iconShape,
+        showAppLabels = showAppLabels,
+        autoWallpaperColors = false,
+        palette = nextPalette
+    )
+}
 
 val LOOK_PRESETS = listOf(
     LookPreset(
@@ -144,13 +198,207 @@ val LOOK_PRESETS = listOf(
         iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.PEBBLE
     ),
     LookPreset(
+        name = "Solar Drift",
+        taglineRes = com.glasslauncher.R.string.tagline_solar_drift,
+        blurDp = 16f, tintAlpha = 0.14f, specularAlpha = 0.48f, dimAlpha = 0.08f,
+        font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.OUTLINE,
+        accentColor = Color(0xFFFFAD77), surfaceTintColor = Color(0xFF30142D),
+        artwork = PresetArtwork.SOLAR_DRIFT,
+        iconFilter = IconFilterStyle.CYBER_NEON, iconShape = IconShapeStyle.CIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER, clockSizeScale = 1.32f,
+        mediaPlayerStyle = MediaPlayerStyle.TAPE_DECK
+    ),
+    LookPreset(
+        name = "Jade Contours",
+        taglineRes = com.glasslauncher.R.string.tagline_jade_contours,
+        blurDp = 16f, tintAlpha = 0.14f, specularAlpha = 0.48f, dimAlpha = 0.08f,
+        font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
+        accentColor = Color(0xFF84FAD2), surfaceTintColor = Color(0xFF082F2B),
+        artwork = PresetArtwork.JADE_CONTOURS,
+        iconFilter = IconFilterStyle.PURE_LINE, iconShape = IconShapeStyle.HEXAGON,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.RIGHT, clockSizeScale = 1.12f,
+        mediaPlayerStyle = MediaPlayerStyle.COMPACT_PILL
+    ),
+    LookPreset(
+        name = "Lunar Tide",
+        taglineRes = com.glasslauncher.R.string.tagline_lunar_tide,
+        blurDp = 16f, tintAlpha = 0.14f, specularAlpha = 0.48f, dimAlpha = 0.08f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.CLASSIC_SERIF,
+        accentColor = Color(0xFFBFD3FF), surfaceTintColor = Color(0xFF131D42),
+        artwork = PresetArtwork.LUNAR_TIDE,
+        iconFilter = IconFilterStyle.LUX_DARK, iconShape = IconShapeStyle.PEBBLE,
+        homeLayoutStyle = HomeLayoutStyle.LIST,
+        clockAlignment = HomeAlignment.LEFT, clockSizeScale = 1.24f,
+        mediaPlayerStyle = MediaPlayerStyle.MINIMAL_WAVE
+    ),
+    LookPreset(
+        name = "Alpine Twilight",
+        taglineRes = com.glasslauncher.R.string.tagline_alpine_twilight,
+        blurDp = 14f, tintAlpha = 0.10f, specularAlpha = 0.58f, dimAlpha = 0.08f,
+        font = LauncherFont.INTER, clockStyle = ClockStyle.MINIMAL_LIGHT,
+        accentColor = Color(0xFFFDA4AF), surfaceTintColor = Color(0xFF141B2D),
+        artwork = PresetArtwork.ALPINE_TWILIGHT,
+        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.SQUIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.40f,
+        mediaPlayerStyle = MediaPlayerStyle.ALBUM_BACKDROP
+    ),
+    LookPreset(
+        name = "Tokyo Rain Bokeh",
+        taglineRes = com.glasslauncher.R.string.tagline_tokyo_rain_bokeh,
+        blurDp = 16f, tintAlpha = 0.14f, specularAlpha = 0.64f, dimAlpha = 0.12f,
+        font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.SPLIT_ACCENT,
+        accentColor = Color(0xFFF59E0B), surfaceTintColor = Color(0xFF1A1020),
+        artwork = PresetArtwork.TOKYO_RAIN_BOKEH,
+        iconFilter = IconFilterStyle.COLOR_GLASS, iconShape = IconShapeStyle.SQUIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.LEFT,
+        clockBold = true,
+        mediaPlayerStyle = MediaPlayerStyle.VINYL_STRIP
+    ),
+    LookPreset(
+        name = "Golden Hour Coast",
+        taglineRes = com.glasslauncher.R.string.tagline_golden_hour_coast,
+        blurDp = 13f, tintAlpha = 0.12f, specularAlpha = 0.52f, dimAlpha = 0.10f,
+        font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
+        accentColor = Color(0xFFFBBF24), surfaceTintColor = Color(0xFF241612),
+        artwork = PresetArtwork.GOLDEN_HOUR_COAST,
+        iconFilter = IconFilterStyle.OIL_PAINT, iconShape = IconShapeStyle.ROUNDED_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.LIST,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.45f,
+        mediaPlayerStyle = MediaPlayerStyle.CLASSIC_GLASS
+    ),
+    LookPreset(
+        name = "Misty Pine Forest",
+        taglineRes = com.glasslauncher.R.string.tagline_misty_pine_forest,
+        blurDp = 11f, tintAlpha = 0.11f, specularAlpha = 0.44f, dimAlpha = 0.10f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.STACKED_VERTICAL,
+        accentColor = Color(0xFFA7F3D0), surfaceTintColor = Color(0xFF10201C),
+        artwork = PresetArtwork.MISTY_PINE_FOREST,
+        iconFilter = IconFilterStyle.CLAY_3D, iconShape = IconShapeStyle.LEAF,
+        homeLayoutStyle = HomeLayoutStyle.TEXT_ONLY,
+        clockAlignment = HomeAlignment.LEFT,
+        clockSizeScale = 1.25f,
+        mediaPlayerStyle = MediaPlayerStyle.CLASSIC_GLASS
+    ),
+    LookPreset(
+        name = "Velvet Northern Sky",
+        taglineRes = com.glasslauncher.R.string.tagline_velvet_northern_sky,
+        blurDp = 14f, tintAlpha = 0.12f, specularAlpha = 0.62f, dimAlpha = 0.08f,
+        font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.OUTLINE,
+        accentColor = Color(0xFF93C5FD), surfaceTintColor = Color(0xFF0B1224),
+        artwork = PresetArtwork.VELVET_NORTHERN_SKY,
+        iconFilter = IconFilterStyle.LIQUID_CHROME, iconShape = IconShapeStyle.CIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.45f,
+        clockBold = true,
+        mediaPlayerStyle = MediaPlayerStyle.VINYL_STRIP
+    ),
+    LookPreset(
+        name = "Sunlit Travertine",
+        taglineRes = com.glasslauncher.R.string.tagline_sunlit_travertine,
+        blurDp = 12f, tintAlpha = 0.16f, specularAlpha = 0.46f, dimAlpha = 0.14f,
+        font = LauncherFont.SORA, clockStyle = ClockStyle.WORDS,
+        accentColor = Color(0xFFE7D3B8), surfaceTintColor = Color(0xFF2B221B),
+        artwork = PresetArtwork.SUNLIT_TRAVERTINE,
+        iconFilter = IconFilterStyle.PAPER, iconShape = IconShapeStyle.PEBBLE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.RIGHT,
+        mediaPlayerStyle = MediaPlayerStyle.CLASSIC_GLASS
+    ),
+    LookPreset(
+        name = "Frutiger Aero",
+        taglineRes = com.glasslauncher.R.string.tagline_frutiger_aero,
+        blurDp = 16f, tintAlpha = 0.10f, specularAlpha = 0.70f, dimAlpha = 0.08f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.MINIMAL_LIGHT,
+        accentColor = Color(0xFF38BDF8), surfaceTintColor = Color(0xFF082F49),
+        artwork = PresetArtwork.FRUTIGER_AERO,
+        iconFilter = IconFilterStyle.COLOR_GLASS, iconShape = IconShapeStyle.CIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.35f
+    ),
+    LookPreset(
+        name = "Liquid Mercury",
+        taglineRes = com.glasslauncher.R.string.tagline_liquid_mercury,
+        blurDp = 14f, tintAlpha = 0.16f, specularAlpha = 0.78f, dimAlpha = 0.06f,
+        font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.OUTLINE,
+        accentColor = Color(0xFFE2E8F0), surfaceTintColor = Color(0xFF0F172A),
+        artwork = PresetArtwork.LIQUID_MERCURY,
+        iconFilter = IconFilterStyle.LIQUID_CHROME, iconShape = IconShapeStyle.PEBBLE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.45f,
+        clockBold = true,
+        mediaPlayerStyle = MediaPlayerStyle.CLASSIC_GLASS
+    ),
+    LookPreset(
+        name = "High Voltage",
+        taglineRes = com.glasslauncher.R.string.tagline_high_voltage,
+        blurDp = 10f, tintAlpha = 0.18f, specularAlpha = 0.72f, dimAlpha = 0.08f,
+        font = LauncherFont.SORA, clockStyle = ClockStyle.NEON_GLOW,
+        accentColor = Color(0xFF38BDF8), surfaceTintColor = Color(0xFF071024),
+        artwork = PresetArtwork.HIGH_VOLTAGE,
+        iconFilter = IconFilterStyle.LIGHTNING, iconShape = IconShapeStyle.HEXAGON,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.RIGHT,
+        clockBold = true,
+        mediaPlayerStyle = MediaPlayerStyle.ALBUM_BACKDROP
+    ),
+    LookPreset(
+        name = "Gallery Impasto",
+        taglineRes = com.glasslauncher.R.string.tagline_gallery_impasto,
+        blurDp = 14f, tintAlpha = 0.16f, specularAlpha = 0.44f, dimAlpha = 0.12f,
+        font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
+        accentColor = Color(0xFFF59E0B), surfaceTintColor = Color(0xFF1E1614),
+        artwork = PresetArtwork.GALLERY_IMPASTO,
+        iconFilter = IconFilterStyle.OIL_PAINT, iconShape = IconShapeStyle.SQUIRCLE,
+        homeAlignment = HomeAlignment.CENTER,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.50f
+    ),
+    LookPreset(
+        name = "Soft Clay",
+        taglineRes = com.glasslauncher.R.string.tagline_soft_clay,
+        blurDp = 16f, tintAlpha = 0.14f, specularAlpha = 0.42f, dimAlpha = 0.10f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.WORDS,
+        accentColor = Color(0xFFFDA4AF), surfaceTintColor = Color(0xFF1F1A1A),
+        artwork = PresetArtwork.SOFT_CLAY,
+        iconFilter = IconFilterStyle.CLAY_3D, iconShape = IconShapeStyle.ROUNDED_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        mediaCardBackground = false
+    ),
+    LookPreset(
+        name = "Cathedral Prism",
+        taglineRes = com.glasslauncher.R.string.tagline_cathedral_prism,
+        blurDp = 14f, tintAlpha = 0.16f, specularAlpha = 0.68f, dimAlpha = 0.10f,
+        font = LauncherFont.SORA, clockStyle = ClockStyle.SPLIT_ACCENT,
+        accentColor = Color(0xFFF472B6), surfaceTintColor = Color(0xFF140E26),
+        artwork = PresetArtwork.CATHEDRAL_PRISM,
+        iconFilter = IconFilterStyle.HOLO_PRISM, iconShape = IconShapeStyle.DIAMOND,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.40f,
+        clockBold = true
+    ),
+    LookPreset(
         name = "Synthwave 84",
         taglineRes = com.glasslauncher.R.string.tagline_synthwave_84,
         blurDp = 12f, tintAlpha = 0.18f, specularAlpha = 0.68f, dimAlpha = 0.10f,
         font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFFFF4D94), surfaceTintColor = Color(0xFF1A092B),
         artwork = PresetArtwork.SYNTHWAVE_SUN,
-        iconFilter = IconFilterStyle.CYBER_NEON, iconShape = IconShapeStyle.ROUNDED_SQUARE
+        iconFilter = IconFilterStyle.CYBER_NEON, iconShape = IconShapeStyle.ROUNDED_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.35f,
+        clockBold = true,
+        mediaPlayerStyle = MediaPlayerStyle.ALBUM_BACKDROP
     ),
     LookPreset(
         name = "Crimson Kyoto",
@@ -168,7 +416,10 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.MINIMAL_LIGHT,
         accentColor = Color(0xFF34D399), surfaceTintColor = Color(0xFF061B20),
         artwork = PresetArtwork.NORTHERN_AURORA,
-        iconFilter = IconFilterStyle.AURORA, iconShape = IconShapeStyle.PEBBLE
+        iconFilter = IconFilterStyle.AURORA, iconShape = IconShapeStyle.PEBBLE,
+        homeAlignment = HomeAlignment.RIGHT,
+        clockAlignment = HomeAlignment.RIGHT,
+        mediaPlayerStyle = MediaPlayerStyle.CLASSIC_GLASS
     ),
     LookPreset(
         name = "Topo Matte",
@@ -177,7 +428,10 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.INTER, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFF7DD3FC), surfaceTintColor = Color(0xFF101C28),
         artwork = PresetArtwork.TOPO_CONTOURS,
-        iconFilter = IconFilterStyle.GLYPH, iconShape = IconShapeStyle.SQUIRCLE
+        iconFilter = IconFilterStyle.GLYPH, iconShape = IconShapeStyle.SQUIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.TEXT_ONLY,
+        clockBold = true,
+        mediaCardBackground = false
     ),
     LookPreset(
         name = "Cyber Terminal",
@@ -186,7 +440,9 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
         accentColor = Color(0xFF4ADE80), surfaceTintColor = Color(0xFF04140B),
         artwork = PresetArtwork.CYBER_MATRIX,
-        iconFilter = IconFilterStyle.PHOSPHOR_CRT, iconShape = IconShapeStyle.SHARP_SQUARE
+        iconFilter = IconFilterStyle.PHOSPHOR_CRT, iconShape = IconShapeStyle.SHARP_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        mediaPlayerStyle = MediaPlayerStyle.CLASSIC_GLASS
     ),
     LookPreset(
         name = "Sahara Dusk",
@@ -195,7 +451,10 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
         accentColor = Color(0xFFFBBF24), surfaceTintColor = Color(0xFF26140C),
         artwork = PresetArtwork.GOLDEN_DUNES,
-        iconFilter = IconFilterStyle.PAPER, iconShape = IconShapeStyle.TEARDROP
+        iconFilter = IconFilterStyle.PAPER, iconShape = IconShapeStyle.TEARDROP,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.50f
     ),
     LookPreset(
         name = "Swiss Bauhaus",
@@ -204,7 +463,9 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFFF97316), surfaceTintColor = Color(0xFF18181D),
         artwork = PresetArtwork.SWISS_BAUHAUS,
-        iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.SHARP_SQUARE
+        iconFilter = IconFilterStyle.KEYCAP, iconShape = IconShapeStyle.SHARP_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockBold = true
     ),
     LookPreset(
         name = "Deep Orbit",
@@ -213,7 +474,9 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.STACKED_VERTICAL,
         accentColor = Color(0xFFA78BFA), surfaceTintColor = Color(0xFF110B28),
         artwork = PresetArtwork.ORBITAL_PLANET,
-        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.CIRCLE
+        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.CIRCLE,
+        homeAlignment = HomeAlignment.CENTER,
+        clockAlignment = HomeAlignment.CENTER
     ),
     LookPreset(
         name = "Sakura Drift",
@@ -222,7 +485,10 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.CLASSIC_SERIF,
         accentColor = Color(0xFFF472B6), surfaceTintColor = Color(0xFF281224),
         artwork = PresetArtwork.SAKURA_WAVES,
-        iconFilter = IconFilterStyle.ROSE_QUARTZ, iconShape = IconShapeStyle.SCALLOP
+        iconFilter = IconFilterStyle.ROSE_QUARTZ, iconShape = IconShapeStyle.SCALLOP,
+        homeAlignment = HomeAlignment.CENTER,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.25f
     ),
     LookPreset(
         name = "Pocket Pixel",
@@ -231,7 +497,9 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
         accentColor = Color(0xFF9BBC0F), surfaceTintColor = Color(0xFF16240F),
         artwork = PresetArtwork.POCKET_LCD,
-        iconFilter = IconFilterStyle.GAMEBOY_LCD, iconShape = IconShapeStyle.SHARP_SQUARE
+        iconFilter = IconFilterStyle.GAMEBOY_LCD, iconShape = IconShapeStyle.SHARP_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockBold = true
     ),
     LookPreset(
         name = "Monolith Noir",
@@ -241,7 +509,11 @@ val LOOK_PRESETS = listOf(
         accentColor = Color(0xFFFFFFFF), surfaceTintColor = Color(0xFF08080B),
         artwork = PresetArtwork.MONOLITH_NOIR,
         iconFilter = IconFilterStyle.MONOCHROME, iconShape = IconShapeStyle.CIRCLE,
-        showAppLabels = false
+        showAppLabels = false,
+        homeLayoutStyle = HomeLayoutStyle.TEXT_ONLY,
+        homeAlignment = HomeAlignment.RIGHT,
+        clockAlignment = HomeAlignment.RIGHT,
+        mediaCardBackground = false
     ),
     LookPreset(
         name = "Blueprint CAD",
@@ -250,7 +522,8 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
         accentColor = Color(0xFF38BDF8), surfaceTintColor = Color(0xFF0A2044),
         artwork = PresetArtwork.BLUEPRINT_CAD,
-        iconFilter = IconFilterStyle.OUTLINED, iconShape = IconShapeStyle.SHARP_SQUARE
+        iconFilter = IconFilterStyle.OUTLINED, iconShape = IconShapeStyle.SHARP_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN
     ),
     LookPreset(
         name = "Solar Flare",
@@ -259,7 +532,11 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFFFB923C), surfaceTintColor = Color(0xFF240E08),
         artwork = PresetArtwork.SOLAR_FLARE,
-        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.TEARDROP
+        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.TEARDROP,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.40f,
+        clockBold = true
     ),
     LookPreset(
         name = "Matcha Zen",
@@ -268,7 +545,11 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.SORA, clockStyle = ClockStyle.CLASSIC_SERIF,
         accentColor = Color(0xFF86EFAC), surfaceTintColor = Color(0xFF132119),
         artwork = PresetArtwork.MATCHA_ZEN,
-        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.LEAF
+        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.LEAF,
+        homeLayoutStyle = HomeLayoutStyle.TEXT_ONLY,
+        homeAlignment = HomeAlignment.CENTER,
+        clockAlignment = HomeAlignment.CENTER,
+        mediaCardBackground = false
     ),
     LookPreset(
         name = "Midnight Rain",
@@ -277,7 +558,8 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.INTER, clockStyle = ClockStyle.MINIMAL_LIGHT,
         accentColor = Color(0xFF60A5FA), surfaceTintColor = Color(0xFF0B1426),
         artwork = PresetArtwork.MIDNIGHT_RAIN,
-        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.CIRCLE
+        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.CIRCLE,
+        mediaPlayerStyle = MediaPlayerStyle.ALBUM_BACKDROP
     ),
     LookPreset(
         name = "Nebula Bloom",
@@ -286,7 +568,10 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.SORA, clockStyle = ClockStyle.NEON_GLOW,
         accentColor = Color(0xFFC084FC), surfaceTintColor = Color(0xFF140B2A),
         artwork = PresetArtwork.NEBULA_BLOOM,
-        iconFilter = IconFilterStyle.AURORA, iconShape = IconShapeStyle.SCALLOP
+        iconFilter = IconFilterStyle.AURORA, iconShape = IconShapeStyle.SCALLOP,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.35f
     ),
     LookPreset(
         name = "Ocean Rays",
@@ -295,7 +580,9 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.SPLIT_ACCENT,
         accentColor = Color(0xFF5EEAD4), surfaceTintColor = Color(0xFF062A3B),
         artwork = PresetArtwork.OCEAN_RAYS,
-        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.PEBBLE
+        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.PEBBLE,
+        homeAlignment = HomeAlignment.RIGHT,
+        clockAlignment = HomeAlignment.RIGHT
     ),
     LookPreset(
         name = "Peach Dusk",
@@ -304,7 +591,9 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.WORDS,
         accentColor = Color(0xFFFDA4AF), surfaceTintColor = Color(0xFF2A1430),
         artwork = PresetArtwork.PEACH_DUSK,
-        iconFilter = IconFilterStyle.STICKER, iconShape = IconShapeStyle.SQUIRCLE
+        iconFilter = IconFilterStyle.STICKER, iconShape = IconShapeStyle.SQUIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER
     ),
     LookPreset(
         name = "Mountain Mist",
@@ -313,7 +602,11 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.INTER, clockStyle = ClockStyle.CLASSIC_SERIF,
         accentColor = Color(0xFFCBD5E1), surfaceTintColor = Color(0xFF1E293B),
         artwork = PresetArtwork.MOUNTAIN_MIST,
-        iconFilter = IconFilterStyle.CARBON, iconShape = IconShapeStyle.LEAF
+        iconFilter = IconFilterStyle.CARBON, iconShape = IconShapeStyle.LEAF,
+        homeLayoutStyle = HomeLayoutStyle.TEXT_ONLY,
+        homeAlignment = HomeAlignment.CENTER,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.45f
     ),
     LookPreset(
         name = "Dot Grid",
@@ -322,7 +615,8 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MONO_TECH,
         accentColor = Color(0xFFFBBF24), surfaceTintColor = Color(0xFF14161C),
         artwork = PresetArtwork.DOT_GRID,
-        iconFilter = IconFilterStyle.PAPER, iconShape = IconShapeStyle.SQUIRCLE
+        iconFilter = IconFilterStyle.PAPER, iconShape = IconShapeStyle.SQUIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN
     ),
     LookPreset(
         name = "Chrome Waves",
@@ -331,7 +625,11 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.OUTLINE,
         accentColor = Color(0xFF93C5FD), surfaceTintColor = Color(0xFF111827),
         artwork = PresetArtwork.CHROME_WAVES,
-        iconFilter = IconFilterStyle.CARBON, iconShape = IconShapeStyle.HEXAGON
+        iconFilter = IconFilterStyle.CARBON, iconShape = IconShapeStyle.HEXAGON,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.40f,
+        clockBold = true
     ),
     LookPreset(
         name = "City Night",
@@ -340,7 +638,10 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.OUTFIT, clockStyle = ClockStyle.BOLD_MODERN,
         accentColor = Color(0xFFFCD34D), surfaceTintColor = Color(0xFF15122E),
         artwork = PresetArtwork.CITY_NIGHT,
-        iconFilter = IconFilterStyle.DUOTONE, iconShape = IconShapeStyle.ROUNDED_SQUARE
+        iconFilter = IconFilterStyle.DUOTONE, iconShape = IconShapeStyle.ROUNDED_SQUARE,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.RIGHT,
+        mediaPlayerStyle = MediaPlayerStyle.ALBUM_BACKDROP
     ),
     LookPreset(
         name = "Prism",
@@ -349,7 +650,10 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.SORA, clockStyle = ClockStyle.MINIMAL_LIGHT,
         accentColor = Color(0xFFF472B6), surfaceTintColor = Color(0xFF0E1020),
         artwork = PresetArtwork.PRISM_BEAM,
-        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.DIAMOND
+        iconFilter = IconFilterStyle.GLASS, iconShape = IconShapeStyle.DIAMOND,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.35f
     ),
     LookPreset(
         name = "Total Eclipse",
@@ -358,7 +662,12 @@ val LOOK_PRESETS = listOf(
         font = LauncherFont.SORA, clockStyle = ClockStyle.NEON_GLOW,
         accentColor = Color(0xFFFBBF24), surfaceTintColor = Color(0xFF0A0A0C),
         artwork = PresetArtwork.OLED_ECLIPSE,
-        iconFilter = IconFilterStyle.OUTLINED, iconShape = IconShapeStyle.CIRCLE
+        iconFilter = IconFilterStyle.OUTLINED, iconShape = IconShapeStyle.CIRCLE,
+        homeLayoutStyle = HomeLayoutStyle.TEXT_ONLY,
+        homeAlignment = HomeAlignment.CENTER,
+        clockAlignment = HomeAlignment.CENTER,
+        clockSizeScale = 1.45f,
+        mediaCardBackground = false
     )
 )
 
@@ -368,11 +677,7 @@ fun LookPresetsPreviewOverlay(
     favorites: ImmutableList<AppInfo>,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
-    onApplyPreset: (
-        Float, Float, Float, Float,
-        LauncherFont, IconFilterStyle, PresetArtwork?, Long?, Long?,
-        IconShapeStyle, ClockStyle, Boolean
-    ) -> Unit,
+    onApplyPreset: (LookPreset, Boolean) -> Unit,
     onDismiss: () -> Unit,
     startIndex: Int? = null
 ) {
@@ -380,26 +685,14 @@ fun LookPresetsPreviewOverlay(
 
     var includeWallpaper by remember { mutableStateOf(true) }
 
-    val initialIndex = remember(settings.wallpaperFilePath, settings.iconFilterStyle, settings.clockStyle) {
-        val byWallpaper = settings.wallpaperFilePath
-            ?.takeIf { it.startsWith("__THEME__:") }
-            ?.removePrefix("__THEME__:")
-            ?.let { artName -> LOOK_PRESETS.indexOfFirst { it.artwork.name == artName } }
-            ?: -1
-        if (startIndex != null) startIndex.coerceIn(0, LOOK_PRESETS.lastIndex)
-        else if (byWallpaper >= 0) byWallpaper
-        else LOOK_PRESETS.indexOfFirst {
-            it.iconFilter == settings.iconFilterStyle && it.clockStyle == settings.clockStyle
-        }.coerceAtLeast(0)
+    val initialIndex = remember(settings, startIndex) {
+        startIndex?.coerceIn(0, LOOK_PRESETS.lastIndex)
+            ?: LOOK_PRESETS.indexOfFirst { it.applyTo(settings) == settings }.coerceAtLeast(0)
     }
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { LOOK_PRESETS.size })
     val activePreset = LOOK_PRESETS[pagerState.currentPage]
-    val expectedThemePath = "__THEME__:${activePreset.artwork.name}"
-    val isCurrentlyActive = settings.font == activePreset.font &&
-        settings.iconFilterStyle == activePreset.iconFilter &&
-        settings.iconShape == activePreset.iconShape &&
-        settings.clockStyle == activePreset.clockStyle &&
-        (!includeWallpaper || settings.wallpaperFilePath == expectedThemePath)
+    // Android owns the wallpaper, so compare only the launcher settings.
+    val isCurrentlyActive = activePreset.applyTo(settings) == settings
 
     val previewApps = remember(favorites) { favorites.take(6) }
 
@@ -598,20 +891,7 @@ fun LookPresetsPreviewOverlay(
                         else Color.White.copy(alpha = 0.94f)
                     )
                     .clickable {
-                        onApplyPreset(
-                            activePreset.blurDp,
-                            activePreset.tintAlpha,
-                            activePreset.specularAlpha,
-                            activePreset.dimAlpha,
-                            activePreset.font,
-                            activePreset.iconFilter,
-                            if (includeWallpaper) activePreset.artwork else null,
-                            activePreset.accentColor.toArgb().toLong() and 0xFFFFFFFFL,
-                            activePreset.surfaceTintColor.toArgb().toLong() and 0xFFFFFFFFL,
-                            activePreset.iconShape,
-                            activePreset.clockStyle,
-                            activePreset.showAppLabels
-                        )
+                        onApplyPreset(activePreset, includeWallpaper)
                     }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
@@ -683,128 +963,305 @@ private fun MiniHomeScreenPreview(
                 Text("5G · 88%", color = Color.White.copy(alpha = 0.70f), fontSize = 8.sp, fontFamily = fontFamily)
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                // Live accurate preview of the preset's ClockStyle (same clock as Home)
-                com.glasslauncher.ui.home.ClockFace(
-                    style = preset.clockStyle,
-                    hour = 1,
-                    minute = 15,
-                    use24h = true,
-                    accent = accentColor,
-                    fontFamily = fontFamily,
-                    baseSizeSp = 30f
-                )
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Rounded.Cloud, null, tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(11.dp))
-                        Text("10°", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Light, fontFamily = fontFamily)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Icon(Icons.Rounded.WaterDrop, null, tint = accentColor, modifier = Modifier.size(8.dp))
-                        Text(stringResource(R.string.rain_at, "04:00"), color = accentColor, fontSize = 7.5.sp, fontFamily = fontFamily)
+            val clockHorizontalAlign = when (preset.clockAlignment) {
+                HomeAlignment.LEFT -> Alignment.Start
+                HomeAlignment.CENTER -> Alignment.CenterHorizontally
+                HomeAlignment.RIGHT -> Alignment.End
+            }
+            val appHorizontalAlign = when (preset.homeAlignment) {
+                HomeAlignment.LEFT -> Alignment.Start
+                HomeAlignment.CENTER -> Alignment.CenterHorizontally
+                HomeAlignment.RIGHT -> Alignment.End
+            }
+            val clockSp = 26f * preset.clockSizeScale.coerceIn(0.8f, 1.45f)
+
+            // Header matching preset.clockAlignment, clockSizeScale, and clockBold
+            if (preset.clockAlignment == HomeAlignment.LEFT) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    com.glasslauncher.ui.home.ClockFace(
+                        style = preset.clockStyle,
+                        hour = 1,
+                        minute = 15,
+                        use24h = true,
+                        accent = accentColor,
+                        fontFamily = fontFamily,
+                        baseSizeSp = clockSp,
+                        bold = preset.clockBold
+                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Icon(Icons.Rounded.Cloud, null, tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(11.dp))
+                            Text("10°", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Light, fontFamily = fontFamily)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Icon(Icons.Rounded.WaterDrop, null, tint = accentColor, modifier = Modifier.size(8.dp))
+                            Text(stringResource(R.string.rain_at, "04:00"), color = accentColor, fontSize = 7.5.sp, fontFamily = fontFamily)
+                        }
                     }
                 }
-            }
-
-            Spacer(Modifier.height(2.dp))
-            Text(com.glasslauncher.data.model.DateStyle.SHORT.label, color = Color.White.copy(alpha = 0.86f), fontSize = 9.5.sp, fontFamily = fontFamily)
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.size(4.dp).clip(CircleShape).background(accentColor))
-                Text(
-                    text = stringResource(R.string.sample_event),
-                    color = Color.White.copy(alpha = 0.76f),
-                    fontSize = 7.5.sp,
-                    fontFamily = fontFamily,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Spacer(Modifier.height(2.dp))
+                Text(com.glasslauncher.data.model.DateStyle.SHORT.label, color = Color.White.copy(alpha = 0.86f), fontSize = 9.5.sp, fontFamily = fontFamily)
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(4.dp).clip(CircleShape).background(accentColor))
+                    Text(
+                        text = stringResource(R.string.sample_event),
+                        color = Color.White.copy(alpha = 0.76f),
+                        fontSize = 7.5.sp,
+                        fontFamily = fontFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = clockHorizontalAlign
+                ) {
+                    com.glasslauncher.ui.home.ClockFace(
+                        style = preset.clockStyle,
+                        hour = 1,
+                        minute = 15,
+                        use24h = true,
+                        accent = accentColor,
+                        fontFamily = fontFamily,
+                        baseSizeSp = clockSp,
+                        bold = preset.clockBold
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(com.glasslauncher.data.model.DateStyle.SHORT.label, color = Color.White.copy(alpha = 0.86f), fontSize = 9.sp, fontFamily = fontFamily)
+                        Icon(Icons.Rounded.Cloud, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(10.dp))
+                        Text("10°", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Light, fontFamily = fontFamily)
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(Modifier.size(4.dp).clip(CircleShape).background(accentColor))
+                        Text(
+                            text = stringResource(R.string.sample_event),
+                            color = Color.White.copy(alpha = 0.76f),
+                            fontSize = 7.5.sp,
+                            fontFamily = fontFamily,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(10.dp))
 
-            // Floating Vinyl Media Player
+            // Media Player matching preset.mediaPlayerStyle and mediaCardBackground
+            val mediaCardBg = when {
+                preset.mediaPlayerStyle == MediaPlayerStyle.ALBUM_BACKDROP -> Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.34f), preset.surfaceTintColor.copy(alpha = 0.42f))))
+                    .border(0.7.dp, Color.White.copy(alpha = preset.specularAlpha * 0.50f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
+                preset.mediaCardBackground || preset.mediaPlayerStyle == MediaPlayerStyle.CLASSIC_GLASS -> Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(preset.surfaceTintColor.copy(alpha = 0.28f))
+                    .border(0.7.dp, Color.White.copy(alpha = preset.specularAlpha * 0.45f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                else -> Modifier
+            }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(mediaCardBg),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawArc(
-                            color = Color.White.copy(alpha = 0.22f),
-                            startAngle = -90f, sweepAngle = 360f, useCenter = false,
-                            style = Stroke(width = 1.6.dp.toPx())
-                        )
-                        drawArc(
-                            color = accentColor,
-                            startAngle = -90f, sweepAngle = 165f, useCenter = false,
-                            style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
-                        )
+                if (preset.mediaPlayerStyle == MediaPlayerStyle.VINYL_STRIP) {
+                    Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawArc(Color.White.copy(alpha = 0.22f), -90f, 360f, false, style = Stroke(width = 1.5.dp.toPx()))
+                            drawArc(accentColor, -90f, 165f, false, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(Brush.radialGradient(listOf(accentColor.copy(alpha = 0.88f), Color(0xFF151822)))),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(Modifier.size(4.5.dp).clip(CircleShape).background(Color(0xFF0A0C12)))
+                        }
                     }
+                } else {
                     Box(
                         modifier = Modifier
                             .size(26.dp)
-                            .clip(CircleShape)
-                            .background(Brush.radialGradient(listOf(accentColor.copy(alpha = 0.88f), Color(0xFF151822)))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFF0A0C12)))
-                    }
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(Brush.linearGradient(listOf(accentColor.copy(alpha = 0.88f), Color(0xFF181C28))))
+                    )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.preview_song_title), color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily, maxLines = 1)
-                    Text(stringResource(R.string.preview_song_meta), color = Color.White.copy(alpha = 0.72f), fontSize = 7.5.sp, fontFamily = fontFamily, maxLines = 1)
+                    Text(stringResource(R.string.preview_song_title), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.preview_song_meta), color = Color.White.copy(alpha = 0.72f), fontSize = 7.sp, fontFamily = fontFamily, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.SkipPrevious, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(11.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.SkipPrevious, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(10.dp))
                     Box(
                         modifier = Modifier
-                            .size(18.dp)
+                            .size(17.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.20f))
                             .border(0.8.dp, Color.White.copy(alpha = preset.specularAlpha * 0.65f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(11.dp))
+                        Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(10.dp))
                     }
-                    Icon(Icons.Rounded.SkipNext, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(11.dp))
+                    Icon(Icons.Rounded.SkipNext, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(10.dp))
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                previewApps.forEach { app ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+            // App section matching preset.homeLayoutStyle & preset.homeAlignment
+            when (preset.homeLayoutStyle) {
+                HomeLayoutStyle.TWO_COLUMN -> {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        SquircleAppIcon(
-                            accent = accentColor,
-                            app = app,
-                            iconPackKey = null,
-                            loadIcon = loadIcon,
-                            size = 22.dp,
-                            iconFilter = preset.iconFilter,
-                            iconShape = preset.iconShape,
-                            cachedIconProvider = cachedIconProvider
-                        )
-                        if (preset.showAppLabels) {
+                        previewApps.take(6).chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                pair.forEach { app ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(Color.White.copy(alpha = 0.09f))
+                                            .border(0.6.dp, Color.White.copy(alpha = preset.specularAlpha * 0.38f), RoundedCornerShape(11.dp))
+                                            .padding(horizontal = 6.dp, vertical = 5.dp)
+                                    ) {
+                                        SquircleAppIcon(
+                                            accent = accentColor,
+                                            app = app,
+                                            iconPackKey = null,
+                                            loadIcon = loadIcon,
+                                            size = 18.dp,
+                                            iconFilter = preset.iconFilter,
+                                            iconShape = preset.iconShape,
+                                            cachedIconProvider = cachedIconProvider
+                                        )
+                                        if (preset.showAppLabels) {
+                                            Text(
+                                                text = app.label,
+                                                color = Color.White.copy(alpha = 0.94f),
+                                                fontSize = 8.5.sp,
+                                                fontFamily = fontFamily,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+
+                HomeLayoutStyle.ICON_DOCK -> {
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        previewApps.take(4).forEach { app ->
+                            SquircleAppIcon(
+                                accent = accentColor,
+                                app = app,
+                                iconPackKey = null,
+                                loadIcon = loadIcon,
+                                size = 28.dp,
+                                iconFilter = preset.iconFilter,
+                                iconShape = preset.iconShape,
+                                cachedIconProvider = cachedIconProvider
+                            )
+                        }
+                    }
+                }
+
+                HomeLayoutStyle.TEXT_ONLY -> {
+                    Column(
+                        horizontalAlignment = appHorizontalAlign,
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        previewApps.take(6).forEach { app ->
                             Text(
                                 text = app.label,
                                 color = Color.White.copy(alpha = 0.96f),
-                                fontSize = 10.sp,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
                                 fontFamily = fontFamily,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    }
+                }
+
+                HomeLayoutStyle.LIST -> {
+                    Column(
+                        horizontalAlignment = appHorizontalAlign,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        previewApps.take(6).forEach { app ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                if (preset.homeAlignment == HomeAlignment.RIGHT && preset.showAppLabels) {
+                                    Text(
+                                        text = app.label,
+                                        color = Color.White.copy(alpha = 0.96f),
+                                        fontSize = 10.sp,
+                                        fontFamily = fontFamily,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                SquircleAppIcon(
+                                    accent = accentColor,
+                                    app = app,
+                                    iconPackKey = null,
+                                    loadIcon = loadIcon,
+                                    size = 22.dp,
+                                    iconFilter = preset.iconFilter,
+                                    iconShape = preset.iconShape,
+                                    cachedIconProvider = cachedIconProvider
+                                )
+                                if (preset.homeAlignment != HomeAlignment.RIGHT && preset.showAppLabels) {
+                                    Text(
+                                        text = app.label,
+                                        color = Color.White.copy(alpha = 0.96f),
+                                        fontSize = 10.sp,
+                                        fontFamily = fontFamily,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -816,7 +1273,56 @@ private fun MiniHomeScreenPreview(
 fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(0xFF7DD3FC)) {
     val w = size.width
     val h = size.height
+    if (w < 1f || h < 1f) return
     when (artwork) {
+        PresetArtwork.SOLAR_DRIFT -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF170E30), Color(0xFF902E57), Color(0xFF240D32))))
+            val sun = Offset(w * 0.5f, h * 0.39f)
+            drawCircle(Brush.radialGradient(listOf(accent, Color.Transparent), sun, w * 0.54f), w * 0.54f, sun)
+            drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFE6A3), Color(0xFFFF5269)),
+                sun.y - w * 0.24f, sun.y + w * 0.24f), w * 0.24f, sun)
+            repeat(6) { layer ->
+                val y = h * (0.43f + layer * 0.056f)
+                val rise = if (layer % 2 == 0) h * 0.09f else -h * 0.09f
+                drawPath(Path().apply {
+                    moveTo(0f, y - rise)
+                    cubicTo(w * 0.32f, y + rise, w * 0.72f, y - rise, w, y + rise)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }, Color(0xFF160D29).copy(alpha = 0.46f))
+            }
+        }
+        PresetArtwork.JADE_CONTOURS -> {
+            drawRect(Brush.linearGradient(listOf(Color(0xFF082323), Color(0xFF12574B), Color(0xFF04191E))))
+            repeat(62) { i ->
+                val y = h * (i - 10) / 42f
+                val wave = h * 0.19f * kotlin.math.sin(i * 0.13f)
+                drawPath(Path().apply {
+                    moveTo(0f, y + wave * 0.4f)
+                    cubicTo(w * 0.48f, y - wave, w * 0.58f, y + wave, w, y - wave * 0.7f)
+                }, accent.copy(alpha = if (i % 5 == 0) 0.48f else 0.17f), style = Stroke(w * 0.002f))
+            }
+        }
+        PresetArtwork.LUNAR_TIDE -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF080D25), Color(0xFF485991)), endY = h * 0.52f))
+            val moon = Offset(w * 0.72f, h * 0.32f)
+            repeat(100) { i ->
+                drawCircle(Color.White.copy(alpha = hash01(i, 2)), w * 0.0016f,
+                    Offset(w * hash01(i, 3), h * 0.5f * hash01(i, 4)))
+            }
+            drawCircle(Brush.radialGradient(listOf(accent, Color.Transparent), moon, w * 0.34f), w * 0.34f, moon)
+            drawCircle(Color(0xFFF4F6FF), w * 0.094f, moon)
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF283962), Color(0xFF060F22)), startY = h * 0.52f),
+                topLeft = Offset(0f, h * 0.52f))
+            repeat(220) { i ->
+                val depth = i / 220f
+                val x = moon.x + (hash01(i, 5) - 0.5f) * w * (0.15f + depth * 0.55f)
+                val start = Offset(x, h * (0.52f + depth * 0.48f))
+                drawLine(accent.copy(alpha = (1f - depth) * 0.6f), start,
+                    start + Offset(w * hash01(i, 6) * 0.09f, 0f), w * 0.003f)
+            }
+        }
         PresetArtwork.CRYSTAL_MIST -> {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF0C1826), Color(0xFF1A314A), Color(0xFF0E1722))))
             drawCircle(
@@ -1269,6 +1775,699 @@ fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(
                 drawRect(Color.Black.copy(alpha = 0.10f), topLeft = Offset(0f, gy), size = Size(w, 1f))
                 gy += 3.dp.toPx()
             }
+        }
+
+        PresetArtwork.FRUTIGER_AERO -> {
+            // Early-2000s aqua sky, sunlit rolling emerald hills, and glossy glass water bubbles
+            drawRect(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.00f to Color(0xFF0284C7),
+                        0.42f to Color(0xFF38BDF8),
+                        0.72f to Color(0xFF0EA5E9),
+                        1.00f to Color(0xFF047857)
+                    )
+                )
+            )
+            // Soft warm sunburst glow from top-right
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFFE0F2FE).copy(alpha = 0.65f), Color(0xFF7DD3FC).copy(alpha = 0.25f), Color.Transparent),
+                    center = Offset(w * 0.82f, h * 0.14f),
+                    radius = w * 0.85f
+                ),
+                radius = w * 0.85f,
+                center = Offset(w * 0.82f, h * 0.14f)
+            )
+            // Lush curved emerald hills at bottom
+            val hill1 = Path().apply {
+                moveTo(0f, h * 0.72f)
+                cubicTo(w * 0.30f, h * 0.62f, w * 0.70f, h * 0.80f, w, h * 0.68f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(hill1, Brush.verticalGradient(listOf(Color(0xFF34D399).copy(alpha = 0.85f), Color(0xFF065F46))))
+            val hill2 = Path().apply {
+                moveTo(0f, h * 0.82f)
+                cubicTo(w * 0.35f, h * 0.76f, w * 0.68f, h * 0.90f, w, h * 0.78f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(hill2, Brush.verticalGradient(listOf(Color(0xFF10B981).copy(alpha = 0.90f), Color(0xFF064E3B))))
+            // Glossy translucent glass water bubbles
+            val bubbles = listOf(
+                Triple(0.24f, 0.32f, 0.16f),
+                Triple(0.76f, 0.44f, 0.22f),
+                Triple(0.54f, 0.24f, 0.09f),
+                Triple(0.36f, 0.58f, 0.12f),
+                Triple(0.80f, 0.68f, 0.08f)
+            )
+            bubbles.forEach { (bx, by, br) ->
+                val c = Offset(w * bx, h * by)
+                val r = w * br
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.14f), Color(0xFF7DD3FC).copy(alpha = 0.26f), Color.White.copy(alpha = 0.45f)),
+                        center = c,
+                        radius = r
+                    ),
+                    radius = r,
+                    center = c
+                )
+                drawCircle(Color.White.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(width = 1.4.dp.toPx()))
+                // Specular crescent highlight inside bubble
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.85f), Color.Transparent),
+                        center = Offset(c.x - r * 0.34f, c.y - r * 0.34f),
+                        radius = r * 0.42f
+                    ),
+                    radius = r * 0.42f,
+                    center = Offset(c.x - r * 0.34f, c.y - r * 0.34f)
+                )
+            }
+        }
+
+        PresetArtwork.LIQUID_MERCURY -> {
+            // Pitch dark studio with sculpted molten chrome spheres & mercury wave ribbons
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF05070D), Color(0xFF0B101D), Color(0xFF05060A))))
+            // Flowing molten chrome ribbon
+            for (i in 0..4) {
+                val p = Path().apply {
+                    val y0 = h * (0.28f + i * 0.11f)
+                    moveTo(-w * 0.1f, y0)
+                    cubicTo(w * 0.32f, y0 - h * 0.12f, w * 0.66f, y0 + h * 0.14f, w * 1.1f, y0 - h * 0.05f)
+                }
+                drawPath(
+                    p,
+                    Brush.linearGradient(
+                        listOf(Color(0xFF1E293B), Color(0xFFF8FAFC), Color(0xFF64748B), Color(0xFFE2E8F0), Color(0xFF0F172A))
+                    ),
+                    style = Stroke(width = (26 - i * 3).dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            // Sculpted liquid mercury orbs
+            listOf(Triple(0.72f, 0.36f, 0.25f), Triple(0.28f, 0.64f, 0.18f), Triple(0.68f, 0.74f, 0.11f)).forEach { (ox, oy, orad) ->
+                val c = Offset(w * ox, h * oy)
+                val r = w * orad
+                drawCircle(
+                    brush = Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0.00f to Color(0xFF0F172A),
+                            0.24f to Color(0xFFFFFFFF),
+                            0.46f to Color(0xFF64748B),
+                            0.64f to Color(0xFF090D16),
+                            0.88f to Color(0xFFCBD5E1),
+                            1.00f to Color(0xFF334155)
+                        ),
+                        start = Offset(c.x - r, c.y - r),
+                        end = Offset(c.x + r, c.y + r)
+                    ),
+                    radius = r,
+                    center = c
+                )
+                drawCircle(Color.White.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(width = 1.dp.toPx()))
+            }
+        }
+
+        PresetArtwork.HIGH_VOLTAGE -> {
+            // Midnight thundercloud storm with dramatic branching electric lightning bolts
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF030612), Color(0xFF0B1430), Color(0xFF050814))))
+            // Electric storm cloud glow
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.36f), Color(0xFF6366F1).copy(alpha = 0.18f), Color.Transparent),
+                    center = Offset(w * 0.55f, h * 0.28f),
+                    radius = w * 0.90f
+                ),
+                radius = w * 0.90f,
+                center = Offset(w * 0.55f, h * 0.28f)
+            )
+            val mainBolt = Path().apply {
+                moveTo(w * 0.62f, 0f)
+                lineTo(w * 0.48f, h * 0.18f)
+                lineTo(w * 0.60f, h * 0.25f)
+                lineTo(w * 0.38f, h * 0.46f)
+                lineTo(w * 0.52f, h * 0.52f)
+                lineTo(w * 0.26f, h * 0.78f)
+                lineTo(w * 0.36f, h * 0.84f)
+                lineTo(w * 0.18f, h)
+            }
+            val branch1 = Path().apply {
+                moveTo(w * 0.48f, h * 0.18f)
+                lineTo(w * 0.24f, h * 0.32f)
+                lineTo(w * 0.14f, h * 0.42f)
+            }
+            val branch2 = Path().apply {
+                moveTo(w * 0.38f, h * 0.46f)
+                lineTo(w * 0.74f, h * 0.62f)
+                lineTo(w * 0.88f, h * 0.74f)
+            }
+            listOf(mainBolt to 1f, branch1 to 0.6f, branch2 to 0.65f).forEach { (path, strength) ->
+                drawPath(path, Color(0xFF38BDF8).copy(alpha = 0.32f * strength), style = Stroke(width = 22.dp.toPx() * strength, cap = StrokeCap.Round))
+                drawPath(path, Color(0xFF7DD3FC).copy(alpha = 0.68f * strength), style = Stroke(width = 7.dp.toPx() * strength, cap = StrokeCap.Round))
+                drawPath(path, Color.White.copy(alpha = 0.95f * strength), style = Stroke(width = 2.4.dp.toPx() * strength, cap = StrokeCap.Round))
+            }
+        }
+
+        PresetArtwork.GALLERY_IMPASTO -> {
+            // Museum abstract oil painting with sweeping curved impasto brushstrokes
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF172038), Color(0xFF23191B), Color(0xFF120E10))))
+            val strokes = listOf(
+                Triple(Color(0xFF1D4ED8), 0.18f, 0.16f),
+                Triple(Color(0xFF0F766E), 0.32f, 0.18f),
+                Triple(Color(0xFFD97706), 0.48f, 0.20f),
+                Triple(Color(0xFFEA580C), 0.62f, 0.18f),
+                Triple(Color(0xFFFDE68A), 0.40f, 0.09f),
+                Triple(Color(0xFF9A3412), 0.78f, 0.22f)
+            )
+            strokes.forEachIndexed { idx, (color, yFrac, thickness) ->
+                val p = Path().apply {
+                    val y = h * yFrac
+                    moveTo(-w * 0.15f, y + h * 0.06f)
+                    cubicTo(
+                        w * 0.30f, y - h * (0.10f - (idx % 2) * 0.04f),
+                        w * 0.72f, y + h * (0.12f - (idx % 3) * 0.03f),
+                        w * 1.15f, y - h * 0.05f
+                    )
+                }
+                // Dark pigment under-stroke for physical oil depth
+                drawPath(p, Color.Black.copy(alpha = 0.28f), style = Stroke(width = h * thickness, cap = StrokeCap.Round))
+                drawPath(p, color.copy(alpha = 0.86f), style = Stroke(width = h * thickness * 0.86f, cap = StrokeCap.Round))
+                drawPath(p, Color(0xFFFFFBEB).copy(alpha = 0.16f), style = Stroke(width = h * thickness * 0.24f, cap = StrokeCap.Round))
+            }
+        }
+
+        PresetArtwork.SOFT_CLAY -> {
+            // Warm tactile Japandi studio with pillowy 3D matte-clay arches & floating spheres
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF2B2422), Color(0xFF242A27), Color(0xFF1B1918))))
+            // Soft sage & terracotta 3D clay spheres
+            val clayShapes = listOf(
+                Triple(Offset(w * 0.76f, h * 0.28f), w * 0.32f, Color(0xFFE07A5F)),
+                Triple(Offset(w * 0.22f, h * 0.66f), w * 0.38f, Color(0xFF81B29A)),
+                Triple(Offset(w * 0.72f, h * 0.78f), w * 0.24f, Color(0xFFF2CC8F))
+            )
+            clayShapes.forEach { (center, radius, base) ->
+                drawCircle(
+                    color = Color.Black.copy(alpha = 0.28f),
+                    radius = radius,
+                    center = Offset(center.x + 8.dp.toPx(), center.y + 12.dp.toPx())
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            androidx.compose.ui.graphics.lerp(base, Color.White, 0.35f),
+                            base,
+                            androidx.compose.ui.graphics.lerp(base, Color(0xFF1A1412), 0.42f)
+                        ),
+                        center = Offset(center.x - radius * 0.30f, center.y - radius * 0.30f),
+                        radius = radius * 1.35f
+                    ),
+                    radius = radius,
+                    center = center
+                )
+            }
+        }
+
+        PresetArtwork.CATHEDRAL_PRISM -> {
+            // Luminous backlit stained-glass geometric mosaic with jewel facets and dark lead lines
+            drawRect(Color(0xFF0A0814))
+            val facets = listOf(
+                Pair(listOf(Offset(0f, 0f), Offset(w * 0.55f, 0f), Offset(w * 0.35f, h * 0.32f), Offset(0f, h * 0.24f)), Color(0xFF2563EB)),
+                Pair(listOf(Offset(w * 0.55f, 0f), Offset(w, 0f), Offset(w, h * 0.28f), Offset(w * 0.35f, h * 0.32f)), Color(0xFF9333EA)),
+                Pair(listOf(Offset(0f, h * 0.24f), Offset(w * 0.35f, h * 0.32f), Offset(w * 0.22f, h * 0.62f), Offset(0f, h * 0.55f)), Color(0xFF0D9488)),
+                Pair(listOf(Offset(w * 0.35f, h * 0.32f), Offset(w, h * 0.28f), Offset(w * 0.68f, h * 0.64f), Offset(w * 0.22f, h * 0.62f)), Color(0xFFDB2777)),
+                Pair(listOf(Offset(w, h * 0.28f), Offset(w, h * 0.72f), Offset(w * 0.68f, h * 0.64f)), Color(0xFFD97706)),
+                Pair(listOf(Offset(0f, h * 0.55f), Offset(w * 0.22f, h * 0.62f), Offset(w * 0.48f, h), Offset(0f, h)), Color(0xFF4F46E5)),
+                Pair(listOf(Offset(w * 0.22f, h * 0.62f), Offset(w * 0.68f, h * 0.64f), Offset(w, h), Offset(w * 0.48f, h)), Color(0xFF059669)),
+                Pair(listOf(Offset(w * 0.68f, h * 0.64f), Offset(w, h * 0.72f), Offset(w, h)), Color(0xFFE11D48))
+            )
+            val leadWidth = 3.5.dp.toPx()
+            facets.forEach { (pts, col) ->
+                val p = Path().apply {
+                    moveTo(pts.first().x, pts.first().y)
+                    pts.drop(1).forEach { lineTo(it.x, it.y) }
+                    close()
+                }
+                drawPath(
+                    p,
+                    Brush.linearGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.lerp(col, Color.White, 0.22f).copy(alpha = 0.80f),
+                            col.copy(alpha = 0.62f),
+                            androidx.compose.ui.graphics.lerp(col, Color.Black, 0.35f).copy(alpha = 0.82f)
+                        )
+                    )
+                )
+                drawPath(p, Color(0xFF09070F), style = Stroke(width = leadWidth))
+            }
+        }
+
+        PresetArtwork.ALPINE_TWILIGHT -> {
+            // Photorealistic blue-hour alpine peaks, twilight sky scatter, soft horizon mist, and mirrored lake
+            val horizonY = h * 0.62f
+            drawRect(
+                Brush.verticalGradient(
+                    0.00f to Color(0xFF0A1128),
+                    0.22f to Color(0xFF192447),
+                    0.44f to Color(0xFF4C3B69),
+                    0.56f to Color(0xFFC26D7A),
+                    0.62f to Color(0xFFF3B18A),
+                    0.63f to Color(0xFF3E3554),
+                    0.82f to Color(0xFF131B33),
+                    1.00f to Color(0xFF080D1B)
+                )
+            )
+            // Soft solar afterglow at the pass
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFFFD8B0).copy(alpha = 0.55f), Color(0xFFE88488).copy(alpha = 0.22f), Color.Transparent),
+                    center = Offset(w * 0.54f, horizonY - h * 0.02f),
+                    radius = w * 0.85f
+                ),
+                radius = w * 0.85f,
+                center = Offset(w * 0.54f, horizonY - h * 0.02f)
+            )
+            // Upper twilight stars fading down toward the horizon
+            for (i in 0 until 65) {
+                val sx = hash01(i, 41) * w
+                val sy = hash01(i, 42) * horizonY * 0.62f
+                val fade = (1f - sy / (horizonY * 0.62f)).coerceIn(0f, 1f)
+                val r = (w * 0.0014f) + hash01(i, 43) * (w * 0.0022f)
+                drawCircle(Color.White.copy(alpha = (0.18f + hash01(i, 44) * 0.68f) * fade), radius = r, center = Offset(sx, sy))
+            }
+            // Distant misty ridge
+            fun buildRidge(baseY: Float, amp: Float, seed: Int, invert: Boolean = false): Path {
+                val steps = 42
+                return Path().apply {
+                    moveTo(0f, if (invert) horizonY else baseY)
+                    for (s in 0..steps) {
+                        val t = s.toFloat() / steps
+                        val x = t * w
+                        val peak = (
+                            sin(t * PI.toFloat() * 2.4f + seed) * 0.45f +
+                            sin(t * PI.toFloat() * 5.7f + seed * 1.9f) * 0.28f +
+                            cos(t * PI.toFloat() * 11.3f + seed * 0.7f) * 0.14f +
+                            abs(sin(t * PI.toFloat() * 3.1f + seed * 2.3f)) * 0.28f
+                        ) * amp
+                        val y = if (invert) horizonY + (horizonY - (baseY - peak)) * 0.72f else baseY - peak
+                        lineTo(x, y)
+                    }
+                    lineTo(w, if (invert) horizonY else h)
+                    lineTo(0f, if (invert) horizonY else h)
+                    close()
+                }
+            }
+            drawPath(buildRidge(horizonY - h * 0.05f, h * 0.11f, 3), Brush.verticalGradient(listOf(Color(0xFF473E6B), Color(0xFF2A294B)), startY = horizonY - h * 0.20f, endY = horizonY))
+            // Soft pink-blue valley mist between distant & main peaks
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFE7A9A0).copy(alpha = 0.24f), Color.Transparent), startY = horizonY - h * 0.12f, endY = horizonY + h * 0.02f),
+                topLeft = Offset(0f, horizonY - h * 0.12f), size = Size(w, h * 0.14f)
+            )
+            // Main snow-kissed alpine ridge
+            val mainRidge = buildRidge(horizonY - h * 0.01f, h * 0.14f, 11)
+            drawPath(mainRidge, Brush.verticalGradient(listOf(Color(0xFF283456), Color(0xFF131B32)), startY = horizonY - h * 0.20f, endY = horizonY))
+            // Subtle rosy alpenglow catch on the high snow faces
+            drawPath(mainRidge, Brush.linearGradient(listOf(Color(0xFFFDA4AF).copy(alpha = 0.22f), Color.Transparent), start = Offset(w * 0.75f, horizonY - h * 0.16f), end = Offset(w * 0.25f, horizonY)))
+            // Mirrored alpine lake below horizon
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF43375A), Color(0xFF1A233E), Color(0xFF0A1021)),
+                    startY = horizonY, endY = h
+                ),
+                topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY)
+            )
+            drawPath(buildRidge(horizonY - h * 0.01f, h * 0.14f, 11, invert = true), Color(0xFF0C1224).copy(alpha = 0.62f))
+            // Soft warm reflected afterglow on water
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFF6B593).copy(alpha = 0.34f), Color(0xFFC26D7A).copy(alpha = 0.14f), Color.Transparent),
+                    center = Offset(w * 0.54f, horizonY + h * 0.06f),
+                    radius = w * 0.55f
+                ),
+                radius = w * 0.55f,
+                center = Offset(w * 0.54f, horizonY + h * 0.06f)
+            )
+            // Fine horizontal water ripples
+            for (i in 0 until 38) {
+                val t = i / 37f
+                val y = horizonY + h * 0.015f + (t * t) * (h - horizonY) * 0.92f
+                val rw = w * (0.08f + hash01(i, 48) * 0.32f)
+                val rx = w * 0.52f + (hash01(i, 49) - 0.5f) * w * 0.75f - rw * 0.5f
+                drawLine(
+                    color = Color(0xFFFDE1C6).copy(alpha = (1f - t) * 0.22f),
+                    start = Offset(rx, y),
+                    end = Offset(rx + rw, y),
+                    strokeWidth = (w * 0.0016f) * (1f + t)
+                )
+            }
+        }
+
+        PresetArtwork.TOKYO_RAIN_BOKEH -> {
+            // Realistic moody night rain through glass: layered out-of-focus city bokeh orbs + wet streaks
+            drawRect(
+                Brush.verticalGradient(
+                    0.00f to Color(0xFF090B16),
+                    0.35f to Color(0xFF131126),
+                    0.72f to Color(0xFF1A1326),
+                    1.00f to Color(0xFF090A12)
+                )
+            )
+            // Soft ambient street haze glows
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFFF59E0B).copy(alpha = 0.22f), Color.Transparent), center = Offset(w * 0.25f, h * 0.62f), radius = w * 0.75f),
+                radius = w * 0.75f, center = Offset(w * 0.25f, h * 0.62f)
+            )
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFFEC4899).copy(alpha = 0.22f), Color.Transparent), center = Offset(w * 0.78f, h * 0.36f), radius = w * 0.68f),
+                radius = w * 0.68f, center = Offset(w * 0.78f, h * 0.36f)
+            )
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFF06B6D4).copy(alpha = 0.18f), Color.Transparent), center = Offset(w * 0.62f, h * 0.78f), radius = w * 0.65f),
+                radius = w * 0.65f, center = Offset(w * 0.62f, h * 0.78f)
+            )
+            val bokehPalette = listOf(
+                Color(0xFFFBBF24), Color(0xFFF59E0B), Color(0xFFFB7185),
+                Color(0xFFEC4899), Color(0xFF38BDF8), Color(0xFF2DD4BF), Color(0xFFFDE68A)
+            )
+            // Back-layer huge soft optical bokeh discs
+            for (i in 0 until 22) {
+                val cx = hash01(i, 61) * w
+                val cy = h * 0.14f + hash01(i, 62) * h * 0.78f
+                val r = w * (0.07f + hash01(i, 63) * 0.13f)
+                val col = bokehPalette[i % bokehPalette.size]
+                drawCircle(
+                    Brush.radialGradient(
+                        0.00f to col.copy(alpha = 0.14f),
+                        0.72f to col.copy(alpha = 0.22f),
+                        0.88f to col.copy(alpha = 0.32f),
+                        1.00f to Color.Transparent,
+                        center = Offset(cx, cy), radius = r
+                    ),
+                    radius = r, center = Offset(cx, cy)
+                )
+            }
+            // Mid-layer crisp-rim bokeh circles (realistic camera aperture look)
+            for (i in 0 until 32) {
+                val cx = hash01(i, 65) * w
+                val cy = h * 0.10f + hash01(i, 66) * h * 0.84f
+                val r = w * (0.022f + hash01(i, 67) * 0.055f)
+                val col = bokehPalette[(i + 2) % bokehPalette.size]
+                val alpha = 0.16f + hash01(i, 68) * 0.26f
+                drawCircle(
+                    Brush.radialGradient(
+                        0.0f to col.copy(alpha = alpha * 0.75f),
+                        0.82f to col.copy(alpha = alpha),
+                        1.0f to col.copy(alpha = 0f),
+                        center = Offset(cx, cy), radius = r
+                    ),
+                    radius = r, center = Offset(cx, cy)
+                )
+                drawCircle(col.copy(alpha = alpha * 0.55f), radius = r * 0.88f, center = Offset(cx, cy), style = Stroke(width = w * 0.0025f))
+            }
+            // Wet-glass raindrop trails & tiny specular beads
+            for (i in 0 until 45) {
+                val rx = hash01(i, 71) * w
+                val ry = hash01(i, 72) * h
+                val len = h * (0.025f + hash01(i, 73) * 0.075f)
+                drawLine(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.20f)), startY = ry - len, endY = ry),
+                    start = Offset(rx, ry - len),
+                    end = Offset(rx, ry),
+                    strokeWidth = w * 0.0028f,
+                    cap = StrokeCap.Round
+                )
+                val dropR = w * (0.0035f + hash01(i, 74) * 0.0045f)
+                drawCircle(Color.White.copy(alpha = 0.28f), radius = dropR, center = Offset(rx, ry))
+                drawCircle(Color.White.copy(alpha = 0.60f), radius = dropR * 0.35f, center = Offset(rx - dropR * 0.25f, ry - dropR * 0.25f))
+            }
+        }
+
+        PresetArtwork.GOLDEN_HOUR_COAST -> {
+            // Realistic warm Pacific golden-hour sunset over shimmering twilight ocean
+            val horizonY = h * 0.58f
+            drawRect(
+                Brush.verticalGradient(
+                    0.00f to Color(0xFF1A1E3B),
+                    0.18f to Color(0xFF3F2E56),
+                    0.36f to Color(0xFF9C4D5D),
+                    0.49f to Color(0xFFE07A5F),
+                    0.56f to Color(0xFFF6BD60),
+                    0.58f to Color(0xFFFFE5A8),
+                    0.60f to Color(0xFF6B3D4E),
+                    0.78f to Color(0xFF211C33),
+                    1.00f to Color(0xFF0D0F1D)
+                )
+            )
+            // Atmospheric sun halo & glowing solar disc just kissing the horizon
+            val sunCenter = Offset(w * 0.50f, horizonY - h * 0.025f)
+            drawCircle(
+                Brush.radialGradient(
+                    0.00f to Color(0xFFFFFBEB).copy(alpha = 0.92f),
+                    0.16f to Color(0xFFFDE68A).copy(alpha = 0.65f),
+                    0.42f to Color(0xFFF59E0B).copy(alpha = 0.28f),
+                    1.00f to Color.Transparent,
+                    center = sunCenter, radius = w * 0.78f
+                ),
+                radius = w * 0.78f, center = sunCenter
+            )
+            drawCircle(Color(0xFFFFF8DC).copy(alpha = 0.88f), radius = w * 0.085f, center = sunCenter)
+            // Soft backlit cirrus cloud bands
+            for (i in 0 until 9) {
+                val cy = h * (0.16f + i * 0.044f)
+                val cx = w * (0.15f + hash01(i, 81) * 0.70f)
+                val cw = w * (0.42f + hash01(i, 82) * 0.45f)
+                val ch = h * (0.016f + hash01(i, 83) * 0.018f)
+                drawOval(
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFFC994).copy(alpha = 0.24f), Color(0xFF7B3E57).copy(alpha = 0.16f), Color.Transparent), startX = cx - cw * 0.5f, endX = cx + cw * 0.5f),
+                    topLeft = Offset(cx - cw * 0.5f, cy - ch * 0.5f),
+                    size = Size(cw, ch)
+                )
+            }
+            // Distant coastal headland silhouette
+            val headland = Path().apply {
+                moveTo(0f, horizonY)
+                lineTo(0f, horizonY - h * 0.028f)
+                quadraticTo(w * 0.18f, horizonY - h * 0.042f, w * 0.34f, horizonY)
+                close()
+            }
+            drawPath(headland, Color(0xFF2B1C2D).copy(alpha = 0.72f))
+            // Ocean surface base
+            drawRect(
+                Brush.verticalGradient(listOf(Color(0xFF472B3F), Color(0xFF1A182D), Color(0xFF0A0D18)), startY = horizonY, endY = h),
+                topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY)
+            )
+            // Shimmering broken golden sunlight path across the water
+            for (i in 0 until 68) {
+                val t = i / 67f
+                val y = horizonY + h * 0.008f + (t * t) * (h - horizonY) * 0.94f
+                val spread = w * (0.09f + t * 0.36f)
+                val segW = w * (0.04f + hash01(i, 87) * (0.14f + t * 0.12f))
+                val x = w * 0.50f + (hash01(i, 88) - 0.5f) * spread - segW * 0.5f
+                val brightness = (1f - t * 0.65f) * (0.35f + hash01(i, 89) * 0.55f)
+                drawLine(
+                    color = androidx.compose.ui.graphics.lerp(Color(0xFFFFF3C4), Color(0xFFF59E0B), t).copy(alpha = brightness),
+                    start = Offset(x, y),
+                    end = Offset(x + segW, y),
+                    strokeWidth = w * (0.0022f + t * 0.0045f),
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+
+        PresetArtwork.MISTY_PINE_FOREST -> {
+            // Realistic Pacific Northwest fog-shrouded evergreen ridges & soft volumetric sunbeams
+            drawRect(
+                Brush.verticalGradient(
+                    0.00f to Color(0xFF536966),
+                    0.26f to Color(0xFF7B938E),
+                    0.50f to Color(0xFF4C635D),
+                    0.78f to Color(0xFF1A2B26),
+                    1.00f to Color(0xFF091210)
+                )
+            )
+            // Soft diagonal misty sunlight shafts from upper right
+            for (b in 0 until 4) {
+                val bx = w * (0.42f + b * 0.18f)
+                val beam = Path().apply {
+                    moveTo(bx, 0f)
+                    lineTo(bx + w * 0.16f, 0f)
+                    lineTo(bx - w * 0.24f, h * 0.80f)
+                    lineTo(bx - w * 0.44f, h * 0.80f)
+                    close()
+                }
+                drawPath(beam, Brush.verticalGradient(listOf(Color(0xFFE6F4EF).copy(alpha = 0.14f), Color.Transparent), startY = 0f, endY = h * 0.78f))
+            }
+            // Six depth-ordered pine-covered mountain ridges with mist veil between each layer
+            val ridgeColors = listOf(
+                Color(0xFF58706B), Color(0xFF425A55), Color(0xFF2E4540),
+                Color(0xFF1D322D), Color(0xFF12231F), Color(0xFF08120F)
+            )
+            for (layer in 0 until 6) {
+                val baseY = h * (0.34f + layer * 0.105f)
+                val treeScale = h * (0.014f + layer * 0.007f)
+                val ridgePath = Path().apply {
+                    moveTo(0f, h)
+                    val pts = 72
+                    for (i in 0..pts) {
+                        val t = i.toFloat() / pts
+                        val x = t * w
+                        val hill = sin(t * PI.toFloat() * (1.8f + layer * 0.4f) + layer * 1.7f) * h * 0.045f +
+                            cos(t * PI.toFloat() * 3.7f + layer) * h * 0.018f
+                        // Fine jagged conifer treetop silhouette
+                        val spire = if (i % 2 == 0) hash01(i + layer * 97, 91) * treeScale else hash01(i + layer * 53, 92) * treeScale * 0.28f
+                        lineTo(x, baseY + hill - spire)
+                    }
+                    lineTo(w, h)
+                    close()
+                }
+                drawPath(ridgePath, ridgeColors[layer])
+                // Atmospheric valley fog clinging to the base of each ridge
+                if (layer < 5) {
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color(0xFFC8DCD6).copy(alpha = 0.20f - layer * 0.025f), Color.Transparent),
+                            startY = baseY - h * 0.03f, endY = baseY + h * 0.12f
+                        ),
+                        topLeft = Offset(0f, baseY - h * 0.03f), size = Size(w, h * 0.15f)
+                    )
+                }
+            }
+        }
+
+        PresetArtwork.VELVET_NORTHERN_SKY -> {
+            // Photorealistic deep-space Milky Way sweeping over a quiet silhouetted ridge
+            drawRect(
+                Brush.verticalGradient(
+                    0.00f to Color(0xFF03050C),
+                    0.45f to Color(0xFF080F22),
+                    0.78f to Color(0xFF0D1D33),
+                    0.92f to Color(0xFF132C3B),
+                    1.00f to Color(0xFF050A12)
+                )
+            )
+            // Subtle emerald-blue horizon airglow
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF34D399).copy(alpha = 0.11f), Color(0xFF38BDF8).copy(alpha = 0.14f), Color.Transparent), startY = h * 0.68f, endY = h * 0.94f),
+                topLeft = Offset(0f, h * 0.68f), size = Size(w, h * 0.26f)
+            )
+            // Diagonal Milky Way dusty galactic band (layered soft nebular puffs)
+            for (i in 0 until 26) {
+                val t = i / 25f
+                val cx = w * (0.12f + t * 0.78f) + (hash01(i, 101) - 0.5f) * w * 0.16f
+                val cy = h * (0.04f + t * 0.80f) + (hash01(i, 102) - 0.5f) * h * 0.08f
+                val r = w * (0.16f + hash01(i, 103) * 0.20f)
+                val coreColor = if (i % 3 == 0) Color(0xFFFDE68A) else if (i % 2 == 0) Color(0xFF93C5FD) else Color(0xFFC4B5FD)
+                drawCircle(
+                    Brush.radialGradient(listOf(coreColor.copy(alpha = 0.085f), Color.Transparent), center = Offset(cx, cy), radius = r),
+                    radius = r, center = Offset(cx, cy)
+                )
+            }
+            // Dense starfield concentrated along the Milky Way diagonal + background stars
+            val starColors = listOf(Color(0xFFFFFFFF), Color(0xFFDBEAFE), Color(0xFFFEF3C7), Color(0xFFE0E7FF))
+            for (i in 0 until 190) {
+                val inBand = i < 110
+                val sx: Float
+                val sy: Float
+                if (inBand) {
+                    val t = hash01(i, 105)
+                    val spread = (hash01(i, 106) - 0.5f) * (hash01(i, 107) * 0.65f + 0.35f)
+                    sx = (w * (0.10f + t * 0.82f) + spread * w * 0.38f).coerceIn(0f, w)
+                    sy = (h * (0.02f + t * 0.82f) - spread * h * 0.14f).coerceIn(0f, h * 0.88f)
+                } else {
+                    sx = hash01(i, 108) * w
+                    sy = hash01(i, 109) * h * 0.86f
+                }
+                val r = w * (0.0010f + hash01(i, 110) * hash01(i, 110) * 0.0038f)
+                val col = starColors[i % starColors.size]
+                val alpha = 0.25f + hash01(i, 111) * 0.72f
+                drawCircle(col.copy(alpha = alpha), radius = r, center = Offset(sx, sy))
+                if (r > w * 0.0032f) {
+                    drawCircle(col.copy(alpha = alpha * 0.25f), radius = r * 3.2f, center = Offset(sx, sy))
+                }
+            }
+            // Quiet dark silhouetted alpine horizon at bottom
+            val ridge = Path().apply {
+                moveTo(0f, h)
+                lineTo(0f, h * 0.87f)
+                for (s in 0..32) {
+                    val t = s / 32f
+                    val y = h * 0.88f - abs(sin(t * PI.toFloat() * 2.7f + 0.6f)) * h * 0.055f - sin(t * PI.toFloat() * 7.2f) * h * 0.012f
+                    lineTo(t * w, y)
+                }
+                lineTo(w, h)
+                close()
+            }
+            drawPath(ridge, Color(0xFF04070E))
+        }
+
+        PresetArtwork.SUNLIT_TRAVERTINE -> {
+            // Architectural warm sunlit limestone/plaster wall with diagonal sunlight & soft botanical window shadow
+            drawRect(
+                Brush.linearGradient(
+                    listOf(Color(0xFF6B594B), Color(0xFF4A3D33), Color(0xFF28201B)),
+                    start = Offset(w * 0.9f, 0f),
+                    end = Offset(w * 0.1f, h)
+                )
+            )
+            // Warm afternoon sunbeam parallelogram washing across the plaster wall
+            val sunPatch = Path().apply {
+                moveTo(w * 0.18f, 0f)
+                lineTo(w, 0f)
+                lineTo(w, h * 0.68f)
+                lineTo(0f, h * 0.88f)
+                lineTo(0f, h * 0.28f)
+                close()
+            }
+            drawPath(
+                sunPatch,
+                Brush.linearGradient(
+                    listOf(Color(0xFFDFC7AE).copy(alpha = 0.42f), Color(0xFFC4A484).copy(alpha = 0.24f), Color.Transparent),
+                    start = Offset(w * 0.88f, h * 0.08f),
+                    end = Offset(w * 0.10f, h * 0.85f)
+                )
+            )
+            // Subtle organic travertine horizontal mineral veins
+            for (i in 0 until 42) {
+                val y = hash01(i, 121) * h
+                val x = hash01(i, 122) * w * 0.6f
+                val len = w * (0.25f + hash01(i, 123) * 0.65f)
+                drawLine(
+                    color = if (i % 2 == 0) Color(0xFFF5E6D3).copy(alpha = 0.055f) else Color(0xFF1F1712).copy(alpha = 0.08f),
+                    start = Offset(x, y),
+                    end = Offset(x + len, y + (hash01(i, 124) - 0.5f) * h * 0.012f),
+                    strokeWidth = w * (0.003f + hash01(i, 125) * 0.012f),
+                    cap = StrokeCap.Round
+                )
+            }
+            // Soft diagonal architectural window mullion & botanical palm shadows
+            for (b in 0 until 5) {
+                val startY = h * (0.06f + b * 0.17f)
+                val bar = Path().apply {
+                    moveTo(0f, startY + h * 0.16f)
+                    lineTo(w, startY - h * 0.08f)
+                    lineTo(w, startY - h * 0.01f)
+                    lineTo(0f, startY + h * 0.23f)
+                    close()
+                }
+                drawPath(bar, Color(0xFF1C1510).copy(alpha = 0.22f))
+            }
+            // Soft botanical leaf shadow silhouettes on the right edge
+            for (i in 0 until 6) {
+                val lx = w * (0.58f + hash01(i, 128) * 0.40f)
+                val ly = h * (0.14f + i * 0.12f)
+                val lw = w * (0.28f + hash01(i, 129) * 0.18f)
+                val lh = h * (0.045f + hash01(i, 130) * 0.03f)
+                drawOval(
+                    Brush.radialGradient(listOf(Color(0xFF17110C).copy(alpha = 0.30f), Color.Transparent), center = Offset(lx, ly), radius = lw * 0.65f),
+                    topLeft = Offset(lx - lw * 0.5f, ly - lh * 0.5f),
+                    size = Size(lw, lh)
+                )
+            }
+            // Gentle vignette for crisp white text contrast
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF1B1410).copy(alpha = 0.28f), Color.Transparent, Color(0xFF140F0C).copy(alpha = 0.45f))))
         }
     }
     drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.36f), Color.Transparent)))

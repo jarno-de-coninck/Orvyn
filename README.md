@@ -18,9 +18,15 @@
   <b>Orvyn</b> is a calm, one-handed Android launcher built around frosted glass, your own wallpaper, and fast thumb gestures. No ads, no accounts, no bloat.
 </p>
 
-## 25 Built-In Themes
+## 40 Built-In Themes
 
-Every theme pairs its own wallpaper, clock style, font, palette, and icon look. Switch in one tap or build and save your own.
+Every theme pairs its own wallpaper, clock style, font, palette, and icon look. In Live Studio, open Themes and turn off "Use theme wallpaper" to keep your photo or live wallpaper.
+
+Three of the new looks pair a clock with artwork drawn on your device.
+
+- **Solar Drift** pairs an outline clock with a sunset over plum dunes.
+- **Jade Contours** puts a monospaced clock above mint contour lines and two columns of apps.
+- **Lunar Tide** pairs a serif clock with moonlight on an indigo sea.
 
 <p align="center">
   <img src="docs/images/themes-gallery.png" alt="Orvyn Launcher Themes Gallery" width="100%" />
@@ -45,7 +51,7 @@ Most Android launchers either clutter your screen with pages of icons or strip a
 - **Quick app menu**: long-press any app on Home or in the drawer to pin, add to a folder, rename in place, pick a custom icon photo, hide, or uninstall.
 
 ### Themes, Clock & Icons
-- **25 built-in themes & wallpapers**: every theme has its own wallpaper, clock font, palette, and icon look. Preview every theme, clock, icon style, shape, and font as a grid of live mini Home screens using your real apps. Save your own looks (with their wallpaper) anytime.
+- **40 built-in themes & wallpapers**: every theme has its own wallpaper, clock font, palette, and icon look. Preview every theme, clock, icon style, shape, and font as a grid of live mini Home screens using your real apps. Save your own looks (with their wallpaper) anytime.
 - **Your wallpaper, your colors**: Orvyn uses your native Android wallpaper and can automatically adapt its accent and glass tint from it. Includes a pinch-to-zoom wallpaper crop editor (Home, Lock, or Both) and one-tap wallpaper history.
 - **Depth-Effect & Bold Clock**: choose from 9 clock styles (`Minimal`, `Bold`, `Stacked`, `Mono`, `Serif`, `Split`, `Neon`, `Outline`, `Words`), toggle **Bold clock** on any style, or enable **Depth effect** to tuck the clock behind your wallpaper's foreground subject on-device.
 - **Icon engine**: 10 shapes (`Pebble`, `Squircle`, `Circle`, `Rounded`, `Square`, `Teardrop`, `Hexagon`, `Diamond`, `Leaf`, `Flower`) and 15 built-in styles (`Frosted Glass`, `Sticker`, `Glyph Only`, `Tinted Glass`, `Duotone`, `Outline`, `Keycap`, `Cyber Neon`, `Pocket LCD`, `CRT`, `Paper`, `Rose Quartz`, `Aurora`, `Carbon`, `Original`), plus third-party icon packs.

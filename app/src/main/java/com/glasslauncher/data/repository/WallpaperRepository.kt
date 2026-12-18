@@ -71,6 +71,7 @@ class WallpaperRepository @Inject constructor(
     }
 
     private val historyDir get() = File(context.filesDir, "wallpaper_history")
+    private val metaPrefs by lazy { context.getSharedPreferences("wallpaper_meta", Context.MODE_PRIVATE) }
     private val depthCutoutFile: File
         get() = File(File(context.filesDir, "wallpapers").apply { mkdirs() }, "depth_foreground.png")
 
@@ -120,11 +121,44 @@ class WallpaperRepository @Inject constructor(
     /** Newest first. Each entry is the exact cropped image that was applied, plus where it went. */
     val history: kotlinx.coroutines.flow.StateFlow<List<WallpaperHistoryItem>> = _history
 
+    private val _activeHomeWallpaperFile = kotlinx.coroutines.flow.MutableStateFlow<File?>(null)
+    /**
+     * Points to the newest home wallpaper file from Orvyn history ONLY while that exact static
+     * wallpaper is still active on Android (returns null when a live wallpaper or external
+     * system wallpaper is active, so previews never show stale wallpapers).
+     */
+    val activeHomeWallpaperFile: kotlinx.coroutines.flow.StateFlow<File?> = _activeHomeWallpaperFile
+
     fun refreshHistory() {
         _history.value = historyDir.listFiles()
             ?.mapNotNull { parseHistoryFile(it) }
             ?.sortedByDescending { it.appliedAt }
             .orEmpty()
+        refreshActiveWallpaperState()
+    }
+
+    fun refreshActiveWallpaperState() {
+        val wm = WallpaperManager.getInstance(context)
+        val isLive = runCatching { wm.wallpaperInfo != null }.getOrDefault(false)
+        val currentSysId = runCatching { wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(-1)
+        val savedId = metaPrefs.getInt(KEY_LAST_HOME_WALLPAPER_ID, -1)
+        val matchesHistory = shouldUseHistoryWallpaper(
+            isLiveWallpaper = isLive,
+            currentSystemWallpaperId = currentSysId,
+            lastAppliedWallpaperId = savedId
+        )
+        _activeHomeWallpaperFile.value = if (matchesHistory) {
+            _history.value.firstOrNull { it.home }?.file
+        } else {
+            null
+        }
+    }
+
+    private fun recordAppliedHomeWallpaperId(wm: WallpaperManager) {
+        val id = runCatching { wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(-1)
+        if (id >= 0) {
+            metaPrefs.edit().putInt(KEY_LAST_HOME_WALLPAPER_ID, id).apply()
+        }
     }
 
     /** Decodes a picked photo for the zoom/position editor (kept under ~12 MP so it stays fast). */
@@ -194,8 +228,40 @@ class WallpaperRepository @Inject constructor(
     }
 
     private fun setOnScreens(bitmap: Bitmap, home: Boolean, lock: Boolean) {
-        val which = (if (home) WallpaperManager.FLAG_SYSTEM else 0) or (if (lock) WallpaperManager.FLAG_LOCK else 0)
-        if (which != 0) WallpaperManager.getInstance(context).setBitmap(bitmap, null, true, which)
+        val wm = WallpaperManager.getInstance(context)
+        val crop = android.graphics.Rect(0, 0, bitmap.width, bitmap.height)
+        // Encode once as high-quality JPEG bytes; calling FLAG_SYSTEM and FLAG_LOCK separately
+        // via setStream avoids OxygenOS/ColorOS Android 14 silently dropping FLAG_LOCK on
+        // combined FLAG_SYSTEM | FLAG_LOCK setBitmap calls.
+        val jpegBytes = java.io.ByteArrayOutputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 96, out)
+            out.toByteArray()
+        }
+        if (home) {
+            val streamOk = runCatching {
+                wm.setStream(java.io.ByteArrayInputStream(jpegBytes), crop, true, WallpaperManager.FLAG_SYSTEM)
+                true
+            }.onFailure { e ->
+                android.util.Log.w("WallpaperRepository", "setStream FLAG_SYSTEM failed, trying setBitmap", e)
+            }.getOrDefault(false)
+            if (!streamOk) {
+                runCatching { wm.setBitmap(bitmap, crop, true, WallpaperManager.FLAG_SYSTEM) }
+                    .onFailure { e -> android.util.Log.w("WallpaperRepository", "setBitmap FLAG_SYSTEM failed", e) }
+            }
+            recordAppliedHomeWallpaperId(wm)
+        }
+        if (lock) {
+            val streamOk = runCatching {
+                wm.setStream(java.io.ByteArrayInputStream(jpegBytes), crop, true, WallpaperManager.FLAG_LOCK)
+                true
+            }.onFailure { e ->
+                android.util.Log.w("WallpaperRepository", "setStream FLAG_LOCK failed, trying setBitmap", e)
+            }.getOrDefault(false)
+            if (!streamOk) {
+                runCatching { wm.setBitmap(bitmap, crop, true, WallpaperManager.FLAG_LOCK) }
+                    .onFailure { e -> android.util.Log.w("WallpaperRepository", "setBitmap FLAG_LOCK failed", e) }
+            }
+        }
     }
 
     private fun saveToHistory(bitmap: Bitmap, home: Boolean, lock: Boolean) {
@@ -219,8 +285,9 @@ class WallpaperRepository @Inject constructor(
 
         if (syncToSystem) {
             runCatching {
-                WallpaperManager.getInstance(context)
-                    .setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+                val wm = WallpaperManager.getInstance(context)
+                wm.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+                recordAppliedHomeWallpaperId(wm)
             }
         }
 
@@ -243,6 +310,10 @@ class WallpaperRepository @Inject constructor(
             accentArgb = vibrant.toLong() and 0xFFFFFFFFL,
             isDarkWallpaper = isDark
         )
+    }
+
+    companion object {
+        private const val KEY_LAST_HOME_WALLPAPER_ID = "last_home_wallpaper_id"
     }
 }
 
@@ -288,6 +359,12 @@ private fun saturationOf(c: Int): Float {
     val max = maxOf(r, g, b); val min = minOf(r, g, b)
     return if (max == 0) 0f else (max - min) / max.toFloat()
 }
+
+internal fun shouldUseHistoryWallpaper(
+    isLiveWallpaper: Boolean,
+    currentSystemWallpaperId: Int,
+    lastAppliedWallpaperId: Int
+): Boolean = !isLiveWallpaper && lastAppliedWallpaperId >= 0 && currentSystemWallpaperId == lastAppliedWallpaperId
 
 data class WallpaperHistoryItem(val file: File, val appliedAt: Long, val home: Boolean, val lock: Boolean)
 

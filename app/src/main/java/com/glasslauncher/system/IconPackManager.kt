@@ -35,7 +35,11 @@ data class LoadedAppIcon(
     /** A picture the user picked for this app or folder; always drawn as-is. */
     val isCustom: Boolean = false,
     /** The app's own colored artwork with its background removed (the Sticker style). */
-    val stickerBitmap: ImageBitmap? = null
+    val stickerBitmap: ImageBitmap? = null,
+    /** Hollow anti-aliased edge outline of [glyphBitmap] (used by Colorful Glass and Lightning). */
+    val outlineBitmap: ImageBitmap? = null,
+    /** Vibrant brand color extracted from the app's icon (used by Colorful Glass, Oil Paint, 3D Clay). */
+    val dominantColorArgb: Long = 0xFF7DD3FC
 )
 
 /** Bumped whenever a custom icon changes so every icon on screen reloads. */
@@ -46,6 +50,65 @@ object CustomIconRevision {
 /** File name for a custom icon, safe for any package/class name. */
 internal fun customIconFileName(packageName: String, className: String): String =
     "${packageName}__$className".replace(Regex("[^A-Za-z0-9._-]"), "_") + ".png"
+
+/**
+ * Picks the most vibrant brand color from an app's icon bitmap by binning hues weighted by
+ * saturation and brightness. Falls back to a pleasant deterministic hue for monochrome icons.
+ */
+internal fun extractVibrantIconColor(bitmap: Bitmap, fallbackSeed: String): Long {
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w <= 0 || h <= 0) return fallbackBrandColor(fallbackSeed)
+    val buckets = FloatArray(12)
+    val sumR = FloatArray(12)
+    val sumG = FloatArray(12)
+    val sumB = FloatArray(12)
+    val hsv = FloatArray(3)
+    val stepX = (w / 18).coerceAtLeast(1)
+    val stepY = (h / 18).coerceAtLeast(1)
+    for (y in stepY until h - stepY step stepY) {
+        for (x in stepX until w - stepX step stepX) {
+            val px = bitmap.getPixel(x, y)
+            if (AndroidColor.alpha(px) < 160) continue
+            AndroidColor.colorToHSV(px, hsv)
+            val sat = hsv[1]
+            val v = hsv[2]
+            if (sat < 0.22f || v < 0.18f) continue
+            val weight = sat * sat * (0.4f + 0.6f * v)
+            val bin = ((hsv[0] / 30f).toInt()).coerceIn(0, 11)
+            buckets[bin] += weight
+            sumR[bin] += AndroidColor.red(px) * weight
+            sumG[bin] += AndroidColor.green(px) * weight
+            sumB[bin] += AndroidColor.blue(px) * weight
+        }
+    }
+    var bestBin = -1
+    var bestScore = 0f
+    for (i in 0 until 12) {
+        if (buckets[i] > bestScore) {
+            bestScore = buckets[i]
+            bestBin = i
+        }
+    }
+    if (bestBin < 0 || bestScore < 0.25f) return fallbackBrandColor(fallbackSeed)
+    val r = (sumR[bestBin] / bestScore).toInt().coerceIn(0, 255)
+    val g = (sumG[bestBin] / bestScore).toInt().coerceIn(0, 255)
+    val b = (sumB[bestBin] / bestScore).toInt().coerceIn(0, 255)
+    // Lift slightly into a clean vibrant range so dark icons still glow nicely in glass/clay/oil
+    AndroidColor.RGBToHSV(r, g, b, hsv)
+    hsv[1] = hsv[1].coerceIn(0.45f, 0.92f)
+    hsv[2] = hsv[2].coerceIn(0.58f, 0.96f)
+    return AndroidColor.HSVToColor(255, hsv).toLong() and 0xFFFFFFFFL
+}
+
+internal fun fallbackBrandColor(seed: String): Long {
+    val palette = longArrayOf(
+        0xFF38BDF8, 0xFF818CF8, 0xFFA855F7, 0xFFEC4899,
+        0xFFF97316, 0xFFF59E0B, 0xFF10B981, 0xFF14B8A6
+    )
+    val idx = (seed.hashCode() and 0x7FFFFFFF) % palette.size
+    return palette[idx]
+}
 
 @Singleton
 class IconPackManager @Inject constructor(
@@ -232,11 +295,15 @@ class IconPackManager @Inject constructor(
             val fullBitmap = drawable.toFullColorBitmap(144)
             val glyphBitmap = drawable.toPureWhiteGlyphBitmap(144)
             val stickerBitmap = runCatching { drawable.toColorCutoutBitmap(144) }.getOrNull()
+            val outlineBitmap = runCatching { buildGlyphOutlineBitmap(glyphBitmap) }.getOrNull()
+            val brandColor = extractVibrantIconColor(fullBitmap, packageName)
             val loaded = LoadedAppIcon(
                 bitmap = fullBitmap.asImageBitmap(),
                 glyphBitmap = glyphBitmap.asImageBitmap(),
                 isFromIconPack = isThemed,
-                stickerBitmap = stickerBitmap?.asImageBitmap()
+                stickerBitmap = stickerBitmap?.asImageBitmap(),
+                outlineBitmap = outlineBitmap?.asImageBitmap(),
+                dominantColorArgb = brandColor
             )
             iconCache.put(cacheKey, loaded)
             loaded
@@ -562,5 +629,61 @@ class IconPackManager @Inject constructor(
 
     private companion object {
         const val MIN_STICKER_COVERAGE = 0.04f
+    }
+}
+
+/**
+ * Pure morphological gradient outline extractor (`maxAlpha - minAlpha` in a circular kernel):
+ * turns filled app silhouettes into crisp, hollow anti-aliased outlines while preserving
+ * already-thin line-art strokes intact.
+ */
+internal fun extractOutlineAlpha(alpha: IntArray, width: Int, height: Int, radius: Int = 3): IntArray {
+    val out = IntArray(width * height)
+    if (width <= 0 || height <= 0 || radius <= 0) return out
+    val r2 = radius * radius
+    val offsets = ArrayList<Pair<Int, Int>>()
+    for (dy in -radius..radius) {
+        for (dx in -radius..radius) {
+            if (dx * dx + dy * dy <= r2) offsets.add(dx to dy)
+        }
+    }
+    for (y in 0 until height) {
+        val rowOffset = y * width
+        for (x in 0 until width) {
+            var maxA = 0
+            var minA = 255
+            for (k in 0 until offsets.size) {
+                val nx = x + offsets[k].first
+                val ny = y + offsets[k].second
+                val a = if (nx in 0 until width && ny in 0 until height) {
+                    alpha[ny * width + nx]
+                } else {
+                    0
+                }
+                if (a > maxA) maxA = a
+                if (a < minA) minA = a
+            }
+            // Boost anti-aliased edges slightly so thin outlines read crisply at small launcher sizes
+            val edge = ((maxA - minA) * 1.25f).toInt().coerceIn(0, 255)
+            out[rowOffset + x] = edge
+        }
+    }
+    return out
+}
+
+private fun buildGlyphOutlineBitmap(glyph: Bitmap): Bitmap {
+    val w = glyph.width
+    val h = glyph.height
+    val src = IntArray(w * h)
+    glyph.getPixels(src, 0, w, 0, 0, w, h)
+    val alphas = IntArray(w * h) { (src[it] ushr 24) and 0xFF }
+    // Radius 2 on 144x144 yields a razor-sharp ~1.3dp vector-like outline (Arcticons / Linebit feel)
+    val outlineAlpha = extractOutlineAlpha(alphas, w, h, radius = 2)
+    val outPixels = IntArray(w * h) { i ->
+        val a = outlineAlpha[i]
+        if (a <= 4) 0 else (a shl 24) or 0x00FFFFFF
+    }
+    return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
+        setPixels(outPixels, 0, w, 0, 0, w, h)
     }
 }

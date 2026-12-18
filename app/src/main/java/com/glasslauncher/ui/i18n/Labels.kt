@@ -8,6 +8,8 @@ import androidx.compose.ui.res.stringResource
 import com.glasslauncher.data.model.ClockStyle
 import com.glasslauncher.data.model.DateStyle
 import com.glasslauncher.data.model.HomeAlignment
+import com.glasslauncher.data.model.HomeLayoutStyle
+import com.glasslauncher.data.model.IconColorMode
 import com.glasslauncher.data.model.IconFilterStyle
 import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
@@ -22,9 +24,11 @@ import java.util.Locale
 /** Option names in the user's language. */
 val MediaPlayerStyle.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
 val IconFilterStyle.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
+val IconColorMode.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
 val IconShapeStyle.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
 val ClockStyle.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
 val HomeAlignment.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
+val HomeLayoutStyle.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
 val SwipeDownAction.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
 val WeatherDetail.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)
 val WeatherPosition.label: String @Composable @ReadOnlyComposable get() = stringResource(labelRes)

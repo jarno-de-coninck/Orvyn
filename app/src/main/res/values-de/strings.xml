@@ -184,7 +184,13 @@
     <string name="icon_style_duotone">Duoton</string>
     <string name="icon_style_gameboy_lcd">Taschen-LCD</string>
     <string name="icon_style_glass">Milchglas</string>
+    <string name="icon_style_clay_3d">3D-Ton</string>
+    <string name="icon_style_color_glass">Buntes Glas</string>
     <string name="icon_style_glyph">Nur Symbol</string>
+    <string name="icon_style_holo_prism">Holo-Prisma</string>
+    <string name="icon_style_lightning">Blitz</string>
+    <string name="icon_style_liquid_chrome">Flüssigchrom</string>
+    <string name="icon_style_oil_paint">Ölfarbe</string>
     <string name="icon_style_keycap">Tastenkappe</string>
     <string name="icon_style_monochrome">Monochrom</string>
     <string name="icon_style_original">Originalfarbe</string>
@@ -211,6 +217,11 @@
     <string name="layout_on_home">Was auf dem Startbildschirm erscheint</string>
     <string name="layout_row_spacing">Zeilenabstand</string>
     <string name="layout_spacing">Abstände</string>
+    <string name="layout_style_icon_dock">Symbol-Dock</string>
+    <string name="layout_style_list">Einzelliste</string>
+    <string name="layout_style_text_only">Nur Text</string>
+    <string name="layout_style_title">App-Layout</string>
+    <string name="layout_style_two_column">Zwei Spalten</string>
     <string name="layout_top_space">Abstand oben</string>
     <string name="loc_approximate">Ungefährer Standort</string>
     <string name="loc_fixed_city">%1$s (feste Stadt)</string>
@@ -282,10 +293,10 @@
     <string name="ob_usage_on">Nutzungszugriff an</string>
     <string name="ob_wallpaper">Hintergrund ändern</string>
     <string name="ob_wallpaper_hint">Optional. Orvyn nutzt deinen Android-Hintergrund. Ein hier gewähltes Foto wird dein Hintergrund</string>
-    <string name="ob_welcome_body">Ein minimalistischer Launcher für eine Hand, mit Milchglas, 25 Designs, eigenen Symbolen, Live-Abständen und Sofortsuche.</string>
+    <string name="ob_welcome_body">Ein minimalistischer Launcher für eine Hand, mit Milchglas, 40 Designs, eigenen Symbolen, Live-Studio und Sofortsuche.</string>
     <string name="ob_chip_icons">Eigene Icons</string>
     <string name="ob_chip_languages">4 Sprachen</string>
-    <string name="ob_chip_themes">25 Themes</string>
+    <string name="ob_chip_themes">40 Themes</string>
     <string name="ob_welcome_title">Willkommen bei Orvyn</string>
     <string name="percent_value">%1$d %%</string>
     <string name="permissions_a11y">Bedienungshilfe-Dienst</string>
@@ -295,7 +306,7 @@
     <string name="popup_folder">Pop-up-Ordner</string>
     <string name="preview_active">Aktives Design</string>
     <string name="preview_apply">%1$s anwenden</string>
-    <string name="preview_include_wallpaper">Hintergrund des Designs übernehmen</string>
+    <string name="preview_include_wallpaper">Design-Hintergrund</string>
     <string name="preview_keep_wallpaper">Meinen Hintergrund behalten</string>
     <string name="preview_song_meta">Neon Coast · 1:42</string>
     <string name="preview_song_title">Night Drive</string>
@@ -365,6 +376,66 @@
     <string name="tagline_city_night">Beleuchtete Fenster · Fette Uhr · Gold-Duoton</string>
     <string name="tagline_crimson_kyoto">Roter Mond · Gestapelte Uhr · Duoton-Kreise</string>
     <string name="tagline_crystal_pebble">Klares Tropfenglas · Minimale Uhr</string>
+    <string name="tagline_cathedral_prism">Buntglas · Holo-Rauten</string>
+    <string name="tagline_frutiger_aero">Glanzblasen · Buntes Glas</string>
+    <string name="tagline_gallery_impasto">Ölpinselstriche · Serif-Poster</string>
+    <string name="tagline_high_voltage">Sturmblitze · Elektrisches Leuchten</string>
+    <string name="tagline_liquid_mercury">Flüssiges Chrom · Umriss-Uhr</string>
+    <string name="tagline_soft_clay">Weicher 3D-Ton · Wörteruhr</string>
+    <string name="tagline_alpine_twilight">Alpenglühen · Spiegelsee</string>
+    <string name="tagline_tokyo_rain_bokeh">Regenglas · Leuchtendes Bokeh</string>
+    <string name="tagline_golden_hour_coast">Abendmeer · Ölpinselstriche</string>
+    <string name="tagline_misty_pine_forest">Nebelwald · Klare Typografie</string>
+    <string name="tagline_velvet_northern_sky">Milchstraße · Flüssiges Chrom</string>
+    <string name="tagline_sunlit_travertine">Sonnenstein · Fensterschatten</string>
+    <string name="studio_title">Live-Studio</string>
+    <string name="studio_subtitle">Vorschau antippen</string>
+    <string name="studio_menu_subtitle">Jede Änderung live sehen</string>
+    <string name="studio_open_pill">Live anpassen</string>
+    <string name="studio_alignment">Ausrichtung</string>
+    <string name="studio_tab_layout">Layout</string>
+    <string name="studio_tab_clock">Uhr</string>
+    <string name="studio_tab_icons">Symbole</string>
+    <string name="studio_tab_font">Schrift</string>
+    <string name="studio_tab_glass">Glas</string>
+    <string name="studio_tab_media">Medien</string>
+    <string name="studio_tab_themes">Themen</string>
+    <string name="studio_filter_all">Alle</string>
+    <string name="studio_filter_realistic">Realistisch</string>
+    <string name="studio_filter_signature">Signatur</string>
+    <string name="studio_filter_classic">Klassisch</string>
+    <string name="studio_clock_top_pad">Oberer Uhr-Abstand</string>
+    <string name="studio_widget_gap">Abstand Uhr zu Widget</string>
+    <string name="studio_apps_gap">Abstand Widget zu Apps</string>
+    <string name="studio_reset_spacing">Abstände zurücksetzen</string>
+    <string name="icon_style_lux_dark">Lux Dunkel</string>
+    <string name="icon_style_linebit">Farblinie</string>
+    <string name="icon_style_pure_line">Weiße Linie</string>
+    <string name="icon_style_pastel_soft">Sanftes Pastell</string>
+    <string name="icon_color_auto">Auto</string>
+    <string name="icon_color_brand">App</string>
+    <string name="icon_color_accent">Akzent</string>
+    <string name="icon_color_white">Weiß</string>
+    <string name="icons_fine_tune">Symbole verfeinern</string>
+    <string name="icons_symbol_color">Symbolfarbe</string>
+    <string name="icons_tile_opacity">Kachel-Deckkraft</string>
+    <string name="icons_symbol_size">Symbolgröße</string>
+    <string name="layout_label_bold">Fette App-Namen</string>
+    <string name="layout_label_caps">Großbuchstaben</string>
+    <string name="media_style_compact_pill">Schwebende Pille</string>
+    <string name="media_style_tape_deck">Kassettendeck</string>
+    <string name="media_style_minimal_wave">Minimale Welle</string>
+    <string name="wm_card_battery">Akku</string>
+    <string name="wm_card_note">Kurznotiz</string>
+    <string name="wm_card_focus">Fokus-Timer</string>
+    <string name="widget_battery_level">Akku %1$d%%</string>
+    <string name="widget_battery_charging">Lädt · %1$d%%</string>
+    <string name="widget_storage_free">%1$d GB frei</string>
+    <string name="widget_note_empty">Kurznotiz</string>
+    <string name="widget_note_hint">Kurze Notiz schreiben…</string>
+    <string name="widget_note_tap">Zum Bearbeiten tippen</string>
+    <string name="widget_focus_ready">Fokus-Timer · Starten</string>
+    <string name="widget_focus_running">Läuft · Zum Pausieren tippen</string>
     <string name="tagline_cyber_terminal">Mono-Uhr · CRT-Phosphor-Quadrate</string>
     <string name="tagline_deep_orbit">Ringplanet · Getönte Glaskreise</string>
     <string name="tagline_dot_grid">Ingenieurspapier · Mono-Uhr · Papierkacheln</string>
@@ -506,10 +577,14 @@
         <item>fünf vor|{h}|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Tiefeneffekt-Uhr hinter deinem Hintergrundmotiv und eine Option für fette Schrift bei jedem Uhrstil</item>
-        <item>Nach Tagen gruppiertes Kalender-Popup mit tippbaren Tagesköpfen, Jetzt-Markierung und Schnell-Hinzufügen (+)</item>
-        <item>Ruhigeres Wetter-Popup mit klarerem Aufbau, kompakten Werten und manuellem Aktualisieren</item>
-        <item>Vollständiges Backup &amp; Wiederherstellen v2 mit derselben Einstellungs-Engine wie gespeicherte Themes</item>
-        <item>Zuverlässiges Wischen links/rechts am Startbildschirm, konsistente Ordnersymbole, Auto-Scroll im Drawer und versteckte Apps per exaktem Namen</item>
+        <item>Live-Studio: Layout, Abstände, Uhr, Symbole, Schrift, Glas, Medien und Themen direkt über deinem Live-Hintergrund anpassen</item>
+        <item>40 integrierte Themen mit 15 neuen realistischen und besonderen Looks, 4 Startbildschirm-Layouts und eigener Uhrausrichtung</item>
+        <item>3 neue Musikplayer (6 gesamt): Kassetten-Deck mit Albumcover, Minimal Wave mit verschiebbarer Equalizer-Zeitleiste und Kompakte Pille</item>
+        <item>3 neue Milchglas-Widgets: Akku, Kurznotiz und Fokus-Timer</item>
+        <item>26 Symbolstile darunter Lux Dark, Farbige Linie, Weiße Linie, Sanftes Pastell und schärferes Farbglas, plus Symbolfarbe, Größe, Deckkraft und Namen</item>
+        <item>Sperrbildschirm-Hintergrund unter Android 14 korrigiert und Live-Hintergrund-Vorschau in den Einstellungen bereinigt</item>
     </string-array>
+    <string name="tagline_solar_drift">Abendsonne · Violette Dünen</string>
+    <string name="tagline_jade_contours">Mintgrüne Höhenlinien</string>
+    <string name="tagline_lunar_tide">Indigoblaues Meer im Mondlicht</string>
 </resources>

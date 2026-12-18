@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Needed for a home screen launcher to enumerate installed apps & icon packs -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <!-- Optional: Google Calendar pill via CalendarContract.Instances -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Optional: approximate location for local weather (coarse only, never GPS) -->
@@ -24,6 +24,13 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Swipe down on Home opens the notification shade even without the Accessibility service -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
+    <!-- Android 14+ visibility for system wallpaper services -->
+    <queries>
+        <intent>
+            <action android:name="android.service.wallpaper.WallpaperService" />
+        </intent>
+    </queries>
 
     <application
         android:name=".LauncherApplication"

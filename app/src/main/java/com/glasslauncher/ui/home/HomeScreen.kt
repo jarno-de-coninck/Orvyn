@@ -85,6 +85,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -187,6 +188,7 @@ fun HomeScreen(
     var isSettingsOpen by remember { mutableStateOf(false) }
     var isLookPreviewOpen by remember { mutableStateOf(false) }
     var lookPreviewStart by remember { mutableStateOf<Int?>(null) }
+    var studioTab by remember { mutableStateOf<com.glasslauncher.ui.settings.StudioTab?>(null) }
     // Hold-and-drag reorder of home apps
     var reorderKey by remember { mutableStateOf<String?>(null) }
     var reorderOffsetY by remember { mutableFloatStateOf(0f) }
@@ -204,6 +206,7 @@ fun HomeScreen(
     val citySearch by viewModel.citySearch.collectAsStateWithLifecycle()
     val pendingWallpaper by viewModel.pendingWallpaper.collectAsStateWithLifecycle()
     val wallpaperHistory by viewModel.wallpaperHistory.collectAsStateWithLifecycle()
+    val activeHomeWallpaperFile by viewModel.activeHomeWallpaperFile.collectAsStateWithLifecycle()
     var pendingBindWidget by remember { mutableStateOf<Pair<Int, AvailableWidgetInfo>?>(null) }
 
     // Continuous 0f (closed) .. 1f (open) drawer progress
@@ -306,13 +309,14 @@ fun HomeScreen(
     }
 
     // Settings asks "Home, Lock or Both" first, then this picker runs with that choice
-    var wallpaperTarget by remember { mutableStateOf(true to false) }
+    // Target screens for the next photo picked from the gallery (saveable so photo picker return never resets Lock)
+    var wallpaperTargetHome by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    var wallpaperTargetLock by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val wallpaperTargetPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val (home, lock) = wallpaperTarget
-            viewModel.onWallpaperPhotoChosen(uri, home, lock)
+            viewModel.onWallpaperPhotoChosen(uri, wallpaperTargetHome, wallpaperTargetLock)
         }
     }
 
@@ -363,7 +367,12 @@ fun HomeScreen(
 
     val settings = uiState.settings
     // Accent-based icon styles (Tinted Glass, Duotone, Outline) follow the current accent
-    androidx.compose.runtime.SideEffect { IconAccent.color = Color(settings.palette.accentArgb) }
+    androidx.compose.runtime.SideEffect {
+        IconAccent.color = Color(settings.palette.accentArgb)
+        IconAccent.bgAlpha = settings.iconBgAlpha
+        IconAccent.glyphScale = settings.iconGlyphScale
+        IconAccent.colorMode = settings.iconColorMode
+    }
     val tiltXProvider = { parallaxController.tiltX }
     val tiltYProvider = { parallaxController.tiltY }
 
@@ -400,13 +409,14 @@ fun HomeScreen(
     }
 
     // Blur the live Android system wallpaper behind the window whenever any pop-up, sheet, or drawer is open
-    val anyOverlayOpen = isSettingsOpen || isLookPreviewOpen || isCalendarPopupOpen || isWidgetManagerOpen ||
+    val anyOverlayOpen = isSettingsOpen || studioTab != null || isLookPreviewOpen || isCalendarPopupOpen || isWidgetManagerOpen ||
         isWeatherPopupOpen || isWeatherLocationOpen || popupFolderParent != null || actionSheetApp != null ||
         !settings.onboardingCompleted || forceShowOnboarding || forceShowWhatsNew || isDrawerFullyOpen
-    LaunchedEffect(anyOverlayOpen, settings.wallpaperFilePath, settings.glassBlurRadiusDp) {
+    LaunchedEffect(anyOverlayOpen, studioTab, settings.wallpaperFilePath, settings.glassBlurRadiusDp) {
         val window = (context as? Activity)?.window ?: return@LaunchedEffect
         runCatching {
-            val useSystemBlur = anyOverlayOpen && settings.wallpaperFilePath.isNullOrBlank()
+            // Keep the live Android wallpaper razor-sharp (unblurred) while Live Studio is open!
+            val useSystemBlur = anyOverlayOpen && studioTab == null && settings.wallpaperFilePath.isNullOrBlank()
             if (useSystemBlur) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 // Glass Blur slider (4 to 28 dp) drives how strongly the wallpaper behind pop-ups is blurred
@@ -635,7 +645,7 @@ fun HomeScreen(
                     .graphicsLayer {
                         val p = drawerProgress.value
                         val combinedScale = editScale * homeReturnScale.value
-                        alpha = lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
+                        alpha = if (studioTab != null) 0f else lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
                         scaleX = combinedScale
                         scaleY = combinedScale
                         translationY = -p * 28f + swipeDownBobPx.value
@@ -796,7 +806,8 @@ fun HomeScreen(
                                 onOpenWidgetManager = { if (!isLayoutEditMode) isWidgetManagerOpen = true },
                                 onOpenMusic = viewModel::openMusicApp,
                                 onEnableMediaAccess = viewModel::openNotificationAccessSettings,
-                                onOpenCalendar = { if (!isLayoutEditMode) isCalendarPopupOpen = true }
+                                onOpenCalendar = { if (!isLayoutEditMode) isCalendarPopupOpen = true },
+                                onSaveQuickNote = viewModel::setQuickNote
                             )
                             if (isLayoutEditMode) {
                                 EditDragCaptureOverlay(
@@ -890,6 +901,139 @@ fun HomeScreen(
                             } else Modifier
                         )
                 ) {
+                when (settings.homeLayoutStyle) {
+                    com.glasslauncher.data.model.HomeLayoutStyle.TWO_COLUMN -> {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy((settings.appListSpacingDp + 4).dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            displayedApps.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { app ->
+                                        val hasFolder = uiState.folderAppsByParent[app.componentKey]?.isNotEmpty() == true
+                                        val inlineNotif = if (settings.showNotificationPreviews) notifications[app.packageName] else null
+                                        HomeTwoColumnTile(
+                                            app = app,
+                                            hasFolderItems = hasFolder,
+                                            hasNotification = inlineNotif != null,
+                                            iconPackKey = settings.iconPackPackage,
+                                            iconFilter = settings.iconFilterStyle,
+                                            iconShape = settings.iconShape,
+                                            iconSizeDp = (settings.iconSizeDp - 2).coerceIn(28, 44),
+                                            labelSizeSp = (settings.appLabelSizeSp - 1).coerceIn(12, 18),
+                                            labelBold = settings.appLabelBold,
+                                            labelUppercase = settings.appLabelUppercase,
+                                            accentColor = Color(settings.palette.accentArgb),
+                                            hapticsEnabled = settings.hapticFeedbackEnabled,
+                                            cachedIconProvider = viewModel::getCachedIcon,
+                                            loadIcon = viewModel::loadIcon,
+                                            onLaunch = { anchorY ->
+                                                activeScrubLetter = null
+                                                if (app.componentKey.startsWith("folder:")) {
+                                                    overlayAnchorY = anchorY
+                                                    popupFolderParent = app
+                                                } else {
+                                                    viewModel.launchApp(app)
+                                                }
+                                            },
+                                            onLongPress = { anchorY ->
+                                                overlayAnchorY = anchorY
+                                                actionSheetApp = app
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+
+                    com.glasslauncher.data.model.HomeLayoutStyle.ICON_DOCK -> {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy((settings.appListSpacingDp + 10).dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            displayedApps.chunked(4).forEach { rowApps ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    rowApps.forEach { app ->
+                                        val inlineNotif = if (settings.showNotificationPreviews) notifications[app.packageName] else null
+                                        HomeIconDockCell(
+                                            app = app,
+                                            hasNotification = inlineNotif != null,
+                                            iconPackKey = settings.iconPackPackage,
+                                            iconFilter = settings.iconFilterStyle,
+                                            iconShape = settings.iconShape,
+                                            iconSizeDp = (settings.iconSizeDp + 8).coerceIn(40, 58),
+                                            accentColor = Color(settings.palette.accentArgb),
+                                            hapticsEnabled = settings.hapticFeedbackEnabled,
+                                            cachedIconProvider = viewModel::getCachedIcon,
+                                            loadIcon = viewModel::loadIcon,
+                                            onLaunch = { anchorY ->
+                                                activeScrubLetter = null
+                                                if (app.componentKey.startsWith("folder:")) {
+                                                    overlayAnchorY = anchorY
+                                                    popupFolderParent = app
+                                                } else {
+                                                    viewModel.launchApp(app)
+                                                }
+                                            },
+                                            onLongPress = { anchorY ->
+                                                overlayAnchorY = anchorY
+                                                actionSheetApp = app
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    com.glasslauncher.data.model.HomeLayoutStyle.TEXT_ONLY -> {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy((settings.appListSpacingDp + 4).dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            displayedApps.forEach { app ->
+                                val hasFolder = uiState.folderAppsByParent[app.componentKey]?.isNotEmpty() == true
+                                val inlineNotif = if (settings.showNotificationPreviews) notifications[app.packageName] else null
+                                HomeTextOnlyRow(
+                                    app = app,
+                                    hasFolderItems = hasFolder,
+                                    inlineNotification = inlineNotif,
+                                    labelSizeSp = (settings.appLabelSizeSp + 4).coerceIn(16, 26),
+                                    labelBold = settings.appLabelBold,
+                                    labelUppercase = settings.appLabelUppercase,
+                                    alignment = settings.homeAlignment,
+                                    accentColor = Color(settings.palette.accentArgb),
+                                    hapticsEnabled = settings.hapticFeedbackEnabled,
+                                    onLaunch = { anchorY ->
+                                        activeScrubLetter = null
+                                        if (app.componentKey.startsWith("folder:")) {
+                                            overlayAnchorY = anchorY
+                                            popupFolderParent = app
+                                        } else {
+                                            viewModel.launchApp(app)
+                                        }
+                                    },
+                                    onLongPress = { anchorY ->
+                                        overlayAnchorY = anchorY
+                                        actionSheetApp = app
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    com.glasslauncher.data.model.HomeLayoutStyle.LIST -> {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(settings.appListSpacingDp.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -922,6 +1066,8 @@ fun HomeScreen(
                             iconShape = settings.iconShape,
                             iconSizeDp = settings.iconSizeDp,
                             labelSizeSp = settings.appLabelSizeSp,
+                            labelBold = settings.appLabelBold,
+                            labelUppercase = settings.appLabelUppercase,
                             alignment = settings.homeAlignment,
                             showLabel = settings.showAppLabels,
                             hapticsEnabled = settings.hapticFeedbackEnabled,
@@ -965,6 +1111,8 @@ fun HomeScreen(
                             }
                         )
                         }
+                    }
+                }
                     }
                 }
                     if (isLayoutEditMode) {
@@ -1055,7 +1203,9 @@ fun HomeScreen(
                     animateDrawerTo(if (shouldClose) 0f else 1f)
                 },
                 onDismiss = { animateDrawerTo(0f) },
-                modifier = Modifier.graphicsLayer {
+                modifier = Modifier
+                    .blur(if (actionSheetApp != null) 14.dp else 0.dp)
+                    .graphicsLayer {
                     val p = drawerProgress.value
                     alpha = (p * 3f).coerceIn(0f, 1f)
                     translationY = if (p <= 0.001f) screenHeightPx * 1.2f else (1f - p) * screenHeightPx
@@ -1218,10 +1368,15 @@ fun HomeScreen(
 
             // 9. Liquid Glass Bottom-Docked Settings Sheet (slides up from bottom)
             AnimatedVisibility(
-                visible = isSettingsOpen,
+                visible = isSettingsOpen && studioTab == null,
                 enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)),
                 exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(150))
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blur(if (forceShowWhatsNew || isWeatherLocationOpen) 14.dp else 0.dp)
+                ) {
                 LauncherSettingsSheet(
                     hazeState = hazeState,
                     settings = settings,
@@ -1237,10 +1392,12 @@ fun HomeScreen(
                     tiltXProvider = tiltXProvider,
                     tiltYProvider = tiltYProvider,
                     wallpaperHistory = wallpaperHistory,
+                    activeHomeWallpaperFile = activeHomeWallpaperFile,
                     onApplyWallpaperHistory = viewModel::applyWallpaperFromHistory,
                     onDeleteWallpaperHistory = viewModel::deleteWallpaperFromHistory,
                     onPickWallpaperPhoto = { home, lock ->
-                        wallpaperTarget = home to lock
+                        wallpaperTargetHome = home
+                        wallpaperTargetLock = lock
                         wallpaperTargetPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
@@ -1284,6 +1441,8 @@ fun HomeScreen(
                     onSetUse24HourClock = viewModel::setUse24HourClock,
                     onSetDepthClockEnabled = viewModel::setDepthClockEnabled,
                     onSetClockBold = viewModel::setClockBold,
+                    onSetClockAlignment = viewModel::setClockAlignment,
+                    onSetHomeLayoutStyle = viewModel::setHomeLayoutStyle,
                     onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
                     onSetWeatherPosition = viewModel::setWeatherPosition,
                     onSetWeatherDetail = viewModel::setWeatherDetail,
@@ -1295,9 +1454,14 @@ fun HomeScreen(
                     onSetCalendarPillEnabled = viewModel::setCalendarPillEnabled,
                     onSetShowNextAlarm = viewModel::setShowNextAlarm,
                     onSetIconShape = viewModel::setIconShape,
+                    onSetIconBgAlpha = viewModel::setIconBgAlpha,
+                    onSetIconGlyphScale = viewModel::setIconGlyphScale,
+                    onSetIconColorMode = viewModel::setIconColorMode,
                     onSetIconSizeDp = viewModel::setIconSizeDp,
                     onSetAppListSpacingDp = viewModel::setAppListSpacingDp,
                     onSetShowAppLabels = viewModel::setShowAppLabels,
+                    onSetAppLabelBold = viewModel::setAppLabelBold,
+                    onSetAppLabelUppercase = viewModel::setAppLabelUppercase,
                     onSetShowNotificationPreviews = viewModel::setShowNotificationPreviews,
                     onSetHideMediaWhenIdle = viewModel::setHideMediaWhenIdle,
                     onSetHapticFeedbackEnabled = viewModel::setHapticFeedbackEnabled,
@@ -1316,8 +1480,70 @@ fun HomeScreen(
                     onSetMediaCardBackground = viewModel::setMediaCardBackground,
                     onSelectIconPack = viewModel::selectIconPack,
                     onSelectIconFilter = viewModel::setIconFilterStyle,
+                    onOpenStudio = { tab -> studioTab = tab },
                     onDismiss = { isSettingsOpen = false }
                 )
+                }
+            }
+
+            // 9b. Full-Screen Live Customize Studio mounted directly over the transparent live wallpaper!
+            AnimatedVisibility(
+                visible = studioTab != null,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(150))
+            ) {
+                studioTab?.let { startTab ->
+                    com.glasslauncher.ui.settings.HomeStudioOverlay(
+                        settings = settings,
+                        favorites = uiState.favorites,
+                        currentWallpaperFile = activeHomeWallpaperFile,
+                        installedIconPacks = uiState.installedIconPacks,
+                        savedThemes = savedThemes,
+                        cachedIconProvider = viewModel::getCachedIcon,
+                        loadIcon = viewModel::loadIcon,
+                        initialTab = startTab,
+                        onApplyPreset = { preset, includeWallpaper ->
+                            viewModel.applyLookPreset(preset, includeWallpaper)
+                        },
+                        onApplySavedTheme = viewModel::applySavedTheme,
+                        onSaveTheme = viewModel::saveCurrentTheme,
+                        onSetHomeLayoutStyle = viewModel::setHomeLayoutStyle,
+                        onSetHomeAlignment = viewModel::setHomeAlignment,
+                        onSetIconSizeDp = viewModel::setIconSizeDp,
+                        onSetAppLabelSizeSp = viewModel::setAppLabelSizeSp,
+                        onSetAppLabelBold = viewModel::setAppLabelBold,
+                        onSetAppLabelUppercase = viewModel::setAppLabelUppercase,
+                        onSetAppListSpacingDp = viewModel::setAppListSpacingDp,
+                        onSetClockTopPaddingDp = viewModel::setClockTopPaddingDp,
+                        onSetWidgetGapDp = viewModel::setWidgetGapDp,
+                        onSetHomeTopSpacerDp = viewModel::setHomeTopSpacerDp,
+                        onResetLayoutSpacing = viewModel::resetLayoutSpacing,
+                        onSetShowAppLabels = viewModel::setShowAppLabels,
+                        onSetClockStyle = viewModel::setClockStyle,
+                        onSetClockAlignment = viewModel::setClockAlignment,
+                        onSetClockBold = viewModel::setClockBold,
+                        onSetClockSizeScale = viewModel::setClockSizeScale,
+                        onSetUse24HourClock = viewModel::setUse24HourClock,
+                        onSetDateStyle = viewModel::setDateStyle,
+                        onSetShowDateInHeader = viewModel::setShowDateInHeader,
+                        onSetShowWeatherInHeader = viewModel::setShowWeatherInHeader,
+                        onSetDepthClockEnabled = viewModel::setDepthClockEnabled,
+                        onSetIconFilter = viewModel::setIconFilterStyle,
+                        onSetIconShape = viewModel::setIconShape,
+                        onSetIconBgAlpha = viewModel::setIconBgAlpha,
+                        onSetIconGlyphScale = viewModel::setIconGlyphScale,
+                        onSetIconColorMode = viewModel::setIconColorMode,
+                        onSelectIconPack = viewModel::selectIconPack,
+                        onSelectFont = viewModel::setFont,
+                        onSetAccentColor = viewModel::setAccentColor,
+                        onSetAutoWallpaperColors = viewModel::setAutoWallpaperColors,
+                        onUpdateGlassStyle = viewModel::updateGlassStyle,
+                        onSelectMediaStyle = viewModel::setMediaPlayerStyle,
+                        onSetMediaCardBackground = viewModel::setMediaCardBackground,
+                        onSetHideMediaWhenIdle = viewModel::setHideMediaWhenIdle,
+                        onDismiss = { studioTab = null }
+                    )
+                }
             }
 
             // 10. Dedicated Look Presets Live Home Screen Preview Studio
@@ -1331,21 +1557,8 @@ fun HomeScreen(
                     favorites = uiState.favorites,
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
-                    onApplyPreset = { blur, tint, spec, dim, font, iconFilter, artwork, accentArgb, surfaceTintArgb, iconShape, clockStyle, showLabels ->
-                        viewModel.applyLookPreset(
-                            blurDp = blur,
-                            tintAlpha = tint,
-                            specularAlpha = spec,
-                            wallpaperDim = dim,
-                            font = font,
-                            iconFilter = iconFilter,
-                            themeArtwork = artwork,
-                            accentArgb = accentArgb,
-                            surfaceTintArgb = surfaceTintArgb,
-                            iconShape = iconShape,
-                            clockStyle = clockStyle,
-                            showAppLabels = showLabels
-                        )
+                    onApplyPreset = { preset, includeWallpaper ->
+                        viewModel.applyLookPreset(preset, includeWallpaper)
                         isLookPreviewOpen = false
                         isSettingsOpen = false
                     },
@@ -1886,15 +2099,29 @@ private fun ClockAndCalendarHeader(
         }
     }
 
-    Column(modifier = Modifier.padding(horizontal = 4.dp)) {
-        // Split Header: Customizable Clock (left) + Optional Live Weather & Alternating Rain (right)
+    val headerHorizAlign = when (settings.clockAlignment) {
+        com.glasslauncher.data.model.HomeAlignment.LEFT -> Alignment.Start
+        com.glasslauncher.data.model.HomeAlignment.CENTER -> Alignment.CenterHorizontally
+        com.glasslauncher.data.model.HomeAlignment.RIGHT -> Alignment.End
+    }
+    val isCenteredHeader = settings.clockAlignment == com.glasslauncher.data.model.HomeAlignment.CENTER
+    val isRightHeader = settings.clockAlignment == com.glasslauncher.data.model.HomeAlignment.RIGHT
+
+    Column(
+        horizontalAlignment = headerHorizAlign,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+    ) {
+        // Split or Centered Header: Customizable Clock + Optional Live Weather
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = if (isCenteredHeader) Arrangement.Center else Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
+            if (isRightHeader && settings.showWeatherInHeader && settings.weatherPosition == com.glasslauncher.data.model.WeatherPosition.RIGHT && weather != null && weather.tempC != null) {
+                HeaderWeatherBlock(weather, settings, accentColor, showRainIntensity, Alignment.Start, onWeatherClick)
+            }
             if (settings.clockStyle != com.glasslauncher.data.model.ClockStyle.HIDDEN) {
-                val scale = settings.clockSizeScale.coerceIn(0.75f, 1.35f)
+                val scale = settings.clockSizeScale.coerceIn(0.75f, 1.85f)
                 val clockShadow = Shadow(
                     color = Color.Black.copy(alpha = 0.45f),
                     offset = Offset(0f, 3f),
@@ -1955,98 +2182,14 @@ private fun ClockAndCalendarHeader(
                 Spacer(Modifier.width(1.dp))
             }
 
-            if (settings.showWeatherInHeader && settings.weatherPosition == com.glasslauncher.data.model.WeatherPosition.RIGHT && weather != null && weather.tempC != null) {
-                val wIcon = when {
-                    weather.weatherCode in listOf(95, 96, 99) -> Icons.Rounded.Thunderstorm
-                    weather.isRaining -> Icons.Rounded.WaterDrop
-                    weather.weatherCode in listOf(3, 45, 48) -> Icons.Rounded.Cloud
-                    weather.isDay -> Icons.Rounded.WbSunny
-                    else -> Icons.Rounded.NightsStay
-                }
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onWeatherClick
-                        )
-                        .padding(horizontal = 4.dp, vertical = 4.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = wIcon,
-                            contentDescription = weather.condition,
-                            tint = if (weather.isRaining) accentColor else Color.White.copy(alpha = 0.90f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "${weather.tempC}°",
-                            style = TextStyle(
-                                color = Color.White.copy(alpha = 0.95f),
-                                fontSize = 21.sp,
-                                fontWeight = FontWeight.Light,
-                                shadow = Shadow(
-                                    color = Color.Black.copy(alpha = 0.55f),
-                                    offset = Offset(0f, 2f),
-                                    blurRadius = 8f
-                                )
-                            )
-                        )
-                    }
-                    val subtitle = weatherExtraLabel(settings.weatherDetail, weather, stringResource(R.string.weather_feels_like_value), stringResource(R.string.weather_wind_value))
-                        ?: if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
-                    if (subtitle.isNotBlank()) {
-                        Spacer(Modifier.height(1.dp))
-                        AnimatedContent(
-                            targetState = subtitle,
-                            transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(250)) },
-                            label = "rainSubtitleCycle"
-                        ) { label ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.WaterDrop,
-                                    contentDescription = null,
-                                    tint = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
-                                        accentColor
-                                    } else {
-                                        Color.White.copy(alpha = 0.55f)
-                                    },
-                                    modifier = Modifier.size(10.dp)
-                                )
-                                Text(
-                                    text = label,
-                                    style = TextStyle(
-                                        color = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
-                                            accentColor.copy(alpha = 0.94f)
-                                        } else {
-                                            Color.White.copy(alpha = 0.72f)
-                                        },
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        shadow = Shadow(
-                                            color = Color.Black.copy(alpha = 0.6f),
-                                            offset = Offset(0f, 1.5f),
-                                            blurRadius = 5f
-                                        )
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
+            if (!isCenteredHeader && !isRightHeader && settings.showWeatherInHeader && settings.weatherPosition == com.glasslauncher.data.model.WeatherPosition.RIGHT && weather != null && weather.tempC != null) {
+                HeaderWeatherBlock(weather, settings, accentColor, showRainIntensity, Alignment.End, onWeatherClick)
             }
         }
 
         // Date + subtle tiny meeting line -> tapping either opens the Upcoming Calendar pop-up
         Column(
+            horizontalAlignment = headerHorizAlign,
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(
@@ -2057,7 +2200,7 @@ private fun ClockAndCalendarHeader(
                 .padding(horizontal = 2.dp, vertical = 3.dp)
         ) {
             val showInlineWeather = settings.showWeatherInHeader &&
-                settings.weatherPosition == com.glasslauncher.data.model.WeatherPosition.INLINE &&
+                (settings.weatherPosition == com.glasslauncher.data.model.WeatherPosition.INLINE || isCenteredHeader) &&
                 weather != null && weather.tempC != null
             if (settings.showDateInHeader || showInlineWeather || !nextAlarmLabel.isNullOrBlank()) {
                 Row(
@@ -2298,6 +2441,8 @@ private fun HomeAppRow(
     iconShape: com.glasslauncher.data.model.IconShapeStyle,
     iconSizeDp: Int,
     labelSizeSp: Int,
+    labelBold: Boolean = false,
+    labelUppercase: Boolean = false,
     alignment: com.glasslauncher.data.model.HomeAlignment,
     showLabel: Boolean,
     hapticsEnabled: Boolean,
@@ -2503,11 +2648,12 @@ private fun HomeAppRow(
             ) {
                 if (showLabel) {
                     Text(
-                        text = app.label,
+                        text = if (labelUppercase) app.label.uppercase() else app.label,
                         style = TextStyle(
                             color = Color.White.copy(alpha = 0.96f),
                             fontSize = labelSizeSp.sp,
-                            fontWeight = FontWeight.Normal,
+                            fontWeight = if (labelBold) FontWeight.SemiBold else FontWeight.Normal,
+                            letterSpacing = if (labelUppercase) 0.9.sp else 0.sp,
                             shadow = Shadow(
                                 color = Color.Black.copy(alpha = 0.55f),
                                 offset = Offset(0f, 2f),
@@ -2594,3 +2740,320 @@ internal fun weatherExtraLabel(
 /** How many rows a dragged app moves for a drag distance and row height (rounded to the nearest row). */
 internal fun reorderSteps(offsetY: Float, rowPitchPx: Float): Int =
     if (rowPitchPx <= 0f) 0 else kotlin.math.round(offsetY / rowPitchPx).toInt()
+
+@Composable
+private fun HeaderWeatherBlock(
+    weather: LiveWeatherInfo,
+    settings: LauncherSettings,
+    accentColor: Color,
+    showRainIntensity: Boolean,
+    alignment: Alignment.Horizontal,
+    onWeatherClick: () -> Unit
+) {
+    val wIcon = when {
+        weather.weatherCode in listOf(95, 96, 99) -> Icons.Rounded.Thunderstorm
+        weather.isRaining -> Icons.Rounded.WaterDrop
+        weather.weatherCode in listOf(3, 45, 48) -> Icons.Rounded.Cloud
+        weather.isDay -> Icons.Rounded.WbSunny
+        else -> Icons.Rounded.NightsStay
+    }
+    Column(
+        horizontalAlignment = alignment,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onWeatherClick
+            )
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = wIcon,
+                contentDescription = weather.condition,
+                tint = if (weather.isRaining) accentColor else Color.White.copy(alpha = 0.90f),
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = "${weather.tempC}°",
+                style = TextStyle(
+                    color = Color.White.copy(alpha = 0.95f),
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Light,
+                    shadow = Shadow(
+                        color = Color.Black.copy(alpha = 0.55f),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 8f
+                    )
+                )
+            )
+        }
+        val subtitle = weatherExtraLabel(settings.weatherDetail, weather, stringResource(R.string.weather_feels_like_value), stringResource(R.string.weather_wind_value))
+            ?: if (showRainIntensity) weather.rainIntensityLabel else weather.rainTimeLabel
+        if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(1.dp))
+            AnimatedContent(
+                targetState = subtitle,
+                transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(250)) },
+                label = "rainSubtitleCycle"
+            ) { label ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.WaterDrop,
+                        contentDescription = null,
+                        tint = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
+                            accentColor
+                        } else {
+                            Color.White.copy(alpha = 0.55f)
+                        },
+                        modifier = Modifier.size(10.dp)
+                    )
+                    Text(
+                        text = label,
+                        style = TextStyle(
+                            color = if (weather.isRaining || weather.maxRainChanceNext6h >= 30) {
+                                accentColor.copy(alpha = 0.94f)
+                            } else {
+                                Color.White.copy(alpha = 0.72f)
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            shadow = Shadow(
+                                color = Color.Black.copy(alpha = 0.6f),
+                                offset = Offset(0f, 1.5f),
+                                blurRadius = 5f
+                            )
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeTwoColumnTile(
+    app: AppInfo,
+    hasFolderItems: Boolean,
+    hasNotification: Boolean,
+    iconPackKey: String?,
+    iconFilter: IconFilterStyle,
+    iconShape: com.glasslauncher.data.model.IconShapeStyle,
+    iconSizeDp: Int,
+    labelSizeSp: Int,
+    labelBold: Boolean = false,
+    labelUppercase: Boolean = false,
+    accentColor: Color,
+    hapticsEnabled: Boolean,
+    cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
+    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
+    onLaunch: (Float) -> Unit,
+    onLongPress: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val view = LocalView.current
+    var centerY by remember { mutableFloatStateOf(0f) }
+    Row(
+        modifier = modifier
+            .onGloballyPositioned { centerY = it.positionInRoot().y + it.size.height * 0.5f }
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(0.8.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+            .combinedClickable(
+                onClick = { onLaunch(centerY) },
+                onLongClick = {
+                    if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onLongPress(centerY)
+                }
+            )
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        SquircleAppIcon(
+            app = app,
+            iconPackKey = iconPackKey,
+            loadIcon = loadIcon,
+            size = iconSizeDp.dp,
+            iconFilter = iconFilter,
+            iconShape = iconShape,
+            cachedIconProvider = cachedIconProvider,
+            accent = accentColor
+        )
+        Text(
+            text = if (labelUppercase) app.label.uppercase() else app.label,
+            color = Color.White.copy(alpha = 0.94f),
+            fontSize = labelSizeSp.sp,
+            fontWeight = if (labelBold) FontWeight.Bold else FontWeight.Medium,
+            letterSpacing = if (labelUppercase) 0.7.sp else 0.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (hasNotification) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(accentColor)
+            )
+        } else if (hasFolderItems) {
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.45f),
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeIconDockCell(
+    app: AppInfo,
+    hasNotification: Boolean,
+    iconPackKey: String?,
+    iconFilter: IconFilterStyle,
+    iconShape: com.glasslauncher.data.model.IconShapeStyle,
+    iconSizeDp: Int,
+    accentColor: Color,
+    hapticsEnabled: Boolean,
+    cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
+    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
+    onLaunch: (Float) -> Unit,
+    onLongPress: (Float) -> Unit
+) {
+    val view = LocalView.current
+    var centerY by remember { mutableFloatStateOf(0f) }
+    Box(
+        modifier = Modifier
+            .onGloballyPositioned { centerY = it.positionInRoot().y + it.size.height * 0.5f }
+            .clip(RoundedCornerShape(18.dp))
+            .combinedClickable(
+                onClick = { onLaunch(centerY) },
+                onLongClick = {
+                    if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onLongPress(centerY)
+                }
+            )
+            .padding(4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        SquircleAppIcon(
+            app = app,
+            iconPackKey = iconPackKey,
+            loadIcon = loadIcon,
+            size = iconSizeDp.dp,
+            iconFilter = iconFilter,
+            iconShape = iconShape,
+            cachedIconProvider = cachedIconProvider,
+            accent = accentColor
+        )
+        if (hasNotification) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(accentColor)
+                    .border(1.dp, Color.Black.copy(alpha = 0.6f), CircleShape)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeTextOnlyRow(
+    app: AppInfo,
+    hasFolderItems: Boolean,
+    inlineNotification: InlineNotificationInfo?,
+    labelSizeSp: Int,
+    labelBold: Boolean = false,
+    labelUppercase: Boolean = false,
+    alignment: com.glasslauncher.data.model.HomeAlignment,
+    accentColor: Color,
+    hapticsEnabled: Boolean,
+    onLaunch: (Float) -> Unit,
+    onLongPress: (Float) -> Unit
+) {
+    val view = LocalView.current
+    var centerY by remember { mutableFloatStateOf(0f) }
+    val colAlign = when (alignment) {
+        com.glasslauncher.data.model.HomeAlignment.LEFT -> Alignment.Start
+        com.glasslauncher.data.model.HomeAlignment.CENTER -> Alignment.CenterHorizontally
+        com.glasslauncher.data.model.HomeAlignment.RIGHT -> Alignment.End
+    }
+    Column(
+        horizontalAlignment = colAlign,
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { centerY = it.positionInRoot().y + it.size.height * 0.5f }
+            .clip(RoundedCornerShape(14.dp))
+            .combinedClickable(
+                onClick = { onLaunch(centerY) },
+                onLongClick = {
+                    if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onLongPress(centerY)
+                }
+            )
+            .padding(horizontal = 6.dp, vertical = 5.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (inlineNotification != null && alignment != com.glasslauncher.data.model.HomeAlignment.RIGHT) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(accentColor))
+            }
+            Text(
+                text = if (labelUppercase) app.label.uppercase() else app.label,
+                style = TextStyle(
+                    color = Color.White.copy(alpha = 0.96f),
+                    fontSize = labelSizeSp.sp,
+                    fontWeight = if (labelBold) FontWeight.Bold else FontWeight.Medium,
+                    letterSpacing = if (labelUppercase) 1.2.sp else (-0.3).sp,
+                    shadow = Shadow(
+                        color = Color.Black.copy(alpha = 0.55f),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 8f
+                    )
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (inlineNotification != null && alignment == com.glasslauncher.data.model.HomeAlignment.RIGHT) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(accentColor))
+            }
+            if (hasFolderItems) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.45f),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        if (inlineNotification != null) {
+            Text(
+                text = listOfNotNull(
+                    inlineNotification.title.takeIf { it.isNotBlank() },
+                    inlineNotification.text.takeIf { it.isNotBlank() }
+                ).joinToString(" · "),
+                color = Color.White.copy(alpha = 0.66f),
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

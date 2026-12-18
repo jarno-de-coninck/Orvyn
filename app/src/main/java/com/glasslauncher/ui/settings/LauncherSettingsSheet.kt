@@ -163,6 +163,7 @@ fun LauncherSettingsSheet(
     tiltYProvider: () -> Float,
     onPickWallpaperPhoto: (home: Boolean, lock: Boolean) -> Unit,
     wallpaperHistory: List<com.glasslauncher.data.repository.WallpaperHistoryItem>,
+    activeHomeWallpaperFile: java.io.File? = null,
     onApplyWallpaperHistory: (com.glasslauncher.data.repository.WallpaperHistoryItem) -> Unit,
     onDeleteWallpaperHistory: (com.glasslauncher.data.repository.WallpaperHistoryItem) -> Unit,
     onSaveTheme: (String) -> Unit,
@@ -195,6 +196,8 @@ fun LauncherSettingsSheet(
     onSetUse24HourClock: (Boolean) -> Unit,
     onSetDepthClockEnabled: (Boolean) -> Unit,
     onSetClockBold: (Boolean) -> Unit,
+    onSetClockAlignment: (HomeAlignment) -> Unit,
+    onSetHomeLayoutStyle: (com.glasslauncher.data.model.HomeLayoutStyle) -> Unit,
     onSetShowWeatherInHeader: (Boolean) -> Unit,
     onSetWeatherPosition: (WeatherPosition) -> Unit,
     onSetWeatherDetail: (com.glasslauncher.data.model.WeatherDetail) -> Unit,
@@ -206,9 +209,14 @@ fun LauncherSettingsSheet(
     onSetCalendarPillEnabled: (Boolean) -> Unit,
     onSetShowNextAlarm: (Boolean) -> Unit,
     onSetIconShape: (IconShapeStyle) -> Unit,
+    onSetIconBgAlpha: (Float) -> Unit,
+    onSetIconGlyphScale: (Float) -> Unit,
+    onSetIconColorMode: (com.glasslauncher.data.model.IconColorMode) -> Unit,
     onSetIconSizeDp: (Int) -> Unit,
     onSetAppListSpacingDp: (Int) -> Unit,
     onSetShowAppLabels: (Boolean) -> Unit,
+    onSetAppLabelBold: (Boolean) -> Unit,
+    onSetAppLabelUppercase: (Boolean) -> Unit,
     onSetShowNotificationPreviews: (Boolean) -> Unit,
     onSetHideMediaWhenIdle: (Boolean) -> Unit,
     onSetHapticFeedbackEnabled: (Boolean) -> Unit,
@@ -227,6 +235,7 @@ fun LauncherSettingsSheet(
     onSetMediaCardBackground: (Boolean) -> Unit,
     onSelectIconPack: (String?) -> Unit,
     onSelectIconFilter: (IconFilterStyle) -> Unit,
+    onOpenStudio: (StudioTab) -> Unit,
     onDismiss: () -> Unit
 ) {
     var activeCategory by remember { mutableStateOf<SettingsCategory?>(null) }
@@ -243,7 +252,8 @@ fun LauncherSettingsSheet(
     }
 
     val accent = Color(settings.palette.accentArgb)
-    val previewApps = remember(favorites) { favorites.take(4) }
+    val previewApps = remember(favorites) { favorites.take(6) }
+    val currentWallpaperFile = activeHomeWallpaperFile
 
     Box(
         modifier = Modifier
@@ -418,8 +428,10 @@ fun LauncherSettingsSheet(
                                 LiveSettingsPreviewCard(
                                     settings = settings,
                                     previewApps = previewApps,
+                                    currentWallpaperFile = currentWallpaperFile,
                                     cachedIconProvider = cachedIconProvider,
-                                    loadIcon = loadIcon
+                                    loadIcon = loadIcon,
+                                    onOpenStudio = { onOpenStudio(StudioTab.LAYOUT) }
                                 )
                                 val iconSub = if (settings.iconPackPackage != null) {
                                     installedIconPacks.firstOrNull { it.packageName == settings.iconPackPackage }?.label ?: stringResource(R.string.summary_icon_pack)
@@ -427,6 +439,7 @@ fun LauncherSettingsSheet(
                                     stringResource(R.string.two_part, settings.iconFilterStyle.label, settings.iconShape.label)
                                 }
                                 SettingsSectionCard(stringResource(R.string.group_look)) {
+                                    CategoryMenuRow(Icons.Rounded.AutoAwesome, stringResource(R.string.studio_title), stringResource(R.string.studio_menu_subtitle), accent) { onOpenStudio(StudioTab.LAYOUT) }
                                     CategoryMenuRow(SettingsCategory.THEMES.icon, stringResource(SettingsCategory.THEMES.titleRes), stringResource(R.string.summary_themes, LOOK_PRESETS.size, savedThemes.size), accent) { activeCategory = SettingsCategory.THEMES }
                                     CategoryMenuRow(SettingsCategory.WALLPAPER.icon, stringResource(SettingsCategory.WALLPAPER.titleRes), stringResource(R.string.summary_wallpaper), accent) { activeCategory = SettingsCategory.WALLPAPER }
                                     CategoryMenuRow(SettingsCategory.GLASS.icon, stringResource(SettingsCategory.GLASS.titleRes), if (settings.autoWallpaperColors) stringResource(R.string.summary_colors_wallpaper) else stringResource(R.string.summary_colors_custom), accent) { activeCategory = SettingsCategory.GLASS }
@@ -613,7 +626,7 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.GLASS -> {
-                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                LiveSettingsPreviewCard(settings, previewApps, currentWallpaperFile, cachedIconProvider, loadIcon) { onOpenStudio(StudioTab.GLASS) }
                                 SettingsSectionCard(stringResource(R.string.glass_accent)) {
                                     SettingSwitchRow(stringResource(R.string.glass_match_wallpaper), settings.autoWallpaperColors, accent, onSetAutoWallpaperColors)
                                     Row(
@@ -655,7 +668,7 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.CLOCK -> {
-                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                LiveSettingsPreviewCard(settings, previewApps, currentWallpaperFile, cachedIconProvider, loadIcon) { onOpenStudio(StudioTab.CLOCK) }
                                 OptionStrip(
                                     title = stringResource(R.string.clock_style_title),
                                     value = settings.clockStyle.label,
@@ -674,7 +687,12 @@ fun LauncherSettingsSheet(
                                 }
                                 SettingsSectionCard(stringResource(R.string.clock_title)) {
                                     if (settings.clockStyle != ClockStyle.HIDDEN) {
-                                        SettingSliderRow(stringResource(R.string.clock_size), stringResource(R.string.percent_value, (settings.clockSizeScale * 100).roundToInt()), settings.clockSizeScale, 0.75f..1.35f, accent, onSetClockSizeScale)
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            HomeAlignment.entries.forEach { align ->
+                                                SegmentPill(align.label, settings.clockAlignment == align, accent, { onSetClockAlignment(align) }, Modifier.weight(1f))
+                                            }
+                                        }
+                                        SettingSliderRow(stringResource(R.string.clock_size), stringResource(R.string.percent_value, (settings.clockSizeScale * 100).roundToInt()), settings.clockSizeScale, 0.75f..1.85f, accent, onSetClockSizeScale)
                                         SettingSwitchRow(stringResource(R.string.clock_24h), settings.use24HourClock, accent, onSetUse24HourClock)
                                         SettingSwitchRow(stringResource(R.string.clock_bold), settings.clockBold, accent, onSetClockBold)
                                         SettingSwitchRow(
@@ -720,7 +738,7 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.ICONS -> {
-                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                LiveSettingsPreviewCard(settings, previewApps, currentWallpaperFile, cachedIconProvider, loadIcon) { onOpenStudio(StudioTab.ICONS) }
                                 OptionStrip(
                                     title = stringResource(R.string.icons_style),
                                     value = if (settings.iconPackPackage != null) stringResource(R.string.summary_icon_pack) else settings.iconFilterStyle.label,
@@ -746,8 +764,18 @@ fun LauncherSettingsSheet(
                                     accent = accent
                                 ) { shapeOption ->
                                     previewApps.firstOrNull()?.let { app ->
-                                        SquircleAppIcon(app, settings.iconPackPackage, loadIcon, size = 36.dp, iconFilter = if (settings.iconFilterStyle == IconFilterStyle.STICKER || settings.iconFilterStyle == IconFilterStyle.GLYPH) IconFilterStyle.GLASS else settings.iconFilterStyle, iconShape = shapeOption, cachedIconProvider = cachedIconProvider, accent = accent)
+                                        val shapePreviewFilter = if (com.glasslauncher.ui.home.isFramelessFolderStyle(settings.iconFilterStyle)) IconFilterStyle.GLASS else settings.iconFilterStyle
+                                        SquircleAppIcon(app, settings.iconPackPackage, loadIcon, size = 36.dp, iconFilter = shapePreviewFilter, iconShape = shapeOption, cachedIconProvider = cachedIconProvider, accent = accent)
                                     }
+                                }
+                                SettingsSectionCard(stringResource(R.string.icons_fine_tune)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        com.glasslauncher.data.model.IconColorMode.entries.forEach { mode ->
+                                            SegmentPill(mode.label, settings.iconColorMode == mode, accent, { onSetIconColorMode(mode) }, Modifier.weight(1f))
+                                        }
+                                    }
+                                    SettingSliderRow(stringResource(R.string.icons_tile_opacity), stringResource(R.string.percent_value, (settings.iconBgAlpha * 100).roundToInt()), settings.iconBgAlpha, 0.20f..1.0f, accent, onSetIconBgAlpha)
+                                    SettingSliderRow(stringResource(R.string.icons_symbol_size), stringResource(R.string.percent_value, (settings.iconGlyphScale * 100).roundToInt()), settings.iconGlyphScale, 0.70f..1.25f, accent, onSetIconGlyphScale)
                                 }
                                 SettingsSectionCard(stringResource(R.string.summary_icon_pack)) {
                                     OptionListRow(
@@ -776,7 +804,36 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.LAYOUT -> {
-                                LiveSettingsPreviewCard(settings, previewApps, cachedIconProvider, loadIcon)
+                                LiveSettingsPreviewCard(
+                                    settings = settings,
+                                    previewApps = previewApps,
+                                    currentWallpaperFile = currentWallpaperFile,
+                                    cachedIconProvider = cachedIconProvider,
+                                    loadIcon = loadIcon,
+                                    onOpenStudio = { onOpenStudio(StudioTab.LAYOUT) }
+                                )
+                                OptionStrip(
+                                    title = stringResource(R.string.layout_style_title),
+                                    value = settings.homeLayoutStyle.label,
+                                    options = com.glasslauncher.data.model.HomeLayoutStyle.entries,
+                                    isSelected = { settings.homeLayoutStyle == it },
+                                    label = { it.label },
+                                    onSelect = onSetHomeLayoutStyle,
+                                    accent = accent,
+                                    tileWidth = 112.dp
+                                ) { style ->
+                                    ScaledToFit(designWidth = 360.dp, modifier = Modifier.fillMaxWidth()) {
+                                        MiniHome(
+                                            settings = settings.copy(homeLayoutStyle = style),
+                                            previewApps = previewApps,
+                                            loadIcon = loadIcon,
+                                            cachedIconProvider = cachedIconProvider,
+                                            parts = MiniHomeParts(media = false),
+                                            maxApps = 4,
+                                            background = { LiveWallpaperBackdrop(settings, currentWallpaperFile) }
+                                        )
+                                    }
+                                }
                                 SettingsSectionCard(stringResource(R.string.layout_spacing)) {
                                     ValueRow(title = stringResource(R.string.layout_edit_spacing), value = stringResource(R.string.layout_edit_spacing_hint), accent = accent, onClick = onOpenLayoutEditMode)
                                 }
@@ -799,6 +856,10 @@ fun LauncherSettingsSheet(
                                         onSetHomeTopSpacerDp(it.roundToInt())
                                     }
                                     SettingSwitchRow(stringResource(R.string.layout_app_names), settings.showAppLabels, accent, onSetShowAppLabels)
+                                    if (settings.showAppLabels || settings.homeLayoutStyle == com.glasslauncher.data.model.HomeLayoutStyle.TEXT_ONLY) {
+                                        SettingSwitchRow(stringResource(R.string.layout_label_bold), settings.appLabelBold, accent, onSetAppLabelBold)
+                                        SettingSwitchRow(stringResource(R.string.layout_label_caps), settings.appLabelUppercase, accent, onSetAppLabelUppercase)
+                                    }
                                 }
                                 SettingsSectionCard(stringResource(R.string.layout_on_home)) {
                                     SettingSwitchRow(stringResource(R.string.layout_notification_previews), settings.showNotificationPreviews, accent, onSetShowNotificationPreviews)
@@ -1030,18 +1091,56 @@ private fun CategoryMenuRow(
 private fun LiveSettingsPreviewCard(
     settings: LauncherSettings,
     previewApps: List<AppInfo>,
+    currentWallpaperFile: java.io.File?,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
-    loadIcon: suspend (AppInfo) -> LoadedAppIcon?
+    loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
+    onOpenStudio: (() -> Unit)? = null
 ) {
-    // The same mini Home the pickers use, showing your current look
+    val accent = Color(settings.palette.accentArgb)
+    // Live mini Home showing your current wallpaper, layout, clock, and icons
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+            .then(if (onOpenStudio != null) Modifier.clickable(onClick = onOpenStudio) else Modifier)
     ) {
         ScaledToFit(designWidth = 380.dp, modifier = Modifier.fillMaxWidth()) {
-            MiniHome(settings, previewApps, loadIcon, cachedIconProvider, parts = MiniHomeParts(media = false), maxApps = 2)
+            MiniHome(
+                settings = settings,
+                previewApps = previewApps,
+                loadIcon = loadIcon,
+                cachedIconProvider = cachedIconProvider,
+                parts = MiniHomeParts(media = false),
+                maxApps = 4,
+                background = { LiveWallpaperBackdrop(settings, currentWallpaperFile) }
+            )
+        }
+        if (onOpenStudio != null) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xD90A0D16))
+                    .border(0.8.dp, accent.copy(alpha = 0.65f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = stringResource(R.string.studio_open_pill),
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
@@ -1289,8 +1388,10 @@ private fun WallpaperHistoryRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items.forEachIndexed { index, item ->
-                val thumb by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, item.file) {
-                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val thumbState = remember(item.file) { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+                val thumb by thumbState
+                androidx.compose.runtime.LaunchedEffect(item.file) {
+                    thumbState.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
                             val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 8 }
                             android.graphics.BitmapFactory.decodeFile(item.file.absolutePath, opts)?.asImageBitmap()
@@ -1553,6 +1654,13 @@ private fun <T> LookOptionGrid(options: List<T>, tile: @Composable (T, Modifier)
 private fun presetAsSettings(base: LauncherSettings, preset: LookPreset): LauncherSettings = base.copy(
     font = preset.font,
     clockStyle = preset.clockStyle,
+    clockSizeScale = preset.clockSizeScale,
+    clockBold = preset.clockBold,
+    clockAlignment = preset.clockAlignment,
+    homeAlignment = preset.homeAlignment,
+    homeLayoutStyle = preset.homeLayoutStyle,
+    mediaPlayerStyle = preset.mediaPlayerStyle,
+    mediaCardBackground = preset.mediaCardBackground,
     iconFilterStyle = preset.iconFilter,
     iconShape = preset.iconShape,
     iconPackPackage = null,
@@ -1567,6 +1675,13 @@ private fun presetAsSettings(base: LauncherSettings, preset: LookPreset): Launch
 private fun savedThemeAsSettings(base: LauncherSettings, theme: SavedTheme): LauncherSettings = base.copy(
     font = runCatching { LauncherFont.valueOf(theme.font) }.getOrDefault(base.font),
     clockStyle = runCatching { ClockStyle.valueOf(theme.clockStyle) }.getOrDefault(base.clockStyle),
+    clockBold = theme.clockBold,
+    clockAlignment = runCatching { HomeAlignment.valueOf(theme.clockAlignment) }.getOrDefault(base.clockAlignment),
+    homeAlignment = runCatching { HomeAlignment.valueOf(theme.homeAlignment) }.getOrDefault(base.homeAlignment),
+    homeLayoutStyle = runCatching { com.glasslauncher.data.model.HomeLayoutStyle.valueOf(theme.homeLayoutStyle) }.getOrDefault(base.homeLayoutStyle),
+    mediaPlayerStyle = runCatching { MediaPlayerStyle.valueOf(theme.mediaPlayerStyle) }.getOrDefault(base.mediaPlayerStyle),
+    mediaCardBackground = theme.mediaCardBackground,
+    dateStyle = runCatching { com.glasslauncher.data.model.DateStyle.valueOf(theme.dateStyle) }.getOrDefault(base.dateStyle),
     iconFilterStyle = runCatching { IconFilterStyle.valueOf(theme.iconFilterStyle) }.getOrDefault(base.iconFilterStyle),
     iconShape = runCatching { IconShapeStyle.valueOf(theme.iconShape) }.getOrDefault(base.iconShape),
     iconPackPackage = theme.iconPackPackage,
@@ -1587,8 +1702,10 @@ private fun androidx.compose.foundation.layout.BoxScope.SavedThemeBackground(pat
         androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) { drawPresetWallpaper(art, accent) }
         return
     }
-    val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, path) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val photoState = remember(path) { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val photo by photoState
+    androidx.compose.runtime.LaunchedEffect(path) {
+        photoState.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             path?.let {
                 runCatching {
                     val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }

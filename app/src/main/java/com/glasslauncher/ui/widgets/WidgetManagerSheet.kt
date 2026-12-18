@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +50,7 @@ import com.glasslauncher.data.model.WidgetType
 import com.glasslauncher.system.AvailableWidgetInfo
 import kotlinx.collections.immutable.ImmutableList
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun WidgetManagerSheet(
     stackedWidgets: ImmutableList<WidgetStackItemEntity>,
@@ -220,11 +222,17 @@ fun WidgetManagerSheet(
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.55f)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     listOf(
                         WidgetType.BUILT_IN_MEDIA to stringResource(R.string.wm_card_media),
                         WidgetType.BUILT_IN_AGENDA to stringResource(R.string.wm_card_up_next),
-                        WidgetType.BUILT_IN_WEATHER to stringResource(R.string.weather_title)
+                        WidgetType.BUILT_IN_WEATHER to stringResource(R.string.weather_title),
+                        WidgetType.BUILT_IN_BATTERY to stringResource(R.string.wm_card_battery),
+                        WidgetType.BUILT_IN_NOTE to stringResource(R.string.wm_card_note),
+                        WidgetType.BUILT_IN_FOCUS to stringResource(R.string.wm_card_focus)
                     ).forEach { (type, title) ->
                         val added = stackedWidgets.any { it.type == type }
                         Box(
