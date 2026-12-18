@@ -18,7 +18,7 @@
   <b>Orvyn</b> is a calm, one-handed Android launcher built around frosted glass, your own wallpaper, and fast thumb gestures. No ads, no accounts, no bloat.
 </p>
 
-[Install](#install) · [Living wallpapers](#living-wallpapers) · [Live Studio](#live-studio) · [Permissions and privacy](#permissions--privacy) · [Changelog](CHANGELOG.md)
+[Install](#install) · [Gestures](docs/GUIDE.md#gestures) · [FAQ](docs/GUIDE.md#faq) · [Roadmap](docs/ROADMAP.md) · [Living wallpapers](#living-wallpapers) · [Live Studio](#live-studio) · [Permissions and privacy](#permissions--privacy) · [Changelog](CHANGELOG.md)
 
 ## 46 Built-In Themes
 
