@@ -26,13 +26,17 @@
   <img src="docs/images/sakura-tram.png" alt="Sakura Tram with the Flip clock and ticket icons" width="31%" />
 </p>
 
-Every theme pairs its own wallpaper, clock style, font, palette, and icon look. In Live Studio, open Themes and turn off "Use theme wallpaper" to keep your photo or live wallpaper.
+Every theme pairs its own wallpaper, clock style, font, palette, and icon look. Open **Live Studio > Look > Themes** and turn off "Use theme wallpaper" to keep your photo or live wallpaper.
 
 To share a look, open **Settings > Themes** and tap the share icon on a saved theme. Send the JSON file through Android’s share menu. The recipient can choose **Import theme** to preview it before applying it. Photos, wallpaper files, external icon packs, app lists and gestures stay on your device.
 
-**Live Studio > Themes > Illustrated** includes Koi Pond, Orbital Dawn, Sakura Tram, Signal Peak, Deco Nocturne and Citrus Press. Pick a whole theme or borrow just its clock, icons, glass, layout, font or media player. When applying the wallpaper, choose Home, Lock screen, both or neither.
+The **Illustrated** category includes Koi Pond, Orbital Dawn, Sakura Tram, Signal Peak, Deco Nocturne and Citrus Press. Pick a whole theme or borrow just its clock, icons, glass, layout, font or media player. When applying the wallpaper, choose Home, Lock screen, both or neither.
 
-Use **Glass > Custom colors** to set separate accent and glass colors with RGB sliders or a hex code. **Widget stack** lets you preview, add and reorder cards. Tap the world clocks on Home to cycle between city groups. The full-screen button shows your actual Home screen, including animated wallpapers. Tap anywhere to return.
+In **Live Studio > Look > Themes**, open the category menu and pick **Living**. The play badge marks Koi Pond, Orbital Dawn, Sakura Tram and Signal Peak. Apply one to Home, then enable **Look > Motion > Animate on Home**. If you applied the artwork before this update, apply it again so Orvyn can identify it. Motion pauses in Battery Saver and only runs inside Orvyn. The lock screen keeps a still image.
+
+- Expand **Look > Glass > Custom colors** to edit the accent or glass tint. Drag a slider to preview changes and release to save, or enter a six-digit hex code.
+- Open **Home > Spaces** to switch between Personal, Work, Gaming and Sleep. Each starts as a copy of your current Home. Switching saves the layout, favorites and built-in cards. Android widgets stay shared. You can also restore each space’s built-in Home wallpaper.
+- Open **Widgets > Widget stack** to pin a card above the clock and arrange the stack below it. Tap World clocks on Home to cycle between city groups.
 
 Three more looks pair a clock with artwork drawn on your device.
 

@@ -74,6 +74,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import com.glasslauncher.R
+import com.glasslauncher.data.model.WidgetType
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -134,6 +135,7 @@ private val ACCENT_SWATCHES = listOf(
 )
 
 private enum class SettingsCategory(@StringRes val titleRes: Int, val icon: ImageVector) {
+    SPACES(R.string.spaces, Icons.Rounded.DashboardCustomize),
     THEMES(R.string.cat_themes, Icons.Rounded.AutoAwesome),
     WALLPAPER(R.string.cat_wallpaper, Icons.Rounded.Wallpaper),
     GLASS(R.string.cat_glass, Icons.Rounded.Palette),
@@ -149,6 +151,9 @@ private enum class SettingsCategory(@StringRes val titleRes: Int, val icon: Imag
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LauncherSettingsSheet(
+    onMotion: (Boolean?, Float?, Float?) -> Unit,
+    onTopWidget: (WidgetType?) -> Unit,
+    spaceContent: @Composable () -> Unit,
     hazeState: HazeState,
     settings: LauncherSettings,
     favorites: ImmutableList<AppInfo>,
@@ -242,7 +247,9 @@ fun LauncherSettingsSheet(
     onOpenStudio: (StudioTab) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var activeCategory by remember { mutableStateOf<SettingsCategory?>(null) }
+    var themeFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(StudioThemeFilter.ALL) }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var activeCategory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
     var isSavingTheme by remember { mutableStateOf(false) }
     var newThemeName by remember { mutableStateOf("") }
 
@@ -442,8 +449,12 @@ fun LauncherSettingsSheet(
                                 } else {
                                     stringResource(R.string.two_part, settings.iconFilterStyle.label, settings.iconShape.label)
                                 }
-                                SettingsSectionCard(stringResource(R.string.group_look)) {
+                                SettingsSectionCard(stringResource(R.string.personalize)) {
                                     CategoryMenuRow(Icons.Rounded.AutoAwesome, stringResource(R.string.studio_title), stringResource(R.string.studio_menu_subtitle), accent) { onOpenStudio(StudioTab.LAYOUT) }
+                                    CategoryMenuRow(SettingsCategory.SPACES.icon, stringResource(R.string.spaces),
+                                        stringResource(R.string.space_summary), accent) { activeCategory = SettingsCategory.SPACES }
+                                }
+                                SettingsSectionCard(stringResource(R.string.group_look)) {
                                     CategoryMenuRow(SettingsCategory.THEMES.icon, stringResource(SettingsCategory.THEMES.titleRes), stringResource(R.string.summary_themes, LOOK_PRESETS.size, savedThemes.size), accent) { activeCategory = SettingsCategory.THEMES }
                                     CategoryMenuRow(SettingsCategory.WALLPAPER.icon, stringResource(SettingsCategory.WALLPAPER.titleRes), stringResource(R.string.summary_wallpaper), accent) { activeCategory = SettingsCategory.WALLPAPER }
                                     CategoryMenuRow(SettingsCategory.GLASS.icon, stringResource(SettingsCategory.GLASS.titleRes), if (settings.autoWallpaperColors) stringResource(R.string.summary_colors_wallpaper) else stringResource(R.string.summary_colors_custom), accent) { activeCategory = SettingsCategory.GLASS }
@@ -453,6 +464,8 @@ fun LauncherSettingsSheet(
                                 SettingsSectionCard(stringResource(R.string.group_home)) {
                                     CategoryMenuRow(SettingsCategory.LAYOUT.icon, stringResource(SettingsCategory.LAYOUT.titleRes), stringResource(R.string.summary_layout, settings.homeAlignment.label, settings.iconSizeDp), accent) { activeCategory = SettingsCategory.LAYOUT }
                                     CategoryMenuRow(SettingsCategory.WIDGETS.icon, stringResource(SettingsCategory.WIDGETS.titleRes), settings.mediaPlayerStyle.label, accent) { activeCategory = SettingsCategory.WIDGETS }
+                                }
+                                SettingsSectionCard(stringResource(R.string.navigation_group)) {
                                     CategoryMenuRow(SettingsCategory.GESTURES.icon, stringResource(SettingsCategory.GESTURES.titleRes), stringResource(R.string.summary_gestures, settings.swipeDownAction.label), accent) { activeCategory = SettingsCategory.GESTURES }
                                     CategoryMenuRow(SettingsCategory.DRAWER.icon, stringResource(SettingsCategory.DRAWER.titleRes), if (hiddenApps.isEmpty()) stringResource(R.string.summary_drawer) else pluralStringResource(R.plurals.summary_hidden_apps, hiddenApps.size, hiddenApps.size), accent) { activeCategory = SettingsCategory.DRAWER }
                                 }
@@ -461,6 +474,7 @@ fun LauncherSettingsSheet(
                                 }
                             }
 
+                            SettingsCategory.SPACES -> spaceContent()
                             SettingsCategory.THEMES -> {
                                 SettingsSectionCard(stringResource(R.string.themes_yours)) {
                                     if (isSavingTheme) {
@@ -584,7 +598,13 @@ fun LauncherSettingsSheet(
                                     }
                                 }
                                 SettingsSectionCard(stringResource(R.string.themes_builtin)) {
-                                    LOOK_PRESETS.withIndex().chunked(2).forEach { rowItems ->
+                                    ThemeMenu(themeFilter, accent) { themeFilter = it }
+                                    ThemeSearch(query) { query = it }
+                                    val filtered = LOOK_PRESETS.withIndex().filter {
+                                        themeFilter.matches(it.value.artwork) && it.value.name.contains(query.trim(), true)
+                                    }
+                                    if (filtered.isEmpty()) Text(stringResource(R.string.no_themes), color = Color.White)
+                                    filtered.chunked(2).forEach { rowItems ->
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             rowItems.forEach { (index, preset) ->
                                                 LookOptionTile(
@@ -593,6 +613,7 @@ fun LauncherSettingsSheet(
                                                     selected = false,
                                                     accent = preset.accentColor,
                                                     onClick = { onOpenLookPreviewAt(index) },
+                                                    overlay = { if (preset.artwork in livingArt) LivingBadge(Modifier.align(Alignment.TopEnd)) },
                                                     modifier = Modifier.weight(1f)
                                                 ) {
                                                     MiniHome(
@@ -617,6 +638,7 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.WALLPAPER -> {
+                                SettingsSectionCard(stringResource(R.string.living)) { MotionControls(settings, onMotion) }
                                 SettingsSectionCard(stringResource(R.string.wall_yours)) {
                                     WallpaperPhotoButton(accent = accent, onPick = onPickWallpaperPhoto)
                                     if (wallpaperHistory.isNotEmpty()) {
@@ -888,6 +910,7 @@ fun LauncherSettingsSheet(
                             }
 
                             SettingsCategory.WIDGETS -> {
+                                SettingsSectionCard(stringResource(R.string.top_widget)) { TopWidgetPicker(settings, onTopWidget) }
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1610,7 +1633,9 @@ private fun ValueRow(title: String, value: String, accent: Color, onClick: () ->
 private fun BuiltInWallpaperGrid(accent: Color, onApply: (PresetArtwork, Boolean, Boolean) -> Unit) {
     var picked by remember { mutableStateOf<PresetArtwork?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PresetArtwork.entries.chunked(3).forEach { rowArt ->
+        var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(StudioThemeFilter.ALL) }
+        ThemeMenu(filter, accent) { filter = it; picked = null }
+        LOOK_PRESETS.map { it.artwork }.filter { filter.matches(it) }.chunked(3).forEach { rowArt ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rowArt.forEach { art ->
                     val isPicked = picked == art
@@ -1622,7 +1647,10 @@ private fun BuiltInWallpaperGrid(accent: Color, onApply: (PresetArtwork, Boolean
                             .border(if (isPicked) 2.dp else 1.dp, if (isPicked) accent else Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
                             .clickable { picked = if (isPicked) null else art }
                     ) {
-                        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) { drawPresetWallpaper(art, accent) }
+                        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawPresetWallpaper(art, LOOK_PRESETS.first { it.artwork == art }.accentColor)
+                        }
+                        if (art in livingArt) LivingBadge(Modifier.align(Alignment.TopEnd))
                         Text(
                             art.displayName,
                             fontSize = 10.5.sp,

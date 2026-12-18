@@ -449,7 +449,7 @@ class LauncherCoreTests {
     @Test
     fun `live studio exposes all visual customization tabs`() {
         val tabs = com.glasslauncher.ui.settings.StudioTab.entries
-        assertEquals(8, tabs.size)
+        assertEquals(10, tabs.size)
         assertEquals(tabs.size, tabs.map { it.labelRes }.toSet().size)
     }
 

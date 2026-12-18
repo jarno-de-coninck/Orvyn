@@ -17,6 +17,7 @@ data class AppInfo(
     val sortKey: Char
 )
 
+@kotlinx.serialization.Serializable
 @Entity(tableName = "favorite_apps")
 data class FavoriteAppEntity(
     @PrimaryKey val componentKey: String,
@@ -259,6 +260,10 @@ data class LauncherSettings(
     val homeTopSpacerDp: Int = 0,
     val showAppLabels: Boolean = true,
     val showNotificationPreviews: Boolean = true,
+    val livingEnabled: Boolean = false,
+    val motionSpeed: Float = 1f,
+    val motionDetail: Float = 1f,
+    val topWidget: WidgetType? = null,
     val hideMediaWhenIdle: Boolean = true,
     val quickNote: String = "",
     val hapticFeedbackEnabled: Boolean = true,

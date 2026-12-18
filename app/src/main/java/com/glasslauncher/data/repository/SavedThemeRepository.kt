@@ -174,6 +174,7 @@ class SavedThemeRepository @Inject constructor(
 
         // Preserve a dedicated copy of any custom photo wallpaper so later changes never overwrite it
         val preservedWallpaperPath: String? = when {
+            wallpaperRepository.artwork.value != null -> "__THEME__:${wallpaperRepository.artwork.value?.name}"
             currentWallpaper != null && currentWallpaper.exists() -> {
                 val copy = File(dir, "wall_$id.webp")
                 runCatching { currentWallpaper.copyTo(copy, overwrite = true) }
@@ -266,7 +267,7 @@ class SavedThemeRepository @Inject constructor(
             else -> return@withContext false
         }
         try {
-            wallpaperRepository.applyBitmap(bitmap, home, lock)
+            wallpaperRepository.applyBitmap(bitmap, home, lock, PresetArtwork.entries.find { wp == "__THEME__:${it.name}" })
         } finally {
             bitmap.recycle()
         }

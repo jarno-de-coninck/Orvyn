@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.glasslauncher.data.model.WidgetType
 import com.glasslauncher.data.model.ClockStyle
 import com.glasslauncher.data.model.GlassPalette
 import com.glasslauncher.data.model.HomeAlignment
@@ -79,6 +80,10 @@ class SettingsDataStore @Inject constructor(
         val APP_LABEL_BOLD = booleanPreferencesKey("app_label_bold")
         val APP_LABEL_UPPERCASE = booleanPreferencesKey("app_label_uppercase")
         val APP_LIST_SPACING_DP = intPreferencesKey("app_list_spacing_dp")
+        val LIVING = booleanPreferencesKey("living")
+        val SPEED = floatPreferencesKey("motion_speed")
+        val DETAIL = floatPreferencesKey("motion_detail")
+        val TOP_WIDGET = stringPreferencesKey("top_widget")
         val QUICK_NOTE = stringPreferencesKey("quick_note")
         val HOME_ALIGNMENT = stringPreferencesKey("home_alignment")
         val HOME_LAYOUT_STYLE = stringPreferencesKey("home_layout_style")
@@ -187,6 +192,10 @@ class SettingsDataStore @Inject constructor(
             showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: defaults.showAppLabels,
             showNotificationPreviews = prefs[Keys.SHOW_NOTIFICATION_PREVIEWS] ?: defaults.showNotificationPreviews,
             hideMediaWhenIdle = prefs[Keys.HIDE_MEDIA_WHEN_IDLE] ?: defaults.hideMediaWhenIdle,
+            livingEnabled = prefs[Keys.LIVING] ?: false,
+            motionSpeed = prefs[Keys.SPEED] ?: 1f,
+            motionDetail = prefs[Keys.DETAIL] ?: 1f,
+            topWidget = WidgetType.entries.find { it.name == prefs[Keys.TOP_WIDGET] && it != WidgetType.APP_WIDGET },
             quickNote = prefs[Keys.QUICK_NOTE] ?: defaults.quickNote,
             hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK_ENABLED] ?: defaults.hapticFeedbackEnabled,
             swipeDownAction = prefs[Keys.SWIPE_DOWN_ACTION]?.let { name ->
@@ -273,6 +282,10 @@ class SettingsDataStore @Inject constructor(
             prefs[Keys.HOME_TOP_SPACER_DP] = settings.homeTopSpacerDp
             prefs[Keys.SHOW_APP_LABELS] = settings.showAppLabels
             prefs[Keys.SHOW_NOTIFICATION_PREVIEWS] = settings.showNotificationPreviews
+            prefs[Keys.LIVING] = settings.livingEnabled
+            prefs[Keys.SPEED] = settings.motionSpeed
+            prefs[Keys.DETAIL] = settings.motionDetail
+            prefs[Keys.TOP_WIDGET] = settings.topWidget?.name.orEmpty()
             prefs[Keys.HIDE_MEDIA_WHEN_IDLE] = settings.hideMediaWhenIdle
             prefs[Keys.HAPTIC_FEEDBACK_ENABLED] = settings.hapticFeedbackEnabled
             prefs[Keys.SWIPE_DOWN_ACTION] = settings.swipeDownAction.name
@@ -449,6 +462,18 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun updateShowNotificationPreviews(show: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.SHOW_NOTIFICATION_PREVIEWS] = show }
+    }
+
+    suspend fun setMotion(enabled: Boolean?, speed: Float?, detail: Float?) {
+        context.settingsDataStore.edit { prefs ->
+            enabled?.let { prefs[Keys.LIVING] = it }
+            speed?.let { prefs[Keys.SPEED] = it.coerceIn(0.25f, 2f) }
+            detail?.let { prefs[Keys.DETAIL] = it.coerceIn(0.25f, 1f) }
+        }
+    }
+
+    suspend fun setTopWidget(type: WidgetType?) {
+        context.settingsDataStore.edit { it[Keys.TOP_WIDGET] = type?.name.orEmpty() }
     }
 
     suspend fun updateHideMediaWhenIdle(hide: Boolean) {

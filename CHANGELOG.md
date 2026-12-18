@@ -3,6 +3,10 @@
 All notable changes to Orvyn Launcher are documented here.
 
 ## v1.4.9
+- Grouped Live Studio into Home, Look and Widgets. Added theme search and category menus. Custom colors opens on demand and previews changes as you drag.
+- Added optional Home animations for Koi Pond, Orbital Dawn, Sakura Tram and Signal Peak. Look for the play badge or use the Living filter.
+- Added four manual Spaces and a separate widget slot above the clock.
+- Fixed a brief welcome screen appearing on startup while saved settings loaded.
 - Open Live Studio from Settings to edit the layout, clock, icon style, labels, font, glass, widgets, music player and theme. The full-screen button shows Home on your actual wallpaper.
 - Choose from 46 themes. The six new illustrations are Koi Pond, Orbital Dawn, Sakura Tram, Signal Peak, Deco Nocturne and Citrus Press. Other additions include Solar Drift, Jade Contours and Lunar Tide.
 - Apply individual parts of a theme and choose where its wallpaper goes. Home and Lock can each keep their existing wallpaper.

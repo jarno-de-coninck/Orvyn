@@ -101,6 +101,7 @@ data class CitySearchState(
 @Immutable
 data class HomeUiState(
     val settings: LauncherSettings = LauncherSettings(),
+    val settingsLoaded: Boolean = false,
     val favorites: ImmutableList<AppInfo> = persistentListOf(),
     val folderAppsByParent: ImmutableMap<String, ImmutableList<AppInfo>> = persistentMapOf(),
     val allApps: ImmutableList<AppInfo> = persistentListOf(),
@@ -129,6 +130,7 @@ class HomeViewModel @Inject constructor(
     private val instantAnswerRepository: InstantAnswerRepository,
     private val notificationRepository: NotificationRepository,
     private val widgetRepository: WidgetRepository,
+    private val spaces: com.glasslauncher.data.repository.SpaceRepository,
     private val backupRepository: BackupRepository,
     private val savedThemeRepository: com.glasslauncher.data.repository.SavedThemeRepository,
     private val appWidgetHostManager: AppWidgetHostManager,
@@ -331,6 +333,7 @@ class HomeViewModel @Inject constructor(
     ) { settings, apps, ctx ->
         HomeUiState(
             settings = settings,
+            settingsLoaded = true,
             favorites = apps.favorites.toImmutableList(),
             folderAppsByParent = apps.folders,
             allApps = apps.visibleAll.toImmutableList(),
@@ -960,7 +963,7 @@ class HomeViewModel @Inject constructor(
                 val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                     val bmp = com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer.render(context, preset.artwork)
                     try {
-                        wallpaperRepository.applyBitmap(bmp, home, lock)
+                        wallpaperRepository.applyBitmap(bmp, home, lock, preset.artwork)
                     } finally {
                         bmp.recycle()
                     }
@@ -1062,8 +1065,11 @@ class HomeViewModel @Inject constructor(
     // Lazy: the init block (above in this file) starts listening before plain properties down here exist
     private val wallpaperColorsListener by lazy {
         android.app.WallpaperManager.OnColorsChangedListener { _, which ->
-            if (which and android.app.WallpaperManager.FLAG_SYSTEM != 0 && uiState.value.settings.autoWallpaperColors) {
-                viewModelScope.launch { wallpaperRepository.applyWallpaperColors() }
+            if (which and android.app.WallpaperManager.FLAG_SYSTEM != 0) {
+                viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    wallpaperRepository.refreshActiveWallpaperState()
+                    if (settingsDataStore.settingsFlow.first().autoWallpaperColors) wallpaperRepository.applyWallpaperColors()
+                }
             }
         }
     }
@@ -1243,6 +1249,26 @@ class HomeViewModel @Inject constructor(
     val wallpaperHistory: StateFlow<List<com.glasslauncher.data.repository.WallpaperHistoryItem>>
         get() = wallpaperRepository.history
 
+    val activeSpace = spaces.active
+
+    fun switchSpace(space: com.glasslauncher.data.repository.HomeSpace, artwork: Boolean) {
+        viewModelScope.launch {
+            runCatching { spaces.switchTo(space, artwork) }
+                .onSuccess { if (!it) themeMessage(com.glasslauncher.R.string.theme_failure) }
+                .onFailure { themeMessage(com.glasslauncher.R.string.space_error) }
+        }
+    }
+
+    val activeArtwork = wallpaperRepository.artwork
+
+    fun setMotion(enabled: Boolean?, speed: Float?, detail: Float?) {
+        viewModelScope.launch { settingsDataStore.setMotion(enabled, speed, detail) }
+    }
+
+    fun setTopWidget(type: WidgetType?) {
+        viewModelScope.launch { settingsDataStore.setTopWidget(type) }
+    }
+
     val activeHomeWallpaperFile: StateFlow<java.io.File?>
         get() = wallpaperRepository.activeHomeWallpaperFile
 
@@ -1270,7 +1296,7 @@ class HomeViewModel @Inject constructor(
             val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer.render(context, artwork)
             }
-            wallpaperRepository.applyBitmap(bmp, home, lock)
+            try { wallpaperRepository.applyBitmap(bmp, home, lock, artwork) } finally { bmp.recycle() }
         }
     }
 

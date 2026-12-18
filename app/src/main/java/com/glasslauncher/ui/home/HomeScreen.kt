@@ -1,6 +1,14 @@
 package com.glasslauncher.ui.home
 
 import com.glasslauncher.R
+import com.glasslauncher.ui.settings.PondTouch
+import com.glasslauncher.ui.settings.LivingCanvas
+import com.glasslauncher.ui.settings.PresetArtwork
+import com.glasslauncher.ui.settings.SpacePanel
+import com.glasslauncher.ui.settings.livingArt
+import com.glasslauncher.ui.settings.rememberBatterySaver
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
@@ -221,6 +229,9 @@ fun HomeScreen(
     val citySearch by viewModel.citySearch.collectAsStateWithLifecycle()
     val pendingWallpaper by viewModel.pendingWallpaper.collectAsStateWithLifecycle()
     val wallpaperHistory by viewModel.wallpaperHistory.collectAsStateWithLifecycle()
+    val artwork by viewModel.activeArtwork.collectAsStateWithLifecycle()
+    val currentSpace by viewModel.activeSpace.collectAsStateWithLifecycle()
+    val batterySaver = rememberBatterySaver()
     val activeHomeWallpaperFile by viewModel.activeHomeWallpaperFile.collectAsStateWithLifecycle()
     var pendingBindWidget by remember { mutableStateOf<Pair<Int, AvailableWidgetInfo>?>(null) }
 
@@ -386,7 +397,11 @@ fun HomeScreen(
         }
     }
 
-    val settings = uiState.settings
+    val persisted = uiState.settings
+    var livePalette by remember(studioTab, persisted.palette, persisted.autoWallpaperColors) {
+        mutableStateOf<com.glasslauncher.data.model.GlassPalette?>(null)
+    }
+    val settings = livePalette?.let { persisted.copy(palette = it, autoWallpaperColors = false) } ?: persisted
     // Accent-based icon styles (Tinted Glass, Duotone, Outline) follow the current accent
     androidx.compose.runtime.SideEffect {
         IconAccent.color = Color(settings.palette.accentArgb)
@@ -458,6 +473,14 @@ fun HomeScreen(
         label = "homeOverlayBlur"
     )
 
+    val motionArt = artwork?.takeIf { settings.livingEnabled && !batterySaver && it in livingArt }
+    val playing = !anyOverlayOpen || expandedStudio
+    var pondTouch by remember(motionArt) { mutableStateOf<PondTouch?>(null) }
+    val spaceContent: @Composable () -> Unit = {
+        SpacePanel(currentSpace, Color(settings.palette.accentArgb), viewModel::switchSpace)
+    }
+    val widgetGlass = Color(settings.palette.tintArgb).copy(alpha = settings.glassTintAlpha.coerceIn(0f, 0.6f))
+    androidx.compose.runtime.CompositionLocalProvider(com.glasslauncher.ui.widgets.LocalWidgetGlass provides widgetGlass) {
     GlassLauncherTheme(font = settings.font) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
@@ -472,6 +495,14 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .pointerInput(motionArt, playing) {
+                    if (motionArt == PresetArtwork.KOI_POND && playing) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            pondTouch = PondTouch(down.position, down.uptimeMillis)
+                        }
+                    }
+                }
                 .pointerInput(settings.doubleTapToLock, isHomeInteractive, isLayoutEditMode, anyOverlayOpen, settings.hapticFeedbackEnabled) {
                     detectTapGestures(
                         onLongPress = {
@@ -612,6 +643,9 @@ fun HomeScreen(
                     )
                 }
         ) {
+            if (motionArt != null) {
+                LivingCanvas(motionArt, settings.motionSpeed, settings.motionDetail, playing, pondTouch)
+            }
             // 1. In-App Parallax Wallpaper Layer (Haze source + zero-cost pre-blurred drawer backdrop)
             ParallaxWallpaperLayer(
                 wallpaperPath = settings.wallpaperFilePath,
@@ -686,6 +720,12 @@ fun HomeScreen(
                         }
                     )
             ) {
+                settings.topWidget?.let { type ->
+                    Box(Modifier.fillMaxWidth().height(78.dp)) {
+                        com.glasslauncher.ui.widgets.BuiltInCard(type, settings, uiState.nextEvent,
+                            { isCalendarPopupOpen = true }, { isWidgetManagerOpen = true }, viewModel::setQuickNote)
+                    }
+                }
                 // Top Edge <-> Clock gap (exact 1:1 live ruler in Edit Layout mode)
                 if (isLayoutEditMode) {
                     LayoutRulerGap(
@@ -1399,6 +1439,9 @@ fun HomeScreen(
                         .blur(if (forceShowWhatsNew || isWeatherLocationOpen) 14.dp else 0.dp)
                 ) {
                 LauncherSettingsSheet(
+                    onMotion = viewModel::setMotion,
+                    onTopWidget = viewModel::setTopWidget,
+                    spaceContent = spaceContent,
                     hazeState = hazeState,
                     settings = settings,
                     favorites = uiState.favorites,
@@ -1518,6 +1561,10 @@ fun HomeScreen(
             ) {
                 studioTab?.let { startTab ->
                     com.glasslauncher.ui.settings.HomeStudioOverlay(
+                        motionArt = motionArt.takeUnless { expandedStudio },
+                        onMotion = viewModel::setMotion,
+                        onTopWidget = viewModel::setTopWidget,
+                        spaceContent = spaceContent,
                         stackedWidgets = stackedWidgets,
                         media = mediaState,
                         event = uiState.nextEvent,
@@ -1525,6 +1572,10 @@ fun HomeScreen(
                         onMoveWidget = viewModel::moveWidget,
                         onRemoveWidget = viewModel::removeWidget,
                         onExpand = { expandedStudio = true },
+                        onPreviewColor = { value, surface ->
+                            livePalette = if (surface) persisted.palette.copy(tintArgb = value)
+                                else persisted.palette.copy(accentArgb = value)
+                        },
                         onStudioColor = viewModel::setStudioColor,
                         clockHeader = {
                             ClockAndCalendarHeader(
@@ -1668,7 +1719,7 @@ fun HomeScreen(
             }
 
             // 11. First-Run Intro & Permissions Guide
-            val showOnboarding = !settings.onboardingCompleted || forceShowOnboarding
+            val showOnboarding = uiState.settingsLoaded && (!settings.onboardingCompleted || forceShowOnboarding)
             AnimatedVisibility(
                 visible = showOnboarding,
                 enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.95f, animationSpec = tween(240)),
@@ -1742,10 +1793,10 @@ fun HomeScreen(
                 )
             }
             // 13. Non-intrusive Update Prompt Pill & Default Launcher Banner on Home
-            val showUpdatePrompt = !showOnboarding && !showWhatsNew && !anyOverlayOpen &&
+            val showUpdatePrompt = uiState.settingsLoaded && !showOnboarding && !showWhatsNew && !anyOverlayOpen &&
                 updateInfo?.isUpdateAvailable == true &&
                 dismissedUpdateVersion != updateInfo?.latestVersion
-            val showDefaultLauncherBanner = !showOnboarding && !showWhatsNew && !showUpdatePrompt &&
+            val showDefaultLauncherBanner = uiState.settingsLoaded && !showOnboarding && !showWhatsNew && !showUpdatePrompt &&
                 !anyOverlayOpen && !isLayoutEditMode &&
                 !permissions.isDefaultLauncher && !dismissedDefaultLauncherBanner
             AnimatedVisibility(
@@ -2025,6 +2076,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
     }
 }

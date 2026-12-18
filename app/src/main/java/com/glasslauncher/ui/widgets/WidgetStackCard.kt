@@ -127,6 +127,8 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.absoluteValue
 
+internal val LocalWidgetGlass = compositionLocalOf { Color.Transparent }
+
 private val LocalMediaPreviewInteractive = compositionLocalOf { true }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -215,34 +217,6 @@ fun WidgetStackCard(
                             onOpenMusic = onOpenMusic,
                             onEnableMediaAccess = onEnableMediaAccess
                         )
-                        WidgetType.BUILT_IN_WEATHER -> CompactWeatherWidget(showCard = settings.mediaCardBackground, onLongPress = onOpenWidgetManager)
-                        WidgetType.BUILT_IN_AGENDA -> CompactAgendaWidget(
-                            nextEvent = nextEvent,
-                            accentColor = Color(settings.palette.accentArgb),
-                            showCard = settings.mediaCardBackground,
-                            onOpenCalendar = onOpenCalendar,
-                            onLongPress = onOpenWidgetManager
-                        )
-                        WidgetType.BUILT_IN_BATTERY -> CompactBatteryWidget(
-                            accentColor = Color(settings.palette.accentArgb),
-                            showCard = settings.mediaCardBackground,
-                            onLongPress = onOpenWidgetManager
-                        )
-                        WidgetType.BUILT_IN_NOTE -> CompactNoteWidget(
-                            noteText = settings.quickNote,
-                            accentColor = Color(settings.palette.accentArgb),
-                            showCard = settings.mediaCardBackground,
-                            onSaveNote = onSaveQuickNote,
-                            onLongPress = onOpenWidgetManager
-                        )
-                        WidgetType.BUILT_IN_FOCUS -> CompactFocusWidget(
-                            accentColor = Color(settings.palette.accentArgb),
-                            showCard = settings.mediaCardBackground,
-                            onLongPress = onOpenWidgetManager
-                        )
-                        WidgetType.BUILT_IN_WEEK, WidgetType.BUILT_IN_YEAR, WidgetType.BUILT_IN_WORLD ->
-                            TimeWidget(item.type, Color(settings.palette.accentArgb), settings.mediaCardBackground,
-                                settings.use24HourClock, onOpenCalendar, onOpenWidgetManager)
                         WidgetType.APP_WIDGET -> {
                             val widgetId = item.appWidgetId
                             if (widgetId != null) {
@@ -255,6 +229,7 @@ fun WidgetStackCard(
                                 }
                             }
                         }
+                        else -> BuiltInCard(item.type, settings, nextEvent, onOpenCalendar, onOpenWidgetManager, onSaveQuickNote)
                     }
                 }
             }
@@ -300,11 +275,13 @@ fun WidgetStackCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 /** The shared glass card look used by the player, weather, agenda and Android widgets. */
+@Composable
 internal fun Modifier.orvynWidgetCard(enabled: Boolean): Modifier =
     if (!enabled) this else {
         val shape = RoundedCornerShape(20.dp)
         this
             .clip(shape)
+            .background(LocalWidgetGlass.current)
             .background(Color.White.copy(alpha = 0.06f))
             .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
             .padding(horizontal = 6.dp)
@@ -2556,5 +2533,47 @@ internal fun StudioWidgetPreview(
                     {}, {}, {}, {}, {}, {}, {}, {})
             }
         }
+    }
+}
+
+@Composable
+internal fun BuiltInCard(
+    type: WidgetType,
+    settings: LauncherSettings,
+    nextEvent: CalendarEventInfo?,
+    onOpenCalendar: () -> Unit,
+    onOpenWidgetManager: () -> Unit,
+    onSaveQuickNote: (String) -> Unit
+) {
+    when (type) {
+        WidgetType.BUILT_IN_WEATHER -> CompactWeatherWidget(showCard = settings.mediaCardBackground, onLongPress = onOpenWidgetManager)
+        WidgetType.BUILT_IN_AGENDA -> CompactAgendaWidget(
+            nextEvent = nextEvent,
+            accentColor = Color(settings.palette.accentArgb),
+            showCard = settings.mediaCardBackground,
+            onOpenCalendar = onOpenCalendar,
+            onLongPress = onOpenWidgetManager
+        )
+        WidgetType.BUILT_IN_BATTERY -> CompactBatteryWidget(
+            accentColor = Color(settings.palette.accentArgb),
+            showCard = settings.mediaCardBackground,
+            onLongPress = onOpenWidgetManager
+        )
+        WidgetType.BUILT_IN_NOTE -> CompactNoteWidget(
+            noteText = settings.quickNote,
+            accentColor = Color(settings.palette.accentArgb),
+            showCard = settings.mediaCardBackground,
+            onSaveNote = onSaveQuickNote,
+            onLongPress = onOpenWidgetManager
+        )
+        WidgetType.BUILT_IN_FOCUS -> CompactFocusWidget(
+            accentColor = Color(settings.palette.accentArgb),
+            showCard = settings.mediaCardBackground,
+            onLongPress = onOpenWidgetManager
+        )
+        WidgetType.BUILT_IN_WEEK, WidgetType.BUILT_IN_YEAR, WidgetType.BUILT_IN_WORLD ->
+            TimeWidget(type, Color(settings.palette.accentArgb), settings.mediaCardBackground,
+                settings.use24HourClock, onOpenCalendar, onOpenWidgetManager)
+        WidgetType.BUILT_IN_MEDIA, WidgetType.APP_WIDGET -> Unit
     }
 }

@@ -10,6 +10,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
 import com.glasslauncher.data.local.SettingsDataStore
+import com.glasslauncher.ui.settings.PresetArtwork
 import com.glasslauncher.data.model.GlassPalette
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +122,9 @@ class WallpaperRepository @Inject constructor(
     /** Newest first. Each entry is the exact cropped image that was applied, plus where it went. */
     val history: kotlinx.coroutines.flow.StateFlow<List<WallpaperHistoryItem>> = _history
 
+    private val _artwork = kotlinx.coroutines.flow.MutableStateFlow<PresetArtwork?>(null)
+    val artwork: kotlinx.coroutines.flow.StateFlow<PresetArtwork?> = _artwork
+
     private val _activeHomeWallpaperFile = kotlinx.coroutines.flow.MutableStateFlow<File?>(null)
     /**
      * Points to the newest home wallpaper file from Orvyn history ONLY while that exact static
@@ -147,6 +151,8 @@ class WallpaperRepository @Inject constructor(
             currentSystemWallpaperId = currentSysId,
             lastAppliedWallpaperId = savedId
         )
+        val name = if (matchesHistory) metaPrefs.getString("active_art", null) else null
+        _artwork.value = PresetArtwork.entries.find { it.name == name }
         _activeHomeWallpaperFile.value = if (matchesHistory) {
             _history.value.firstOrNull { it.home }?.file
         } else {
@@ -154,10 +160,10 @@ class WallpaperRepository @Inject constructor(
         }
     }
 
-    private fun recordAppliedHomeWallpaperId(wm: WallpaperManager) {
+    private fun recordAppliedHomeWallpaperId(wm: WallpaperManager, artwork: PresetArtwork? = null) {
         val id = runCatching { wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(-1)
         if (id >= 0) {
-            metaPrefs.edit().putInt(KEY_LAST_HOME_WALLPAPER_ID, id).apply()
+            metaPrefs.edit().putInt(KEY_LAST_HOME_WALLPAPER_ID, id).putString("active_art", artwork?.name).apply()
         }
     }
 
@@ -199,10 +205,10 @@ class WallpaperRepository @Inject constructor(
     }
 
     /** Sets a finished full-screen image (e.g. a built-in wallpaper) on home, lock or both, and records it. */
-    suspend fun applyBitmap(bitmap: Bitmap, home: Boolean, lock: Boolean): Boolean = withContext(Dispatchers.IO) {
+    suspend fun applyBitmap(bitmap: Bitmap, home: Boolean, lock: Boolean, artwork: PresetArtwork? = null): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            setOnScreens(bitmap, home, lock)
-            saveToHistory(bitmap, home, lock)
+            setOnScreens(bitmap, home, lock, artwork)
+            saveToHistory(bitmap, home, lock, artwork)
             if (home) generateDepthForeground(bitmap)
             true
         }.getOrDefault(false)
@@ -212,11 +218,15 @@ class WallpaperRepository @Inject constructor(
     suspend fun applyFromHistory(item: WallpaperHistoryItem): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val bmp = android.graphics.BitmapFactory.decodeFile(item.file.absolutePath) ?: return@runCatching false
-            setOnScreens(bmp, item.home, item.lock)
+            val key = "art_${item.file.name}"
+            val name = metaPrefs.getString(key, null)
+            setOnScreens(bmp, item.home, item.lock, PresetArtwork.entries.find { it.name == name })
             if (item.home) generateDepthForeground(bmp)
             item.file.setLastModified(System.currentTimeMillis())
             val renamed = File(historyDir, historyFileName(System.currentTimeMillis(), item.home, item.lock))
-            item.file.renameTo(renamed)
+            if (item.file.renameTo(renamed)) {
+                metaPrefs.edit().remove(key).putString("art_${renamed.name}", name).apply()
+            }
             refreshHistory()
             true
         }.getOrDefault(false)
@@ -226,10 +236,11 @@ class WallpaperRepository @Inject constructor(
         if (item.file.delete() && item.file == _activeHomeWallpaperFile.value) {
             metaPrefs.edit().remove(KEY_LAST_HOME_WALLPAPER_ID).apply()
         }
+        metaPrefs.edit().remove("art_${item.file.name}").apply()
         refreshHistory()
     }
 
-    private fun setOnScreens(bitmap: Bitmap, home: Boolean, lock: Boolean) {
+    private fun setOnScreens(bitmap: Bitmap, home: Boolean, lock: Boolean, artwork: PresetArtwork? = null) {
         val wm = WallpaperManager.getInstance(context)
         val crop = android.graphics.Rect(0, 0, bitmap.width, bitmap.height)
         // Encode once as high-quality JPEG bytes; calling FLAG_SYSTEM and FLAG_LOCK separately
@@ -249,7 +260,7 @@ class WallpaperRepository @Inject constructor(
             if (!streamOk) {
                 wm.setBitmap(bitmap, crop, true, WallpaperManager.FLAG_SYSTEM)
             }
-            recordAppliedHomeWallpaperId(wm)
+            recordAppliedHomeWallpaperId(wm, artwork)
         }
         if (lock) {
             val streamOk = runCatching {
@@ -264,13 +275,18 @@ class WallpaperRepository @Inject constructor(
         }
     }
 
-    private fun saveToHistory(bitmap: Bitmap, home: Boolean, lock: Boolean) {
+    private fun saveToHistory(bitmap: Bitmap, home: Boolean, lock: Boolean, artwork: PresetArtwork? = null) {
         historyDir.mkdirs()
-        File(historyDir, historyFileName(System.currentTimeMillis(), home, lock)).outputStream().use {
+        val file = File(historyDir, historyFileName(System.currentTimeMillis(), home, lock))
+        file.outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, it)
         }
+        metaPrefs.edit().putString("art_${file.name}", artwork?.name).apply()
         // Keep the 12 most recent
-        historyDir.listFiles()?.sortedByDescending { it.name }?.drop(12)?.forEach { it.delete() }
+        historyDir.listFiles()?.sortedByDescending { it.name }?.drop(12)?.forEach {
+            metaPrefs.edit().remove("art_${it.name}").apply()
+            it.delete()
+        }
         refreshHistory()
     }
 
