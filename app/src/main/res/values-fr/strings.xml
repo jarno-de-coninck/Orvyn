@@ -293,10 +293,10 @@
     <string name="ob_usage_on">Accès à l\'utilisation activé</string>
     <string name="ob_wallpaper">Changez votre fond d\'écran</string>
     <string name="ob_wallpaper_hint">Facultatif. Orvyn utilise votre fond d\'écran Android. Une photo choisie ici devient votre fond</string>
-    <string name="ob_welcome_body">Un lanceur minimaliste à une main, avec verre dépoli, 40 thèmes, icônes perso, Studio en direct et recherche instantanée.</string>
+    <string name="ob_welcome_body">Un lanceur minimaliste à une main, avec verre dépoli, 46 thèmes, icônes perso, Studio en direct et recherche instantanée.</string>
     <string name="ob_chip_icons">Icônes perso</string>
     <string name="ob_chip_languages">4 langues</string>
-    <string name="ob_chip_themes">40 thèmes</string>
+    <string name="ob_chip_themes">46 thèmes</string>
     <string name="ob_welcome_title">Bienvenue dans Orvyn</string>
     <string name="percent_value">%1$d %%</string>
     <string name="permissions_a11y">Service d\'accessibilité</string>
@@ -578,9 +578,9 @@
     </string-array>
     <string-array name="whats_new_latest">
         <item>Studio en direct : réglez disposition, marges, horloge, icônes, police, verre, média et thèmes en direct sur votre fond d\'écran animé</item>
-        <item>40 thèmes intégrés dont 15 nouveaux looks réalistes et signature, 4 dispositions d\'accueil et alignement d\'horloge indépendant</item>
-        <item>3 nouveaux lecteurs audio (6 au total) : Cassette avec pochette, Onde minimale avec égaliseur tactile et Pilule flottante</item>
-        <item>3 nouveaux widgets verre dépoli : Batterie, Note rapide et Minuteur Focus</item>
+        <item>46 thèmes intégrés dont 21 nouveaux looks réalistes et signature, 4 dispositions d\'accueil et alignement d\'horloge indépendant</item>
+        <item>4 nouveaux lecteurs audio (7 au total) : Minimal, Cassette avec pochette, Onde minimale avec égaliseur tactile et Pilule flottante</item>
+        <item>Personnalisez la pile dans le Studio en direct. Découvrez la semaine, l’année en points et les horloges du monde en plus de Batterie, Note rapide et Minuteur Focus.</item>
         <item>26 styles d\'icônes dont Lux Dark, Ligne colorée, Ligne blanche, Pastel doux et Verre coloré affiné, plus réglages couleur, taille, opacité et titres</item>
         <item>Correction du fond d\'écran verrouillé sur Android 14 et aperçu plus propre dans les réglages avec fond d\'écran animé</item>
     </string-array>
@@ -592,4 +592,36 @@
     <string name="theme_share">Partager %1$s</string>
     <string name="theme_imported">Thème ajouté</string>
     <string name="theme_transfer_error">Impossible de lire ou partager ce thème</string>
+    <string name="media_style_minimal">Minimal</string>
+    <string name="clock_style_flip">Clapet</string>
+    <string name="clock_style_matrix">Matrice</string>
+    <string name="clock_style_orbit">Orbite</string>
+    <string name="clock_style_runway">Podium</string>
+    <string name="icon_shape_arch">Arche</string>
+    <string name="icon_shape_octagon">Octogone</string>
+    <string name="icon_shape_ticket">Billet</string>
+    <string name="icon_shape_clover">Trèfle</string>
+    <string name="tagline_koi_pond">Carpes et lotus</string>
+    <string name="tagline_orbital_dawn">Anneaux abricot</string>
+    <string name="tagline_sakura_tram">Dernier tram</string>
+    <string name="tagline_signal_peak">Tour de guet</string>
+    <string name="tagline_deco_nocturne">Éventails dorés</string>
+    <string name="tagline_citrus_press">Orange sanguine</string>
+    <string name="illustrated">Illustrations</string>
+    <string name="widget_week">Semaine</string>
+    <string name="widget_year">Année en points</string>
+    <string name="widget_world">Horloges du monde</string>
+    <string name="widget_size">Hauteur de pile</string>
+    <string name="studio_expand">Plein écran</string>
+    <string name="theme_parts">Appliquer uniquement</string>
+    <string name="theme_all">Thème entier</string>
+    <string name="theme_target">Où appliquer le fond d’écran ?</string>
+    <string name="theme_failure">Impossible de changer le fond d’écran</string>
+    <string name="studio_rgb">Couleurs personnalisées</string>
+    <string name="studio_surface">Couleur du verre</string>
+    <string name="studio_red">Rouge</string>
+    <string name="studio_green">Vert</string>
+    <string name="studio_blue">Bleu</string>
+    <string name="studio_use">Appliquer la couleur</string>
+    <string name="studio_add">Ajouter à la pile</string>
 </resources>

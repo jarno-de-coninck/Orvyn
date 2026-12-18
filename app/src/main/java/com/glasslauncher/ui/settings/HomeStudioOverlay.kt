@@ -50,7 +50,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
@@ -80,12 +80,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -103,6 +103,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasslauncher.R
+import com.glasslauncher.data.model.WidgetType
+import com.glasslauncher.data.model.WidgetStackItemEntity
+import com.glasslauncher.data.model.CalendarEventInfo
+import com.glasslauncher.system.MediaPlaybackState
+import com.glasslauncher.ui.widgets.StudioWidgetPreview
+import com.glasslauncher.ui.widgets.widgetNames
 import com.glasslauncher.data.model.AppInfo
 import com.glasslauncher.data.model.ClockStyle
 import com.glasslauncher.data.model.DateStyle
@@ -122,7 +128,6 @@ import com.glasslauncher.ui.home.ClockFace
 import com.glasslauncher.ui.home.SquircleAppIcon
 import com.glasslauncher.ui.i18n.label
 import com.glasslauncher.ui.theme.toFontFamily
-import com.glasslauncher.ui.widgets.MediaStylePreview
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -136,16 +141,27 @@ enum class StudioTab(@StringRes val labelRes: Int, val icon: ImageVector) {
     ICONS(R.string.studio_tab_icons, Icons.Rounded.Apps),
     FONT(R.string.studio_tab_font, Icons.Rounded.TextFields),
     GLASS(R.string.studio_tab_glass, Icons.Rounded.Palette),
+    WIDGETS(R.string.widgets_stack, Icons.Rounded.DashboardCustomize),
     MEDIA(R.string.studio_tab_media, Icons.Rounded.MusicNote),
     THEMES(R.string.studio_tab_themes, Icons.Rounded.AutoAwesome)
 }
 
 private enum class StudioThemeFilter(@StringRes val labelRes: Int) {
     ALL(R.string.studio_filter_all),
+    ILLUSTRATED(R.string.illustrated),
     REALISTIC(R.string.studio_filter_realistic),
     SIGNATURE(R.string.studio_filter_signature),
     CLASSIC(R.string.studio_filter_classic)
 }
+
+private val ILLUSTRATIONS = setOf(
+    PresetArtwork.KOI_POND,
+    PresetArtwork.ORBITAL_DAWN,
+    PresetArtwork.SAKURA_TRAM,
+    PresetArtwork.SIGNAL_PEAK,
+    PresetArtwork.DECO_NOCTURNE,
+    PresetArtwork.CITRUS_PRESS
+)
 
 private val REALISTIC_ARTWORKS = setOf(
     PresetArtwork.ALPINE_TWILIGHT,
@@ -256,6 +272,15 @@ fun BoxScope.LiveWallpaperBackdrop(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeStudioOverlay(
+    stackedWidgets: List<WidgetStackItemEntity>,
+    event: CalendarEventInfo?,
+    media: MediaPlaybackState,
+    onAddWidget: (WidgetType, String) -> Unit,
+    onRemoveWidget: (WidgetStackItemEntity) -> Unit,
+    onMoveWidget: (Long, Int) -> Unit,
+    onExpand: () -> Unit,
+    clockHeader: @Composable () -> Unit,
+    onStudioColor: (Long, Boolean) -> Unit,
     settings: LauncherSettings,
     favorites: List<AppInfo>,
     currentWallpaperFile: File?,
@@ -264,7 +289,7 @@ fun HomeStudioOverlay(
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
     initialTab: StudioTab = StudioTab.LAYOUT,
-    onApplyPreset: (LookPreset, Boolean) -> Unit,
+    onApplyPreset: (LookPreset, Boolean, ThemePart) -> Unit,
     onApplySavedTheme: (SavedTheme) -> Unit,
     onSaveTheme: (String) -> Unit,
     onSetHomeLayoutStyle: (HomeLayoutStyle) -> Unit,
@@ -305,19 +330,27 @@ fun HomeStudioOverlay(
 ) {
     BackHandler(onBack = onDismiss)
 
-    var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
+    var activeTab by androidx.compose.runtime.saveable.rememberSaveable(initialTab) { mutableStateOf(initialTab) }
     var includeWallpaper by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
-    var themeFilter by remember { mutableStateOf(StudioThemeFilter.ALL) }
+    var part by remember { mutableStateOf(ThemePart.ALL) }
+    var themeFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(StudioThemeFilter.ALL) }
     var isSavingTheme by remember { mutableStateOf(false) }
     var saveThemeName by remember { mutableStateOf("") }
     var saveConfirmed by remember { mutableStateOf(false) }
-    var instantArtwork by remember { mutableStateOf<PresetArtwork?>(null) }
+    var selectedWidget by remember { mutableStateOf<WidgetType?>(null) }
+    var demoPlaying by remember { mutableStateOf(false) }
+    val firstWidget = stackedWidgets.firstOrNull {
+        it.type != WidgetType.BUILT_IN_MEDIA || !settings.hideMediaWhenIdle || media.title.isNotBlank()
+    }?.type ?: WidgetType.BUILT_IN_MEDIA
+    val currentWidget = when {
+        activeTab == StudioTab.MEDIA -> WidgetType.BUILT_IN_MEDIA
+        activeTab == StudioTab.WIDGETS -> selectedWidget ?: firstWidget
+        media.isPlaying && stackedWidgets.any { it.type == WidgetType.BUILT_IN_MEDIA } -> WidgetType.BUILT_IN_MEDIA
+        media.title.isBlank() && stackedWidgets.any { it.type == WidgetType.BUILT_IN_WEATHER } -> WidgetType.BUILT_IN_WEATHER
+        else -> firstWidget
+    }
     var rootOriginInWindow by remember { mutableStateOf(Offset.Zero) }
     var previewCutoutRect by remember { mutableStateOf<Rect?>(null) }
-
-    LaunchedEffect(currentWallpaperFile?.absolutePath, currentWallpaperFile?.lastModified()) {
-        instantArtwork = null
-    }
 
     val accent = Color(settings.palette.accentArgb)
     val tint = Color(settings.palette.tintArgb)
@@ -353,7 +386,7 @@ fun HomeStudioOverlay(
         ) {
             drawRect(lerp(Color(0xFF090C14), tint, 0.26f).copy(alpha = 0.74f))
             val cutout = previewCutoutRect
-            if (cutout != null && instantArtwork == null) {
+            if (cutout != null && currentWallpaperFile == null) {
                 val corner = 26.dp.toPx()
                 drawRoundRect(
                     color = Color.Transparent,
@@ -525,10 +558,24 @@ fun HomeStudioOverlay(
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
+                Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Fullscreen,
+                    stringResource(R.string.studio_expand), tint = Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).size(44.dp).clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.13f)).clickable(onClick = onExpand).padding(10.dp)
+                )
                 TrueScaleLivePhonePreview(
                     settings = settings,
                     favorites = favorites,
-                    artworkOverride = instantArtwork,
+                    currentWallpaperFile = currentWallpaperFile,
+                    widgetType = currentWidget,
+                    clockHeader = clockHeader,
+                    demoPlaying = demoPlaying,
+                    event = event,
+                    media = media,
+                    showWidget = activeTab == StudioTab.WIDGETS || activeTab == StudioTab.MEDIA ||
+                        !settings.hideMediaWhenIdle || media.title.isNotBlank() ||
+                        stackedWidgets.any { it.type != WidgetType.BUILT_IN_MEDIA },
                     activeTab = activeTab,
                     cachedIconProvider = cachedIconProvider,
                     loadIcon = loadIcon,
@@ -606,9 +653,10 @@ fun HomeStudioOverlay(
                         val filteredPresets = remember(themeFilter) {
                             when (themeFilter) {
                                 StudioThemeFilter.ALL -> LOOK_PRESETS
+                                StudioThemeFilter.ILLUSTRATED -> LOOK_PRESETS.filter { it.artwork in ILLUSTRATIONS }
                                 StudioThemeFilter.REALISTIC -> LOOK_PRESETS.filter { it.artwork in REALISTIC_ARTWORKS }
                                 StudioThemeFilter.SIGNATURE -> LOOK_PRESETS.filter { it.artwork in SIGNATURE_ARTWORKS }
-                                StudioThemeFilter.CLASSIC -> LOOK_PRESETS.filter { it.artwork !in REALISTIC_ARTWORKS && it.artwork !in SIGNATURE_ARTWORKS }
+                                StudioThemeFilter.CLASSIC -> LOOK_PRESETS.filter { it.artwork !in ILLUSTRATIONS && it.artwork !in REALISTIC_ARTWORKS && it.artwork !in SIGNATURE_ARTWORKS }
                             }
                         }
                         val presetRows = remember(filteredPresets) { filteredPresets.chunked(2) }
@@ -699,7 +747,6 @@ fun HomeStudioOverlay(
                                                             .background(Color.White.copy(alpha = 0.06f))
                                                             .border(0.9.dp, savedAccent.copy(alpha = 0.48f), RoundedCornerShape(15.dp))
                                                             .clickable {
-                                                                instantArtwork = savedArt
                                                                 onApplySavedTheme(saved)
                                                             }
                                                             .padding(7.dp),
@@ -745,7 +792,16 @@ fun HomeStudioOverlay(
                                     }
                                 }
                             }
-                            item(key = "builtin_wallpaper") {
+                            item(key = "theme_parts") {
+                                Text(stringResource(R.string.theme_parts), color = Color.White.copy(alpha = 0.72f),
+                                    fontSize = 11.sp, modifier = Modifier.padding(bottom = 5.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    items(ThemePart.entries.toList()) { choice ->
+                                        StudioPill(stringResource(choice.labelRes), part == choice, accent) { part = choice }
+                                    }
+                                }
+                            }
+                            if (part == ThemePart.ALL) item(key = "builtin_wallpaper") {
                                 StudioSwitch(stringResource(R.string.preview_include_wallpaper), includeWallpaper, accent) {
                                     includeWallpaper = it
                                 }
@@ -757,8 +813,7 @@ fun HomeStudioOverlay(
                                 ) {
                                     pair.forEach { preset ->
                                         val previewSettings = remember(settings, preset) { preset.applyTo(settings) }
-                                        val active = instantArtwork?.let { it == preset.artwork }
-                                            ?: (settings == previewSettings)
+                                        val active = part == ThemePart.ALL && settings == previewSettings
                                         Column(
                                             modifier = Modifier
                                                 .weight(1f)
@@ -770,8 +825,7 @@ fun HomeStudioOverlay(
                                                     RoundedCornerShape(16.dp)
                                                 )
                                                 .clickable {
-                                                    instantArtwork = preset.artwork.takeIf { includeWallpaper }
-                                                    onApplyPreset(preset, includeWallpaper)
+                                                    onApplyPreset(preset, includeWallpaper && part == ThemePart.ALL, part)
                                                 }
                                                 .padding(7.dp),
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -779,9 +833,12 @@ fun HomeStudioOverlay(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .height(106.dp)
+                                                    .aspectRatio(0.88f)
                                                     .clip(RoundedCornerShape(11.dp))
                                             ) {
+                                                Canvas(Modifier.fillMaxSize()) {
+                                                    drawPresetWallpaper(preset.artwork, preset.accentColor)
+                                                }
                                                 ScaledToFit(designWidth = 360.dp, modifier = Modifier.fillMaxWidth()) {
                                                     MiniHome(
                                                         settings = previewSettings,
@@ -790,11 +847,7 @@ fun HomeStudioOverlay(
                                                         cachedIconProvider = cachedIconProvider,
                                                         parts = MiniHomeParts(media = false),
                                                         maxApps = 3,
-                                                        background = {
-                                                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                                                drawPresetWallpaper(preset.artwork, preset.accentColor)
-                                                            }
-                                                        }
+                                                        background = {}
                                                     )
                                                 }
                                             }
@@ -1280,7 +1333,6 @@ fun HomeStudioOverlay(
                                                         shape = CircleShape
                                                     )
                                                     .clickable {
-                                                        onSetAutoWallpaperColors(false)
                                                         onSetAccentColor(argb)
                                                     },
                                                 contentAlignment = Alignment.Center
@@ -1292,6 +1344,9 @@ fun HomeStudioOverlay(
                                         }
                                     }
                                     StudioSwitch(stringResource(R.string.glass_match_wallpaper), settings.autoWallpaperColors, accent, onSetAutoWallpaperColors)
+                                }
+                                StudioGlassCard(stringResource(R.string.studio_rgb)) {
+                                    StudioColorMixer(settings, onStudioColor)
                                 }
                                 StudioGlassCard(stringResource(R.string.glass_glass)) {
                                     StudioSlider(
@@ -1329,8 +1384,57 @@ fun HomeStudioOverlay(
                                 }
                             }
 
+                            StudioTab.WIDGETS -> {
+                                StudioGlassCard(stringResource(R.string.wm_builtin_cards)) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        widgetNames.forEach { (type, res) ->
+                                            val title = stringResource(res)
+                                            val added = stackedWidgets.any { it.type == type }
+                                            StudioPill(if (added) "✓ $title" else title, type == currentWidget, accent) {
+                                                selectedWidget = type
+                                            }
+                                        }
+                                    }
+                                    if (stackedWidgets.none { it.type == currentWidget }) {
+                                        widgetNames[currentWidget]?.let { res ->
+                                            val title = stringResource(res)
+                                            StudioPill("+ " + stringResource(R.string.studio_add), true, accent) {
+                                                onAddWidget(currentWidget, title)
+                                            }
+                                        }
+                                    }
+                                }
+                                StudioGlassCard(stringResource(R.string.widgets_stack)) {
+                                    stackedWidgets.forEachIndexed { index, item ->
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(widgetNames[item.type]?.let { stringResource(it) } ?: item.label,
+                                                color = if (currentWidget == item.type) accent else Color.White,
+                                                fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f).clickable { selectedWidget = item.type })
+                                            if (index > 0) StudioPill("↑", false, accent) { onMoveWidget(item.id, -1) }
+                                            if (index < stackedWidgets.lastIndex) StudioPill("↓", false, accent) { onMoveWidget(item.id, 1) }
+                                            if (item.type != WidgetType.APP_WIDGET && stackedWidgets.size > 1)
+                                                StudioPill("−", false, accent) { onRemoveWidget(item) }
+                                        }
+                                    }
+                                    StudioSlider(stringResource(R.string.widget_size),
+                                        stringResource(R.string.dp_value, settings.widgetStackHeightDp),
+                                        settings.widgetStackHeightDp.toFloat(), 86f..144f, accent) {
+                                        onUpdateGlassStyle(null, null, null, null, it.roundToInt())
+                                    }
+                                    StudioSwitch(stringResource(R.string.widgets_glass_card), settings.mediaCardBackground,
+                                        accent, onSetMediaCardBackground)
+                                }
+                            }
                             StudioTab.MEDIA -> {
                                 StudioGlassCard(stringResource(R.string.widgets_music_player)) {
+                                    if (media.title.isBlank()) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            StudioPill(stringResource(R.string.media_play), !demoPlaying, accent) { demoPlaying = false }
+                                            StudioPill(stringResource(R.string.media_pause), demoPlaying, accent) { demoPlaying = true }
+                                        }
+                                    }
                                     LazyRow(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         contentPadding = PaddingValues(end = 4.dp)
@@ -1358,7 +1462,7 @@ fun HomeStudioOverlay(
                                                         loadIcon = loadIcon,
                                                         cachedIconProvider = cachedIconProvider,
                                                         parts = MiniHomeParts(clock = false, apps = false),
-                                                        background = { LiveWallpaperBackdrop(settings, currentWallpaperFile, instantArtwork) }
+                                                        background = { LiveWallpaperBackdrop(settings, currentWallpaperFile) }
                                                     )
                                                 }
                                                 Text(
@@ -1395,7 +1499,13 @@ fun HomeStudioOverlay(
 private fun TrueScaleLivePhonePreview(
     settings: LauncherSettings,
     favorites: List<AppInfo>,
-    artworkOverride: PresetArtwork?,
+    currentWallpaperFile: File?,
+    widgetType: WidgetType,
+    clockHeader: @Composable () -> Unit,
+    demoPlaying: Boolean,
+    event: CalendarEventInfo?,
+    media: MediaPlaybackState,
+    showWidget: Boolean,
     activeTab: StudioTab,
     cachedIconProvider: (AppInfo) -> LoadedAppIcon?,
     loadIcon: suspend (AppInfo) -> LoadedAppIcon?,
@@ -1404,14 +1514,13 @@ private fun TrueScaleLivePhonePreview(
 ) {
     val config = LocalConfiguration.current
     val density = LocalDensity.current
-    val fullWidthDp = config.screenWidthDp.coerceAtLeast(360).dp
-    val fullHeightDp = config.screenHeightDp.coerceAtLeast(760).dp
-    val phoneAspect = (fullWidthDp.value / fullHeightDp.value).coerceIn(0.42f, 0.56f)
+    val fullWidthDp = config.screenWidthDp.coerceAtLeast(1).dp
+    val fullHeightDp = config.screenHeightDp.coerceAtLeast(1).dp
+    val phoneAspect = fullWidthDp.value / fullHeightDp.value
 
     val accent = Color(settings.palette.accentArgb)
     val tint = Color(settings.palette.tintArgb)
     val fontFamily = settings.font.toFontFamily()
-    val shadow = Shadow(Color.Black.copy(alpha = 0.50f), Offset(0f, 3f), 10f)
     val labelWeight = if (settings.appLabelBold) FontWeight.SemiBold else FontWeight.Normal
 
     BoxWithConstraints(
@@ -1443,26 +1552,17 @@ private fun TrueScaleLivePhonePreview(
         val boxHeightPx = constraints.maxHeight.coerceAtLeast(1)
         val scale = min(boxWidthPx.toFloat() / fullWidthPx, boxHeightPx.toFloat() / fullHeightPx)
 
-        if (artworkOverride != null) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawPresetWallpaper(artworkOverride, accent)
-            }
-        }
+        // A system wallpaper is already dimmed behind the transparent cutout.
+        if (currentWallpaperFile != null) LiveWallpaperBackdrop(settings, currentWallpaperFile)
 
         Layout(
             modifier = Modifier.fillMaxSize(),
             content = {
-                val clockAlign = when (settings.clockAlignment) {
-                    HomeAlignment.LEFT -> Alignment.Start
-                    HomeAlignment.CENTER -> Alignment.CenterHorizontally
-                    HomeAlignment.RIGHT -> Alignment.End
-                }
                 val appAlign = when (settings.homeAlignment) {
                     HomeAlignment.LEFT -> Alignment.Start
                     HomeAlignment.CENTER -> Alignment.CenterHorizontally
                     HomeAlignment.RIGHT -> Alignment.End
                 }
-                val clockScale = settings.clockSizeScale.coerceIn(0.75f, 1.85f)
                 fun formatLabel(raw: String): String = if (settings.appLabelUppercase) raw.uppercase() else raw
 
                 Column(
@@ -1470,115 +1570,28 @@ private fun TrueScaleLivePhonePreview(
                         .fillMaxSize()
                         .padding(start = 24.dp, end = 34.dp, top = 14.dp, bottom = 24.dp)
                 ) {
-                    if (settings.showStatusBar) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("09:41", color = Color.White.copy(alpha = 0.82f), fontSize = 13.sp, fontFamily = fontFamily)
-                            Text("5G · 92%", color = Color.White.copy(alpha = 0.74f), fontSize = 13.sp, fontFamily = fontFamily)
-                        }
-                    } else {
-                        Spacer(Modifier.height(14.dp))
-                    }
-
+                    if (settings.showStatusBar) Spacer(Modifier.height(20.dp))
                     Spacer(Modifier.height(settings.clockTopPaddingDp.coerceAtLeast(0).dp))
-
-                    val clockFocused = activeTab == StudioTab.CLOCK
-                    Column(
-                        horizontalAlignment = clockAlign,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .border(
-                                width = if (clockFocused) 2.5.dp else 0.dp,
-                                color = if (clockFocused) accent.copy(alpha = 0.78f) else Color.Transparent,
-                                shape = RoundedCornerShape(18.dp)
-                            )
-                            .clickable { onTapZone(StudioTab.CLOCK) }
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                    ) {
-                        if (settings.clockAlignment == HomeAlignment.LEFT && settings.showWeatherInHeader) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                if (settings.clockStyle != ClockStyle.HIDDEN) {
-                                    ClockFace(
-                                        style = settings.clockStyle,
-                                        hour = 9,
-                                        minute = 41,
-                                        use24h = settings.use24HourClock,
-                                        accent = accent,
-                                        fontFamily = fontFamily,
-                                        baseSizeSp = 48f * clockScale,
-                                        shadow = shadow,
-                                        bold = settings.clockBold
-                                    )
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Icon(Icons.Rounded.Cloud, null, tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(18.dp))
-                                        Text("14°", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Light, fontFamily = fontFamily)
-                                    }
-                                    Text(stringResource(R.string.rain_at, "15:00"), color = accent, fontSize = 12.sp, fontFamily = fontFamily)
-                                }
-                            }
-                            if (settings.showDateInHeader) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(settings.dateStyle.label, color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, fontFamily = fontFamily)
-                            }
-                        } else {
-                            if (settings.clockStyle != ClockStyle.HIDDEN) {
-                                ClockFace(
-                                    style = settings.clockStyle,
-                                    hour = 9,
-                                    minute = 41,
-                                    use24h = settings.use24HourClock,
-                                    accent = accent,
-                                    fontFamily = fontFamily,
-                                    baseSizeSp = 48f * clockScale,
-                                    shadow = shadow,
-                                    bold = settings.clockBold
-                                )
-                            }
-                            if (settings.showDateInHeader || settings.showWeatherInHeader) {
-                                Spacer(Modifier.height(6.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (settings.showDateInHeader) {
-                                        Text(settings.dateStyle.label, color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, fontFamily = fontFamily)
-                                    }
-                                    if (settings.showWeatherInHeader) {
-                                        Icon(Icons.Rounded.Cloud, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(15.dp))
-                                        Text("14°", color = Color.White.copy(alpha = 0.92f), fontSize = 15.sp, fontFamily = fontFamily)
-                                    }
-                                }
-                            }
-                        }
+                    Box(Modifier.fillMaxWidth()) {
+                        clockHeader()
+                        Box(
+                            Modifier.matchParentSize()
+                                .border(2.dp, if (activeTab == StudioTab.CLOCK) accent else Color.Transparent,
+                                    RoundedCornerShape(18.dp))
+                                .clickable { onTapZone(StudioTab.CLOCK) }
+                        )
                     }
 
-                    Spacer(Modifier.height(settings.widgetGapDp.coerceAtLeast(8).dp))
-
-                    val mediaFocused = activeTab == StudioTab.MEDIA
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .border(
-                                width = if (mediaFocused) 2.5.dp else 0.dp,
-                                color = if (mediaFocused) accent.copy(alpha = 0.78f) else Color.Transparent,
-                                shape = RoundedCornerShape(20.dp)
-                            )
-                            .clickable { onTapZone(StudioTab.MEDIA) }
-                            .padding(2.dp)
-                    ) {
-                        MediaStylePreview(
-                            style = settings.mediaPlayerStyle,
-                            showCard = settings.mediaCardBackground,
-                            accentColor = accent,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    if (showWidget) {
+                        Spacer(Modifier.height(settings.widgetGapDp.coerceAtLeast(0).dp))
+                        val focused = activeTab == StudioTab.MEDIA || activeTab == StudioTab.WIDGETS
+                        Box(Modifier.fillMaxWidth().height((settings.widgetStackHeightDp - 14).coerceIn(72, 130).dp)
+                            .clip(RoundedCornerShape(20.dp))) {
+                            StudioWidgetPreview(widgetType, settings, event, media, demoPlaying)
+                            Box(Modifier.matchParentSize()
+                                .border(2.dp, if (focused) accent else Color.Transparent, RoundedCornerShape(20.dp))
+                                .clickable { onTapZone(StudioTab.WIDGETS) })
+                        }
                     }
 
                     Spacer(Modifier.height((18 + settings.homeTopSpacerDp).dp))
@@ -1975,5 +1988,56 @@ private fun StudioSwitch(
                 uncheckedTrackColor = Color.White.copy(alpha = 0.15f)
             )
         )
+    }
+}
+
+@Composable
+private fun StudioPill(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
+    Text(label, color = if (selected && accent.luminance() > 0.18f) Color.Black else Color.White, fontWeight = FontWeight.Medium,
+        fontSize = 12.sp, modifier = Modifier.clip(CircleShape)
+            .background(if (selected) accent else Color.White.copy(alpha = 0.10f))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp))
+}
+
+@Composable
+private fun StudioColorMixer(settings: LauncherSettings, onApply: (Long, Boolean) -> Unit) {
+    var surface by remember { mutableStateOf(false) }
+    val current = if (surface) settings.palette.tintArgb else settings.palette.accentArgb
+    var rgb by remember(surface, current) { mutableStateOf(current and 0xffffffL) }
+    var hex by remember(surface, current) { mutableStateOf("%06X".format(rgb)) }
+    val color = Color(0xff000000L or rgb)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        StudioPill(stringResource(R.string.glass_accent), !surface, Color.White) { surface = false }
+        StudioPill(stringResource(R.string.studio_surface), surface, Color.White) { surface = true }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(color).border(1.dp, Color.White, CircleShape))
+        Text("#", color = Color.White)
+        BasicTextField(
+            value = hex,
+            onValueChange = { input ->
+                val value = input.trim().removePrefix("#").uppercase()
+                if (value.length <= 6 && value.all { it in "0123456789ABCDEF" }) {
+                    hex = value
+                    if (hex.length == 6) rgb = hex.toLong(16)
+                }
+            },
+            modifier = Modifier.weight(1f),
+            textStyle = TextStyle(color = Color.White, fontSize = 14.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+            cursorBrush = SolidColor(Color.White), singleLine = true
+        )
+        if (hex.length == 6) StudioPill(stringResource(R.string.studio_use), true, Color.White) {
+            onApply(0xff000000L or rgb, surface)
+        }
+    }
+    listOf(R.string.studio_red, R.string.studio_green, R.string.studio_blue).forEachIndexed { index, label ->
+        val shift = 16 - index * 8
+        val channel = (rgb shr shift) and 255L
+        StudioSlider(stringResource(label), channel.toString(), channel.toFloat(), 0f..255f,
+            listOf(Color(0xFFFF8186), Color(0xFF66E2AA), Color(0xFF80BFFF))[index]) {
+            rgb = (rgb and (255L shl shift).inv()) or (it.roundToInt().toLong() shl shift)
+            hex = "%06X".format(rgb)
+        }
     }
 }

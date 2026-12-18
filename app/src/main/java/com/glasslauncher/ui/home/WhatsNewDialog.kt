@@ -52,10 +52,10 @@ internal val CHANGELOG_ENTRIES = listOf(
         version = "v1.4.9",
         highlightsRes = com.glasslauncher.R.array.whats_new_latest,
         highlights = listOf(
-            "Live Studio: customize layout, spacing, clock, icons, font, glass, media, and themes with a true 1:1 preview over your live wallpaper",
-            "40 built-in themes with 15 new realistic atmospheric and signature looks, 4 Home app layouts, and independent clock alignment",
-            "3 new music player styles (6 total): Cassette Deck with album-art label, Minimal Wave with draggable equalizer timeline, and Floating Pill",
-            "3 new built-in Liquid Glass widgets (Battery, Quick Note, Focus Timer) in the Widget Stack",
+            "Use the full-screen button in Live Studio to check the layout on your wallpaper.",
+            "46 built-in themes with 21 new realistic atmospheric and signature looks, 4 Home app layouts, and independent clock alignment",
+            "4 new music player styles (7 total): Minimal, Cassette Deck with album-art label, Minimal Wave with draggable equalizer timeline, and Floating Pill",
+            "Edit the widget stack in Live Studio. Try the week strip, year in dots, world clocks, battery, quick note and focus timer.",
             "26 icon styles including Lux Dark, Colored Line, White Line, Soft Pastel, sharper Colorful Glass, and live symbol color, size, opacity, and label styling",
             "Fixed Lock Screen wallpaper setting on Android 14 and removed stale orb backdrops from Settings previews when using a live wallpaper"
         )

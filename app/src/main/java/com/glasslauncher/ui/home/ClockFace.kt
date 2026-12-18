@@ -1,5 +1,17 @@
 package com.glasslauncher.ui.home
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +64,49 @@ fun ClockFace(
     )
     when (style) {
         ClockStyle.HIDDEN -> Unit
+        ClockStyle.FLIP -> Row(modifier, horizontalArrangement = Arrangement.spacedBy((baseSizeSp * 0.065f).dp)) {
+            time.split(':').forEachIndexed { index, digits ->
+                Box(
+                    Modifier.background(
+                        Brush.verticalGradient(listOf(Color(0xFF353641), Color(0xFF13151D))),
+                        RoundedCornerShape((baseSizeSp * 0.14f).dp)
+                    ).drawWithContent {
+                        drawContent()
+                        drawLine(Color.Black.copy(alpha = 0.72f), Offset(0f, center.y),
+                            Offset(size.width, center.y), size.height * 0.028f)
+                    }.padding(horizontal = (baseSizeSp * 0.11f).dp, vertical = (baseSizeSp * 0.06f).dp)
+                ) {
+                    Text(digits.padStart(2, '0'), style = style(baseSizeSp * 0.83f, FontWeight.Bold,
+                        if (index == 0) white else accent, FontFamily.Monospace, -2f), maxLines = 1)
+                }
+            }
+        }
+        ClockStyle.ORBIT -> Row(modifier, verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy((baseSizeSp * 0.12f).dp)) {
+            Canvas(Modifier.size(baseSizeSp.dp)) {
+                val r = size.minDimension / 2f
+                fun point(ticks: Float, radius: Float): Offset {
+                    val angle = ticks * kotlin.math.PI / 30
+                    return center + Offset(kotlin.math.sin(angle).toFloat(), -kotlin.math.cos(angle).toFloat()) * (r * radius)
+                }
+                drawCircle(Color.Black.copy(alpha = 0.28f))
+                drawCircle(white.copy(alpha = 0.26f), r * 0.94f, style = Stroke(r * 0.055f))
+                drawArc(accent, -90f, minute * 6f, false, topLeft = Offset(r * 0.06f, r * 0.06f),
+                    size = size * 0.94f, style = Stroke(r * 0.10f, cap = StrokeCap.Round))
+                repeat(12) { drawCircle(white, r * 0.035f, point(it * 5f, 0.75f)) }
+                drawLine(white, center, point((hour % 12) * 5 + minute / 12f, 0.44f), r * 0.12f, StrokeCap.Round)
+                drawLine(accent, center, point(minute.toFloat(), 0.66f), r * 0.085f, StrokeCap.Round)
+                drawCircle(white, r * 0.08f)
+            }
+            Text(time, style = style(baseSizeSp * 0.64f, FontWeight.Medium), maxLines = 1)
+        }
+        ClockStyle.MATRIX -> MatrixClock(time, accent, baseSizeSp, bold, modifier)
+        ClockStyle.RUNWAY -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Text(time.substringBefore(':'), style = style(baseSizeSp, FontWeight.Black, spacing = -3f)
+                .copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic))
+            Text(" / ", style = style(baseSizeSp * 0.74f, FontWeight.Thin, accent))
+            Text(time.substringAfter(':'), style = style(baseSizeSp * 0.90f, FontWeight.Light, family = FontFamily.Serif))
+        }
         ClockStyle.BOLD_MODERN -> Text(time, modifier = modifier, style = style(baseSizeSp * 1.04f, FontWeight.Bold, spacing = -2f))
         ClockStyle.MONO_TECH -> Text(
             time, modifier = modifier,
@@ -129,4 +184,38 @@ fun clockWords(
     val shift = offset + if (step == 12) 1 else 0
     val h = hours[(((hour + shift) % 12) + 12) % 12]
     return one.replace("{h}", h) to two.replace("{h}", h)
+}
+
+// Five columns per digit, with a separate three-column separator.
+private val clockPixels = arrayOf(
+    intArrayOf(14,17,19,21,25,17,14), intArrayOf(4,12,4,4,4,4,14),
+    intArrayOf(14,17,1,2,4,8,31), intArrayOf(30,1,1,14,1,1,30),
+    intArrayOf(2,6,10,18,31,2,2), intArrayOf(31,16,16,30,1,1,30),
+    intArrayOf(14,16,16,30,17,17,14), intArrayOf(31,1,2,4,8,8,8),
+    intArrayOf(14,17,17,14,17,17,14), intArrayOf(14,17,17,15,1,1,14)
+)
+
+@Composable
+private fun MatrixClock(time: String, accent: Color, base: Float, bold: Boolean, modifier: Modifier) {
+    val columns = (time.length - 1) * 6 + 1
+    Canvas(modifier.size((base * columns / 9f).dp, (base * 7f / 9f).dp)
+        .semantics { contentDescription = time }) {
+        val unit = minOf(size.width / columns, size.height / 7f)
+        var x = 0
+        for (c in time) {
+            if (c == ':') {
+                for (y in listOf(2, 4)) drawCircle(Color.White, unit * 0.42f, Offset((x + 0.5f) * unit, (y + 0.5f) * unit))
+                x += 2
+            } else {
+                clockPixels[c.digitToInt()].forEachIndexed { y, bits ->
+                    repeat(5) { col ->
+                        val on = bits and (16 shr col) != 0
+                        drawCircle(if (on) accent else Color.White.copy(alpha = 0.09f),
+                            unit * (if (bold) 0.48f else 0.39f), Offset((x + col + 0.5f) * unit, (y + 0.5f) * unit))
+                    }
+                }
+                x += 6
+            }
+        }
+    }
 }

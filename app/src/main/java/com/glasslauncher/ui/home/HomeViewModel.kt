@@ -1,6 +1,7 @@
 package com.glasslauncher.ui.home
 
 import com.glasslauncher.ui.settings.applyTo
+import com.glasslauncher.ui.settings.ThemePart
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -908,10 +909,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun applySavedTheme(theme: com.glasslauncher.data.repository.SavedTheme) {
+    fun applySavedTheme(theme: com.glasslauncher.data.repository.SavedTheme, home: Boolean, lock: Boolean) {
         viewModelScope.launch {
             _parallaxNeedsPhotoHint.value = false
-            savedThemeRepository.applySavedTheme(theme)
+            if (!savedThemeRepository.applySavedTheme(theme, home, lock)) {
+                themeMessage(com.glasslauncher.R.string.theme_failure)
+            }
         }
     }
 
@@ -944,18 +947,25 @@ class HomeViewModel @Inject constructor(
 
     fun applyLookPreset(
         preset: com.glasslauncher.ui.settings.LookPreset,
-        includeWallpaper: Boolean = true
+        home: Boolean,
+        lock: Boolean,
+        part: ThemePart = ThemePart.ALL
     ) {
         viewModelScope.launch {
-            val current = uiState.value.settings
-            val updated = preset.applyTo(current)
-            iconPackManager.loadIconPack(null)
+            val current = settingsDataStore.settingsFlow.first()
+            val updated = preset.applyTo(current, part)
+            if (updated.iconPackPackage != current.iconPackPackage) iconPackManager.loadIconPack(null)
             settingsDataStore.applySettings(updated)
-            if (includeWallpaper) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            if (home || lock) {
+                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                     val bmp = com.glasslauncher.ui.wallpaper.PresetWallpaperRenderer.render(context, preset.artwork)
-                    wallpaperRepository.applyBitmap(bmp, home = true, lock = false)
+                    try {
+                        wallpaperRepository.applyBitmap(bmp, home, lock)
+                    } finally {
+                        bmp.recycle()
+                    }
                 }
+                if (!ok) themeMessage(com.glasslauncher.R.string.theme_failure)
             }
         }
     }
@@ -1032,10 +1042,12 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsDataStore.updateParallaxIntensity(intensity) }
     }
 
+    fun setStudioColor(argb: Long, surface: Boolean) {
+        viewModelScope.launch { settingsDataStore.updateStudioColor(argb, surface) }
+    }
+
     fun setAccentColor(accentArgb: Long) {
         viewModelScope.launch {
-            // Picking an accent yourself stops it following the wallpaper
-            settingsDataStore.updateAutoWallpaperColors(false)
             settingsDataStore.updateAccentColor(accentArgb)
         }
     }

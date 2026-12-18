@@ -385,7 +385,14 @@ class SettingsDataStore @Inject constructor(
     }
 
     suspend fun updateAccentColor(accentArgb: Long) {
-        context.settingsDataStore.edit { prefs -> prefs[Keys.PALETTE_ACCENT] = accentArgb }
+        updateStudioColor(accentArgb, surface = false)
+    }
+
+    suspend fun updateStudioColor(argb: Long, surface: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.AUTO_WALLPAPER_COLORS] = false
+            prefs[if (surface) Keys.PALETTE_TINT else Keys.PALETTE_ACCENT] = argb
+        }
     }
 
     suspend fun updateClockStyle(style: ClockStyle) {

@@ -293,10 +293,10 @@
     <string name="ob_usage_on">Nutzungszugriff an</string>
     <string name="ob_wallpaper">Hintergrund ändern</string>
     <string name="ob_wallpaper_hint">Optional. Orvyn nutzt deinen Android-Hintergrund. Ein hier gewähltes Foto wird dein Hintergrund</string>
-    <string name="ob_welcome_body">Ein minimalistischer Launcher für eine Hand, mit Milchglas, 40 Designs, eigenen Symbolen, Live-Studio und Sofortsuche.</string>
+    <string name="ob_welcome_body">Ein minimalistischer Launcher für eine Hand, mit Milchglas, 46 Designs, eigenen Symbolen, Live-Studio und Sofortsuche.</string>
     <string name="ob_chip_icons">Eigene Icons</string>
     <string name="ob_chip_languages">4 Sprachen</string>
-    <string name="ob_chip_themes">40 Themes</string>
+    <string name="ob_chip_themes">46 Themes</string>
     <string name="ob_welcome_title">Willkommen bei Orvyn</string>
     <string name="percent_value">%1$d %%</string>
     <string name="permissions_a11y">Bedienungshilfe-Dienst</string>
@@ -578,9 +578,9 @@
     </string-array>
     <string-array name="whats_new_latest">
         <item>Live-Studio: Layout, Abstände, Uhr, Symbole, Schrift, Glas, Medien und Themen direkt über deinem Live-Hintergrund anpassen</item>
-        <item>40 integrierte Themen mit 15 neuen realistischen und besonderen Looks, 4 Startbildschirm-Layouts und eigener Uhrausrichtung</item>
-        <item>3 neue Musikplayer (6 gesamt): Kassetten-Deck mit Albumcover, Minimal Wave mit verschiebbarer Equalizer-Zeitleiste und Kompakte Pille</item>
-        <item>3 neue Milchglas-Widgets: Akku, Kurznotiz und Fokus-Timer</item>
+        <item>46 integrierte Themen mit 21 neuen realistischen und besonderen Looks, 4 Startbildschirm-Layouts und eigener Uhrausrichtung</item>
+        <item>4 neue Musikplayer (7 gesamt): Minimal, Kassetten-Deck mit Albumcover, Minimal Wave mit verschiebbarer Equalizer-Zeitleiste und Kompakte Pille</item>
+        <item>Der Widget-Stapel ist jetzt im Live-Studio. Probiere Wochenleiste, Jahr in Punkten und Weltuhren neben Akku, Kurznotiz und Fokus-Timer.</item>
         <item>26 Symbolstile darunter Lux Dark, Farbige Linie, Weiße Linie, Sanftes Pastell und schärferes Farbglas, plus Symbolfarbe, Größe, Deckkraft und Namen</item>
         <item>Sperrbildschirm-Hintergrund unter Android 14 korrigiert und Live-Hintergrund-Vorschau in den Einstellungen bereinigt</item>
     </string-array>
@@ -592,4 +592,36 @@
     <string name="theme_share">%1$s teilen</string>
     <string name="theme_imported">Design hinzugefügt</string>
     <string name="theme_transfer_error">Design konnte nicht gelesen oder geteilt werden</string>
+    <string name="media_style_minimal">Minimal</string>
+    <string name="clock_style_flip">Klappuhr</string>
+    <string name="clock_style_matrix">Punktmatrix</string>
+    <string name="clock_style_orbit">Orbit</string>
+    <string name="clock_style_runway">Laufsteg</string>
+    <string name="icon_shape_arch">Bogen</string>
+    <string name="icon_shape_octagon">Achteck</string>
+    <string name="icon_shape_ticket">Ticket</string>
+    <string name="icon_shape_clover">Klee</string>
+    <string name="tagline_koi_pond">Koi und Lotus</string>
+    <string name="tagline_orbital_dawn">Aprikotringe</string>
+    <string name="tagline_sakura_tram">Letzte Tram</string>
+    <string name="tagline_signal_peak">Feuerwacht</string>
+    <string name="tagline_deco_nocturne">Goldfächer</string>
+    <string name="tagline_citrus_press">Blutorange</string>
+    <string name="illustrated">Illustrationen</string>
+    <string name="widget_week">Wochenleiste</string>
+    <string name="widget_year">Jahr in Punkten</string>
+    <string name="widget_world">Weltuhren</string>
+    <string name="widget_size">Stapelhöhe</string>
+    <string name="studio_expand">Vollbild</string>
+    <string name="theme_parts">Nur anwenden</string>
+    <string name="theme_all">Ganzes Design</string>
+    <string name="theme_target">Wo soll der Hintergrund erscheinen?</string>
+    <string name="theme_failure">Hintergrund konnte nicht festgelegt werden</string>
+    <string name="studio_rgb">Eigene Farben</string>
+    <string name="studio_surface">Glasfarbe</string>
+    <string name="studio_red">Rot</string>
+    <string name="studio_green">Grün</string>
+    <string name="studio_blue">Blau</string>
+    <string name="studio_use">Farbe übernehmen</string>
+    <string name="studio_add">Hinzufügen</string>
 </resources>

@@ -223,7 +223,9 @@ class WallpaperRepository @Inject constructor(
     }
 
     fun deleteFromHistory(item: WallpaperHistoryItem) {
-        item.file.delete()
+        if (item.file.delete() && item.file == _activeHomeWallpaperFile.value) {
+            metaPrefs.edit().remove(KEY_LAST_HOME_WALLPAPER_ID).apply()
+        }
         refreshHistory()
     }
 
@@ -245,8 +247,7 @@ class WallpaperRepository @Inject constructor(
                 android.util.Log.w("WallpaperRepository", "setStream FLAG_SYSTEM failed, trying setBitmap", e)
             }.getOrDefault(false)
             if (!streamOk) {
-                runCatching { wm.setBitmap(bitmap, crop, true, WallpaperManager.FLAG_SYSTEM) }
-                    .onFailure { e -> android.util.Log.w("WallpaperRepository", "setBitmap FLAG_SYSTEM failed", e) }
+                wm.setBitmap(bitmap, crop, true, WallpaperManager.FLAG_SYSTEM)
             }
             recordAppliedHomeWallpaperId(wm)
         }
@@ -258,8 +259,7 @@ class WallpaperRepository @Inject constructor(
                 android.util.Log.w("WallpaperRepository", "setStream FLAG_LOCK failed, trying setBitmap", e)
             }.getOrDefault(false)
             if (!streamOk) {
-                runCatching { wm.setBitmap(bitmap, crop, true, WallpaperManager.FLAG_LOCK) }
-                    .onFailure { e -> android.util.Log.w("WallpaperRepository", "setBitmap FLAG_LOCK failed", e) }
+                wm.setBitmap(bitmap, crop, true, WallpaperManager.FLAG_LOCK)
             }
         }
     }

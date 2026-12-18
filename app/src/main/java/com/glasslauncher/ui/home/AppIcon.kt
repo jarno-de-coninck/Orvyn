@@ -94,6 +94,55 @@ fun IconShapeStyle.toComposeShape(): Shape = when (this) {
     IconShapeStyle.DIAMOND -> DiamondIconShape
     IconShapeStyle.LEAF -> LeafIconShape
     IconShapeStyle.SCALLOP -> ScallopIconShape
+    IconShapeStyle.ARCH -> RoundedCornerShape(50, 50, 12, 12)
+    IconShapeStyle.CLOVER -> CloverIconShape
+    IconShapeStyle.OCTAGON -> OctagonIconShape
+    IconShapeStyle.TICKET -> TicketIconShape
+}
+
+private val OctagonIconShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.28f, 0f)
+    lineTo(w * 0.72f, 0f)
+    lineTo(w, h * 0.28f)
+    lineTo(w, h * 0.72f)
+    lineTo(w * 0.72f, h)
+    lineTo(w * 0.28f, h)
+    lineTo(0f, h * 0.72f)
+    lineTo(0f, h * 0.28f)
+    close()
+}
+
+private val TicketIconShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val r = w * 0.12f
+    moveTo(r, 0f)
+    lineTo(w - r, 0f)
+    quadraticTo(w, 0f, w, r)
+    lineTo(w, h * 0.38f)
+    cubicTo(w - r, h * 0.38f, w - r, h * 0.62f, w, h * 0.62f)
+    lineTo(w, h - r)
+    quadraticTo(w, h, w - r, h)
+    lineTo(r, h)
+    quadraticTo(0f, h, 0f, h - r)
+    lineTo(0f, h * 0.62f)
+    cubicTo(r, h * 0.62f, r, h * 0.38f, 0f, h * 0.38f)
+    lineTo(0f, r)
+    quadraticTo(0f, 0f, r, 0f)
+    close()
+}
+
+private val CloverIconShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.5f, h * 0.12f)
+    cubicTo(w * 0.84f, -h * 0.19f, w * 1.19f, h * 0.16f, w * 0.88f, h * 0.5f)
+    cubicTo(w * 1.19f, h * 0.84f, w * 0.84f, h * 1.19f, w * 0.5f, h * 0.88f)
+    cubicTo(w * 0.16f, h * 1.19f, -w * 0.19f, h * 0.84f, w * 0.12f, h * 0.5f)
+    cubicTo(-w * 0.19f, h * 0.16f, w * 0.16f, -h * 0.19f, w * 0.5f, h * 0.12f)
+    close()
 }
 
 /** Rounded hexagon, flat top and bottom. */

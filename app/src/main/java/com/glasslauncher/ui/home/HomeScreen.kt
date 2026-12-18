@@ -185,10 +185,25 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     var activeScrubLetter by remember { mutableStateOf<Char?>(null) }
-    var isSettingsOpen by remember { mutableStateOf(false) }
+    var isSettingsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var isLookPreviewOpen by remember { mutableStateOf(false) }
     var lookPreviewStart by remember { mutableStateOf<Int?>(null) }
-    var studioTab by remember { mutableStateOf<com.glasslauncher.ui.settings.StudioTab?>(null) }
+    var studioTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<com.glasslauncher.ui.settings.StudioTab?>(null) }
+    var expandedStudio by remember(studioTab) { mutableStateOf(false) }
+    var chooseTarget by remember { mutableStateOf<((Boolean, Boolean) -> Unit)?>(null) }
+    val applySaved: (com.glasslauncher.data.repository.SavedTheme) -> Unit = { theme ->
+        if (theme.wallpaperPath == null || theme.wallpaperPath == "__STOCK__") {
+            viewModel.applySavedTheme(theme, false, false)
+        } else {
+            chooseTarget = { home, lock -> viewModel.applySavedTheme(theme, home, lock) }
+        }
+    }
+    chooseTarget?.let { apply ->
+        ThemeTargetDialog(onDismiss = { chooseTarget = null }) { home, lock ->
+            chooseTarget = null
+            apply(home, lock)
+        }
+    }
     // Hold-and-drag reorder of home apps
     var reorderKey by remember { mutableStateOf<String?>(null) }
     var reorderOffsetY by remember { mutableFloatStateOf(0f) }
@@ -252,6 +267,8 @@ fun HomeScreen(
     // Swiping up on Android Home gesture pill while in drawer, scrubber, or overlays returns cleanly to Favorites
     LaunchedEffect(Unit) {
         viewModel.homeGestureEvents.collect {
+            chooseTarget = null
+            studioTab = null
             isSettingsOpen = false
             isLookPreviewOpen = false
             isLayoutEditMode = false
@@ -436,7 +453,7 @@ fun HomeScreen(
     }
 
     val homeContentBlurDp by animateFloatAsState(
-        targetValue = if (anyOverlayOpen && !isDrawerFullyOpen) 16f else 0f,
+        targetValue = if (anyOverlayOpen && !isDrawerFullyOpen && !expandedStudio) 16f else 0f,
         animationSpec = tween(durationMillis = 180),
         label = "homeOverlayBlur"
     )
@@ -649,7 +666,7 @@ fun HomeScreen(
                     .graphicsLayer {
                         val p = drawerProgress.value
                         val combinedScale = editScale * homeReturnScale.value
-                        alpha = if (studioTab != null) 0f else lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
+                        alpha = if (studioTab != null && !expandedStudio) 0f else lerp(1f, 0f, (p * 1.4f).coerceIn(0f, 1f))
                         scaleX = combinedScale
                         scaleY = combinedScale
                         translationY = -p * 28f + swipeDownBobPx.value
@@ -1407,7 +1424,7 @@ fun HomeScreen(
                         )
                     },
                     onSaveTheme = viewModel::saveCurrentTheme,
-                    onApplySavedTheme = viewModel::applySavedTheme,
+                    onApplySavedTheme = applySaved,
                     onDeleteSavedTheme = viewModel::deleteSavedTheme,
                     onOpenLookPreviewAt = { index ->
                         lookPreviewStart = index
@@ -1494,24 +1511,47 @@ fun HomeScreen(
 
             // 9b. Full-Screen Live Customize Studio mounted directly over the transparent live wallpaper!
             AnimatedVisibility(
+                modifier = Modifier.graphicsLayer { alpha = if (expandedStudio) 0f else 1f },
                 visible = studioTab != null,
                 enter = fadeIn(tween(180)),
                 exit = fadeOut(tween(150))
             ) {
                 studioTab?.let { startTab ->
                     com.glasslauncher.ui.settings.HomeStudioOverlay(
+                        stackedWidgets = stackedWidgets,
+                        media = mediaState,
+                        event = uiState.nextEvent,
+                        onAddWidget = viewModel::addBuiltInWidget,
+                        onMoveWidget = viewModel::moveWidget,
+                        onRemoveWidget = viewModel::removeWidget,
+                        onExpand = { expandedStudio = true },
+                        onStudioColor = viewModel::setStudioColor,
+                        clockHeader = {
+                            ClockAndCalendarHeader(
+                                now = now,
+                                nextAlarmLabel = if (settings.showNextAlarm) uiState.nextAlarmLabel else null,
+                                nextEvent = uiState.nextEvent,
+                                weather = weatherState,
+                                hasCalendarPermission = uiState.hasCalendarPermission,
+                                calendarPillEnabled = settings.calendarPillEnabled,
+                                settings = settings,
+                                onClockClick = {}, onWeatherClick = {}, onCalendarClick = {}
+                            )
+                        },
                         settings = settings,
-                        favorites = uiState.favorites,
+                        favorites = if (settings.useMostUsedApps && mostUsedApps.isNotEmpty()) mostUsedApps else uiState.favorites,
                         currentWallpaperFile = activeHomeWallpaperFile,
                         installedIconPacks = uiState.installedIconPacks,
                         savedThemes = savedThemes,
                         cachedIconProvider = viewModel::getCachedIcon,
                         loadIcon = viewModel::loadIcon,
                         initialTab = startTab,
-                        onApplyPreset = { preset, includeWallpaper ->
-                            viewModel.applyLookPreset(preset, includeWallpaper)
+                        onApplyPreset = { preset, includeWallpaper, part ->
+                            if (includeWallpaper) {
+                                chooseTarget = { home, lock -> viewModel.applyLookPreset(preset, home, lock, part) }
+                            } else viewModel.applyLookPreset(preset, false, false, part)
                         },
-                        onApplySavedTheme = viewModel::applySavedTheme,
+                        onApplySavedTheme = applySaved,
                         onSaveTheme = viewModel::saveCurrentTheme,
                         onSetHomeLayoutStyle = viewModel::setHomeLayoutStyle,
                         onSetHomeAlignment = viewModel::setHomeAlignment,
@@ -1552,6 +1592,13 @@ fun HomeScreen(
                 }
             }
 
+            if (expandedStudio) {
+                androidx.activity.compose.BackHandler { expandedStudio = false }
+                Box(Modifier.fillMaxSize().clickable(
+                    interactionSource = remember { MutableInteractionSource() }, indication = null
+                ) { expandedStudio = false })
+            }
+
             // 10. Dedicated Look Presets Live Home Screen Preview Studio
             AnimatedVisibility(
                 visible = isLookPreviewOpen,
@@ -1564,9 +1611,12 @@ fun HomeScreen(
                     cachedIconProvider = viewModel::getCachedIcon,
                     loadIcon = viewModel::loadIcon,
                     onApplyPreset = { preset, includeWallpaper ->
-                        viewModel.applyLookPreset(preset, includeWallpaper)
-                        isLookPreviewOpen = false
-                        isSettingsOpen = false
+                        val apply: (Boolean, Boolean) -> Unit = { home, lock ->
+                            viewModel.applyLookPreset(preset, home, lock)
+                            isLookPreviewOpen = false
+                            isSettingsOpen = false
+                        }
+                        if (includeWallpaper) chooseTarget = apply else apply(false, false)
                     },
                     onDismiss = { isLookPreviewOpen = false },
                     startIndex = lookPreviewStart
@@ -3062,4 +3112,32 @@ private fun HomeTextOnlyRow(
             )
         }
     }
+}
+
+@Composable
+private fun ThemeTargetDialog(onDismiss: () -> Unit, onSelect: (Boolean, Boolean) -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF171D27),
+        titleContentColor = Color.White,
+        title = { Text(stringResource(R.string.theme_target), fontSize = 19.sp) },
+        text = {
+            Column {
+                listOf(
+                    Triple(R.string.target_home, true, false),
+                    Triple(R.string.target_lock, false, true),
+                    Triple(R.string.target_both, true, true),
+                    Triple(R.string.preview_keep_wallpaper, false, false)
+                ).forEach { (label, home, lock) ->
+                    Text(stringResource(label), color = Color.White, fontSize = 16.sp,
+                        modifier = Modifier.fillMaxWidth().clickable { onSelect(home, lock) }.padding(vertical = 14.dp))
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel), color = Color.White)
+            }
+        }
+    )
 }

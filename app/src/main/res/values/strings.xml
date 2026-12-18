@@ -294,10 +294,10 @@
     <string name="ob_usage_on">Usage access on</string>
     <string name="ob_wallpaper">Change your wallpaper</string>
     <string name="ob_wallpaper_hint">Optional. Orvyn uses your Android wallpaper. A photo picked here becomes your wallpaper</string>
-    <string name="ob_welcome_body">A minimal, one-handed launcher with frosted glass, 40 themes, custom icons, Live Studio, and instant search.</string>
+    <string name="ob_welcome_body">A minimal, one-handed launcher with frosted glass, 46 themes, custom icons, Live Studio, and instant search.</string>
     <string name="ob_chip_icons">Custom icons</string>
     <string name="ob_chip_languages">4 languages</string>
-    <string name="ob_chip_themes">40 themes</string>
+    <string name="ob_chip_themes">46 themes</string>
     <string name="ob_welcome_title">Welcome to Orvyn</string>
     <string name="percent_value">%1$d%%</string>
     <string name="permissions_a11y">Accessibility service</string>
@@ -578,10 +578,10 @@
         <item>five to|{h}|1</item>
     </string-array>
     <string-array name="whats_new_latest">
-        <item>Live Studio: customize layout, spacing, clock, icons, font, glass, media, and themes with a true 1:1 preview over your live wallpaper</item>
-        <item>40 built-in themes with 15 new realistic and signature looks, 4 Home app layouts, and independent clock alignment</item>
-        <item>3 new music player styles (6 total): Cassette Deck with album-art label, Minimal Wave with draggable equalizer timeline, and Floating Pill</item>
-        <item>3 new built-in Liquid Glass widgets: Battery, Quick Note, and Focus Timer</item>
+        <item>Use the full-screen button in Live Studio to check the layout on your wallpaper.</item>
+        <item>46 built-in themes with 21 new realistic and signature looks, 4 Home app layouts, and independent clock alignment</item>
+        <item>4 new music player styles (7 total): Minimal, Cassette Deck with album-art label, Minimal Wave with draggable equalizer timeline, and Floating Pill</item>
+        <item>Live Studio now includes the widget stack. Try the week strip, year in dots and world clocks alongside Battery, Quick Note and Focus Timer.</item>
         <item>26 icon styles including Lux Dark, Colored Line, White Line, Soft Pastel, sharper Colorful Glass, plus live symbol color, size, opacity, and label controls</item>
         <item>Fixed Lock Screen wallpaper updates on Android 14 and cleaned up live wallpaper previews in Settings</item>
     </string-array>
@@ -593,4 +593,36 @@
     <string name="theme_share">Share %1$s</string>
     <string name="theme_imported">Theme added to your collection</string>
     <string name="theme_transfer_error">Could not read or share this theme</string>
+    <string name="media_style_minimal">Minimal</string>
+    <string name="clock_style_flip">Flip</string>
+    <string name="clock_style_matrix">Dot matrix</string>
+    <string name="clock_style_orbit">Orbit</string>
+    <string name="clock_style_runway">Runway</string>
+    <string name="icon_shape_arch">Arch</string>
+    <string name="icon_shape_octagon">Octagon</string>
+    <string name="icon_shape_ticket">Ticket</string>
+    <string name="icon_shape_clover">Clover</string>
+    <string name="tagline_koi_pond">Koi and lotus</string>
+    <string name="tagline_orbital_dawn">Apricot rings</string>
+    <string name="tagline_sakura_tram">Last tram home</string>
+    <string name="tagline_signal_peak">Fire lookout</string>
+    <string name="tagline_deco_nocturne">Gilded fans</string>
+    <string name="tagline_citrus_press">Blood orange</string>
+    <string name="illustrated">Illustrated</string>
+    <string name="widget_week">Week strip</string>
+    <string name="widget_year">Year in dots</string>
+    <string name="widget_world">World clocks</string>
+    <string name="widget_size">Stack height</string>
+    <string name="studio_expand">Full screen</string>
+    <string name="theme_parts">Apply only</string>
+    <string name="theme_all">Whole theme</string>
+    <string name="theme_target">Where should the wallpaper go?</string>
+    <string name="theme_failure">Could not set wallpaper</string>
+    <string name="studio_rgb">Custom colors</string>
+    <string name="studio_surface">Glass color</string>
+    <string name="studio_red">Red</string>
+    <string name="studio_green">Green</string>
+    <string name="studio_blue">Blue</string>
+    <string name="studio_use">Use color</string>
+    <string name="studio_add">Add to stack</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.glasslauncher
 
+import com.glasslauncher.ui.settings.ThemePart
 import com.glasslauncher.ui.settings.applyTo
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.SwipeDownAction
@@ -435,7 +436,7 @@ class LauncherCoreTests {
 
     @Test
     fun `every built-in wallpaper has its own theme`() {
-        assertEquals(40, PresetArtwork.entries.size)
+        assertEquals(46, PresetArtwork.entries.size)
         assertEquals(PresetArtwork.entries.size, LOOK_PRESETS.size)
         for (preset in LOOK_PRESETS) {
             val applied = preset.applyTo(com.glasslauncher.data.model.LauncherSettings())
@@ -448,7 +449,7 @@ class LauncherCoreTests {
     @Test
     fun `live studio exposes all visual customization tabs`() {
         val tabs = com.glasslauncher.ui.settings.StudioTab.entries
-        assertEquals(7, tabs.size)
+        assertEquals(8, tabs.size)
         assertEquals(tabs.size, tabs.map { it.labelRes }.toSet().size)
     }
 
@@ -475,8 +476,8 @@ class LauncherCoreTests {
 
     @Test
     fun `new icon styles, fine-tune settings, media styles, and widgets round-trip cleanly`() {
-        assertEquals(6, com.glasslauncher.data.model.MediaPlayerStyle.entries.size)
-        assertEquals(7, com.glasslauncher.data.model.WidgetType.entries.size)
+        assertEquals(7, com.glasslauncher.data.model.MediaPlayerStyle.entries.size)
+        assertEquals(10, com.glasslauncher.data.model.WidgetType.entries.size)
         assertTrue(com.glasslauncher.data.model.IconFilterStyle.entries.containsAll(
             listOf(
                 com.glasslauncher.data.model.IconFilterStyle.LUX_DARK,
@@ -502,6 +503,44 @@ class LauncherCoreTests {
         assertTrue(restored.appLabelBold)
         assertTrue(restored.appLabelUppercase)
         assertEquals(com.glasslauncher.data.model.MediaPlayerStyle.TAPE_DECK, restored.mediaPlayerStyle)
+    }
+
+    @Test
+    fun `mixing a theme changes only the chosen group`() {
+        val base = LauncherSettings(iconPackPackage = "custom", quickNote = "keep", appLabelBold = true)
+        val theme = LOOK_PRESETS.first { it.artwork == PresetArtwork.ORBITAL_DAWN }
+        assertEquals(base.copy(font = theme.font), theme.applyTo(base, ThemePart.FONT))
+        assertEquals(base.copy(iconPackPackage = null, iconFilterStyle = theme.iconFilter,
+            iconShape = theme.iconShape), theme.applyTo(base, ThemePart.ICONS))
+        assertEquals(base.copy(clockStyle = theme.clockStyle, clockSizeScale = theme.clockSizeScale,
+            clockAlignment = theme.clockAlignment, clockBold = theme.clockBold), theme.applyTo(base, ThemePart.CLOCK))
+        ThemePart.entries.forEach { part ->
+            val applied = theme.applyTo(base, part)
+            assertEquals("keep", applied.quickNote)
+            assertTrue(applied.appLabelBold)
+            assertEquals(applied, theme.applyTo(applied, part))
+        }
+    }
+
+    @Test
+    fun `week strip follows local week boundaries across new year`() {
+        val jan = java.time.LocalDate.of(2026, 1, 1)
+        assertEquals(jan.minusDays(3), com.glasslauncher.ui.widgets.weekStart(jan, java.util.Locale.UK))
+        assertEquals(jan.minusDays(4), com.glasslauncher.ui.widgets.weekStart(jan, java.util.Locale.US))
+        assertEquals(jan.minusDays(4), com.glasslauncher.ui.widgets.weekStart(jan.minusDays(4), java.util.Locale.US))
+    }
+
+    @Test
+    fun `both minimal players and new clock and shape settings survive sharing`() {
+        for (player in listOf("MINIMAL", "MINIMAL_WAVE")) {
+            val file = SavedTheme("id", "Night", 0L, clockStyle = "MATRIX",
+                iconShape = "CLOVER", mediaPlayerStyle = player, homeTopSpacerDp = -12).shareJson()
+            val restored = parseSharedTheme(file).visualSettings(LauncherSettings())
+            assertEquals(player, restored.mediaPlayerStyle.name)
+            assertEquals(ClockStyle.MATRIX, restored.clockStyle)
+            assertEquals(IconShapeStyle.CLOVER, restored.iconShape)
+            assertEquals(-12, restored.homeTopSpacerDp)
+        }
     }
 
     @Test

@@ -293,10 +293,10 @@
     <string name="ob_usage_on">Gebruikstoegang aan</string>
     <string name="ob_wallpaper">Wijzig je achtergrond</string>
     <string name="ob_wallpaper_hint">Optioneel. Orvyn gebruikt je Android-achtergrond. Een foto die je hier kiest, wordt je achtergrond</string>
-    <string name="ob_welcome_body">Een minimalistische launcher voor één hand, met matglas, 40 thema\'s, eigen iconen, Live Studio en direct zoeken.</string>
+    <string name="ob_welcome_body">Een minimalistische launcher voor één hand, met matglas, 46 thema\'s, eigen iconen, Live Studio en direct zoeken.</string>
     <string name="ob_chip_icons">Eigen iconen</string>
     <string name="ob_chip_languages">4 talen</string>
-    <string name="ob_chip_themes">40 thema\'s</string>
+    <string name="ob_chip_themes">46 thema\'s</string>
     <string name="ob_welcome_title">Welkom bij Orvyn</string>
     <string name="percent_value">%1$d%%</string>
     <string name="permissions_a11y">Toegankelijkheidsservice</string>
@@ -578,9 +578,9 @@
     </string-array>
     <string-array name="whats_new_latest">
         <item>Live Studio: pas indeling, afstanden, klok, iconen, lettertype, glas, media en thema\'s live aan over je echte achtergrond</item>
-        <item>40 ingebouwde thema\'s met 15 nieuwe realistische en unieke stijlen, 4 startschermindelingen en eigen klokuitlijning</item>
-        <item>3 nieuwe muziekspelers (6 totaal): Cassette Deck met albumhoes, Minimal Wave met sleepbare equalizer-tijdlijn en Floating Pill</item>
-        <item>3 nieuwe ingebouwde matglas-widgets: Batterij, Snelle notitie en Focustimer</item>
+        <item>46 ingebouwde thema\'s met 21 nieuwe realistische en unieke stijlen, 4 startschermindelingen en eigen klokuitlijning</item>
+        <item>4 nieuwe muziekspelers (7 totaal): Minimaal, Cassette Deck met albumhoes, Minimal Wave met sleepbare equalizer-tijdlijn en Floating Pill</item>
+        <item>Beheer je widgetstapel in Live Studio. Probeer het weekoverzicht, jaar in stippen en wereldklokken naast Batterij, Snelle notitie en Focustimer.</item>
         <item>26 icoonstijlen waaronder Lux Dark, Gekleurde lijn, Witte lijn, Zacht pastel en scherp Kleurglas, plus eigen symboolkleur, -grootte, dekking en naamstijl</item>
         <item>Vergrendelscherm-achtergrond op Android 14 hersteld en live-achtergrondvoorbeelden in Instellingen opgeschoond</item>
     </string-array>
@@ -592,4 +592,36 @@
     <string name="theme_share">%1$s delen</string>
     <string name="theme_imported">Thema toegevoegd</string>
     <string name="theme_transfer_error">Thema lezen of delen mislukt</string>
+    <string name="media_style_minimal">Minimaal</string>
+    <string name="clock_style_flip">Klapklok</string>
+    <string name="clock_style_matrix">Puntmatrix</string>
+    <string name="clock_style_orbit">Baan</string>
+    <string name="clock_style_runway">Catwalk</string>
+    <string name="icon_shape_arch">Boog</string>
+    <string name="icon_shape_octagon">Achthoek</string>
+    <string name="icon_shape_ticket">Kaartje</string>
+    <string name="icon_shape_clover">Klaver</string>
+    <string name="tagline_koi_pond">Koi en lotus</string>
+    <string name="tagline_orbital_dawn">Abrikozenringen</string>
+    <string name="tagline_sakura_tram">Laatste tram</string>
+    <string name="tagline_signal_peak">Uitkijktoren</string>
+    <string name="tagline_deco_nocturne">Gouden waaiers</string>
+    <string name="tagline_citrus_press">Bloedsinaasappel</string>
+    <string name="illustrated">Illustraties</string>
+    <string name="widget_week">Weekoverzicht</string>
+    <string name="widget_year">Jaar in stippen</string>
+    <string name="widget_world">Wereldklokken</string>
+    <string name="widget_size">Stapelhoogte</string>
+    <string name="studio_expand">Volledig scherm</string>
+    <string name="theme_parts">Alleen toepassen</string>
+    <string name="theme_all">Hele thema</string>
+    <string name="theme_target">Waar wil je de achtergrond gebruiken?</string>
+    <string name="theme_failure">Achtergrond instellen mislukt</string>
+    <string name="studio_rgb">Eigen kleuren</string>
+    <string name="studio_surface">Glaskleur</string>
+    <string name="studio_red">Rood</string>
+    <string name="studio_green">Groen</string>
+    <string name="studio_blue">Blauw</string>
+    <string name="studio_use">Kleur instellen</string>
+    <string name="studio_add">Toevoegen</string>
 </resources>

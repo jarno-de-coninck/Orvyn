@@ -43,7 +43,10 @@ enum class WidgetType {
     BUILT_IN_AGENDA,
     BUILT_IN_BATTERY,
     BUILT_IN_NOTE,
-    BUILT_IN_FOCUS
+    BUILT_IN_FOCUS,
+    BUILT_IN_WEEK,
+    BUILT_IN_YEAR,
+    BUILT_IN_WORLD
 }
 
 @Entity(tableName = "widget_stack")
@@ -70,7 +73,8 @@ enum class MediaPlayerStyle(@StringRes val labelRes: Int) {
     ALBUM_BACKDROP(R.string.media_style_album_backdrop),
     COMPACT_PILL(R.string.media_style_compact_pill),
     TAPE_DECK(R.string.media_style_tape_deck),
-    MINIMAL_WAVE(R.string.media_style_minimal_wave)
+    MINIMAL_WAVE(R.string.media_style_minimal_wave),
+    MINIMAL(R.string.media_style_minimal)
 }
 
 enum class IconColorMode(@StringRes val labelRes: Int) {
@@ -119,7 +123,11 @@ enum class IconShapeStyle(@StringRes val labelRes: Int) {
     HEXAGON(R.string.icon_shape_hexagon),
     DIAMOND(R.string.icon_shape_diamond),
     LEAF(R.string.icon_shape_leaf),
-    SCALLOP(R.string.icon_shape_scallop)
+    SCALLOP(R.string.icon_shape_scallop),
+    ARCH(R.string.icon_shape_arch),
+    TICKET(R.string.icon_shape_ticket),
+    CLOVER(R.string.icon_shape_clover),
+    OCTAGON(R.string.icon_shape_octagon)
 }
 
 enum class ClockStyle(@StringRes val labelRes: Int) {
@@ -132,7 +140,11 @@ enum class ClockStyle(@StringRes val labelRes: Int) {
     NEON_GLOW(R.string.clock_style_neon_glow),
     OUTLINE(R.string.clock_style_outline),
     WORDS(R.string.clock_style_words),
-    HIDDEN(R.string.clock_style_hidden)
+    HIDDEN(R.string.clock_style_hidden),
+    FLIP(R.string.clock_style_flip),
+    ORBIT(R.string.clock_style_orbit),
+    MATRIX(R.string.clock_style_matrix),
+    RUNWAY(R.string.clock_style_runway)
 }
 
 /**

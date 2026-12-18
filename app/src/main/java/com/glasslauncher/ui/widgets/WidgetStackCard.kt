@@ -151,7 +151,9 @@ fun WidgetStackCard(
     modifier: Modifier = Modifier,
     onSaveQuickNote: (String) -> Unit = {}
 ) {
-    val items = stackedWidgets.ifEmpty {
+    val items = stackedWidgets.filterNot {
+        it.type == WidgetType.BUILT_IN_MEDIA && settings.hideMediaWhenIdle && mediaState.title.isBlank()
+    }.ifEmpty {
         listOf(WidgetStackItemEntity(id = -1, type = WidgetType.BUILT_IN_MEDIA, position = 0, label = "Media"))
     }
     val pageCount = items.size
@@ -238,6 +240,9 @@ fun WidgetStackCard(
                             showCard = settings.mediaCardBackground,
                             onLongPress = onOpenWidgetManager
                         )
+                        WidgetType.BUILT_IN_WEEK, WidgetType.BUILT_IN_YEAR, WidgetType.BUILT_IN_WORLD ->
+                            TimeWidget(item.type, Color(settings.palette.accentArgb), settings.mediaCardBackground,
+                                settings.use24HourClock, onOpenCalendar, onOpenWidgetManager)
                         WidgetType.APP_WIDGET -> {
                             val widgetId = item.appWidgetId
                             if (widgetId != null) {
@@ -311,15 +316,16 @@ fun MediaStylePreview(
     style: MediaPlayerStyle,
     showCard: Boolean,
     accentColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    playing: Boolean = false
 ) {
     val sampleTitle = stringResource(R.string.sample_song_title)
     val sampleArtist = stringResource(R.string.sample_artist)
-    val sample = remember(sampleTitle, sampleArtist) {
+    val sample = remember(sampleTitle, sampleArtist, playing) {
         MediaPlaybackState(
             hasNotificationAccess = true,
             isActive = true,
-            isPlaying = false,
+            isPlaying = playing,
             title = sampleTitle,
             artist = sampleArtist,
             positionMs = 62_000L,
@@ -520,6 +526,7 @@ private fun MediaWidgetHost(
                     onPrev = onPrev,
                     onSeekFraction = handleSeekCommit
                 )
+                MediaPlayerStyle.MINIMAL -> MinimalMediaLayout(mediaState, accentColor, onPlayPause, onNext, onPrev)
                 MediaPlayerStyle.MINIMAL_WAVE -> MinimalWaveMediaLayout(
                     mediaState = mediaState,
                     progress = displayedProgress,
@@ -1345,6 +1352,7 @@ private fun BouncyPlayPauseButton(
                 (fadeIn(tween(140)) + scaleIn(initialScale = 0.72f)) togetherWith
                     (fadeOut(tween(110)) + scaleOut(targetScale = 0.72f))
             },
+            contentAlignment = Alignment.Center,
             label = "playPauseIcon"
         ) { playing ->
             Icon(
@@ -1355,7 +1363,7 @@ private fun BouncyPlayPauseButton(
                     .size(size * 0.56f)
                     .graphicsLayer {
                         // Optical centering for the Play triangle
-                        translationX = if (playing) 0f else 1.5.dp.toPx()
+                        translationX = if (playing) 0f else this.size.width * 0.045f
                     }
             )
         }
@@ -2001,6 +2009,55 @@ private fun TapeDeckMediaLayout(
     }
 }
 
+@Composable
+private fun MinimalCover(mediaState: MediaPlaybackState, accentColor: Color, side: Dp) {
+    Box(
+        modifier = Modifier
+            .size(side)
+            .clip(RoundedCornerShape(side * 0.23f))
+            .background(Brush.linearGradient(listOf(accentColor.copy(alpha = 0.42f), Color(0xFF151924))))
+            .border(0.9.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(side * 0.23f)),
+        contentAlignment = Alignment.Center
+    ) {
+        val art = mediaState.albumArt
+        if (art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun MinimalMediaLayout(
+    mediaState: MediaPlaybackState,
+    accentColor: Color,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrev: () -> Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp)) {
+        // Four equal slots keep the transport group centered at every preview width.
+        val slot = minOf(maxWidth / 4f, maxHeight, 68.dp)
+        val button = minOf(slot * 0.88f, 50.dp)
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center) {
+            MinimalCover(mediaState, accentColor, slot * 0.96f)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly) {
+                BouncyMediaButton(Icons.Rounded.SkipPrevious, stringResource(R.string.media_previous), button, button * 0.57f, onPrev)
+                BouncyPlayPauseButton(mediaState.isPlaying, button, solidWhite = true, onClick = onPlayPause)
+                BouncyMediaButton(Icons.Rounded.SkipNext, stringResource(R.string.media_next), button, button * 0.57f, onNext)
+            }
+        }
+    }
+}
+
 /**
  * Music Player Style 6: Minimal Wave - frameless rounded-square album cover on the left,
  * clean editorial title/controls on the right, and a draggable/tappable equalizer waveform timeline!
@@ -2037,27 +2094,7 @@ private fun MinimalWaveMediaLayout(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Crisp rounded-square album cover on the left
-        Box(
-            modifier = Modifier
-                .size(62.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(listOf(accentColor.copy(alpha = 0.42f), Color(0xFF151924))))
-                .border(0.9.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(14.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            val art = mediaState.albumArt
-            if (art != null) {
-                Image(
-                    bitmap = art,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(24.dp))
-            }
-        }
+        MinimalCover(mediaState, accentColor, 62.dp)
 
         Column(
             modifier = Modifier
@@ -2092,10 +2129,10 @@ private fun MinimalWaveMediaLayout(
                         )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                    BouncyMediaButton(Icons.Rounded.SkipPrevious, stringResource(R.string.media_previous), 28.dp, 17.dp, onPrev)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BouncyMediaButton(Icons.Rounded.SkipPrevious, stringResource(R.string.media_previous), 32.dp, 18.dp, onPrev)
                     BouncyPlayPauseButton(mediaState.isPlaying, 32.dp, solidWhite = false, onClick = onPlayPause)
-                    BouncyMediaButton(Icons.Rounded.SkipNext, stringResource(R.string.media_next), 28.dp, 17.dp, onNext)
+                    BouncyMediaButton(Icons.Rounded.SkipNext, stringResource(R.string.media_next), 32.dp, 18.dp, onNext)
                 }
             }
 
@@ -2384,14 +2421,32 @@ private fun CompactFocusWidget(
     onLongPress: () -> Unit
 ) {
     val totalSeconds = 25 * 60
-    var remainingSec by remember { mutableIntStateOf(totalSeconds) }
-    var running by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("focus_timer", 0) }
+    var endsAt by remember { mutableLongStateOf(prefs.getLong("endsAt", 0)) }
+    var remainingSec by remember { mutableIntStateOf(prefs.getInt("remaining", totalSeconds)) }
+    val running = endsAt > 0L
 
-    LaunchedEffect(running) {
-        while (running && remainingSec > 0) {
-            delay(1000L)
-            remainingSec = (remainingSec - 1).coerceAtLeast(0)
-            if (remainingSec == 0) running = false
+    fun save(seconds: Int, end: Long) {
+        remainingSec = seconds
+        endsAt = end
+        prefs.edit().putLong("endsAt", end).putInt("remaining", seconds).apply()
+    }
+
+    fun toggle() {
+        val seconds = if (remainingSec == 0) totalSeconds else remainingSec
+        save(seconds, if (running) 0L else System.currentTimeMillis() + seconds * 1000L)
+    }
+
+    LaunchedEffect(endsAt) {
+        while (endsAt > 0L) {
+            val left = endsAt - System.currentTimeMillis()
+            if (left <= 0L) {
+                save(0, 0L)
+                break
+            }
+            remainingSec = ((left + 999L) / 1000L).coerceAtMost(totalSeconds.toLong()).toInt()
+            delay((left - 1) % 1000L + 1)
         }
     }
 
@@ -2405,7 +2460,7 @@ private fun CompactFocusWidget(
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { running = !running },
+                onClick = { toggle() },
                 onLongClick = onLongPress
             )
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -2448,8 +2503,7 @@ private fun CompactFocusWidget(
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.12f))
                     .clickable {
-                        running = false
-                        remainingSec = totalSeconds
+                        save(totalSeconds, 0L)
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -2461,8 +2515,7 @@ private fun CompactFocusWidget(
                     .clip(CircleShape)
                     .background(if (running) accentColor.copy(alpha = 0.28f) else accentColor)
                     .clickable {
-                        if (remainingSec == 0) remainingSec = totalSeconds
-                        running = !running
+                        toggle()
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -2472,6 +2525,35 @@ private fun CompactFocusWidget(
                     tint = if (running) Color.White else Color(0xFF0A0D14),
                     modifier = Modifier.size(18.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StudioWidgetPreview(
+    type: WidgetType, settings: LauncherSettings, event: CalendarEventInfo?,
+    media: MediaPlaybackState, demoPlaying: Boolean
+) {
+    val accent = Color(settings.palette.accentArgb)
+    val card = settings.mediaCardBackground
+    when (type) {
+        WidgetType.BUILT_IN_WEEK, WidgetType.BUILT_IN_YEAR, WidgetType.BUILT_IN_WORLD ->
+            TimeWidget(type, accent, card, settings.use24HourClock, {}, {})
+        WidgetType.BUILT_IN_NOTE -> CompactNoteWidget(settings.quickNote, accent, card, {}, {})
+        WidgetType.BUILT_IN_WEATHER -> CompactWeatherWidget(card, {})
+        WidgetType.BUILT_IN_BATTERY -> CompactBatteryWidget(accent, card, {})
+        WidgetType.BUILT_IN_FOCUS -> CompactFocusWidget(accent, card, {})
+        WidgetType.BUILT_IN_AGENDA -> CompactAgendaWidget(event, accent, card, {}, {})
+        WidgetType.APP_WIDGET -> Box(Modifier.fillMaxSize().orvynWidgetCard(true), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.wm_android_widget), color = Color.White)
+        }
+        WidgetType.BUILT_IN_MEDIA -> if (media.title.isBlank()) {
+            MediaStylePreview(settings.mediaPlayerStyle, card, accent, Modifier.fillMaxSize(), demoPlaying)
+        } else {
+            CompositionLocalProvider(LocalMediaPreviewInteractive provides false) {
+                MediaWidgetHost(media, settings.mediaPlayerStyle, card, accent,
+                    {}, {}, {}, {}, {}, {}, {}, {})
             }
         }
     }

@@ -36,10 +36,6 @@ class WidgetRepository @Inject constructor(
                         )
                     )
                 )
-            } else if (current.any { it.type == WidgetType.BUILT_IN_WEATHER }) {
-                // Weather now lives cleanly in the top header; remove duplicate weather stack page
-                current.filter { it.type == WidgetType.BUILT_IN_WEATHER }
-                    .forEach { widgetStackDao.delete(it.id) }
             }
         }
     }

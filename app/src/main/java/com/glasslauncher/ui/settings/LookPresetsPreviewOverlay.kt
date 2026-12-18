@@ -120,7 +120,13 @@ enum class PresetArtwork {
     SUNLIT_TRAVERTINE,
     SOLAR_DRIFT,
     JADE_CONTOURS,
-    LUNAR_TIDE
+    LUNAR_TIDE,
+    KOI_POND,
+    ORBITAL_DAWN,
+    SAKURA_TRAM,
+    SIGNAL_PEAK,
+    DECO_NOCTURNE,
+    CITRUS_PRESS
 }
 
 /** Built-in wallpaper names shown in Settings. */
@@ -158,13 +164,19 @@ data class LookPreset(
     val mediaCardBackground: Boolean = true
 )
 
-fun LookPreset.applyTo(current: LauncherSettings): LauncherSettings {
+enum class ThemePart(val labelRes: Int) {
+    ALL(R.string.theme_all), CLOCK(R.string.studio_tab_clock), ICONS(R.string.studio_tab_icons),
+    GLASS(R.string.studio_tab_glass), LAYOUT(R.string.studio_tab_layout),
+    FONT(R.string.studio_tab_font), MEDIA(R.string.studio_tab_media)
+}
+
+fun LookPreset.applyTo(current: LauncherSettings, part: ThemePart = ThemePart.ALL): LauncherSettings {
     val nextPalette = current.palette.copy(
         tintArgb = this.surfaceTintColor.value.shr(32).toLong(),
         accentArgb = this.accentColor.value.shr(32).toLong(),
         isDarkWallpaper = true
     )
-    return current.copy(
+    val full = current.copy(
         glassBlurRadiusDp = blurDp,
         glassTintAlpha = tintAlpha,
         specularBorderAlpha = specularAlpha,
@@ -185,9 +197,94 @@ fun LookPreset.applyTo(current: LauncherSettings): LauncherSettings {
         autoWallpaperColors = false,
         palette = nextPalette
     )
+    return when (part) {
+        ThemePart.ALL -> full
+        ThemePart.CLOCK -> current.copy(clockStyle = clockStyle, clockBold = clockBold,
+            clockAlignment = clockAlignment, clockSizeScale = clockSizeScale)
+        ThemePart.ICONS -> current.copy(iconPackPackage = null, iconFilterStyle = iconFilter, iconShape = iconShape)
+        ThemePart.GLASS -> current.copy(palette = nextPalette, autoWallpaperColors = false,
+            glassBlurRadiusDp = blurDp, glassTintAlpha = tintAlpha, specularBorderAlpha = specularAlpha,
+            wallpaperDimAlpha = dimAlpha)
+        ThemePart.LAYOUT -> current.copy(homeAlignment = homeAlignment, homeLayoutStyle = homeLayoutStyle,
+            showAppLabels = showAppLabels)
+        ThemePart.FONT -> current.copy(font = font)
+        ThemePart.MEDIA -> current.copy(mediaPlayerStyle = mediaPlayerStyle, mediaCardBackground = mediaCardBackground)
+    }
 }
 
 val LOOK_PRESETS = listOf(
+    LookPreset(
+        name = "Koi Pond",
+        taglineRes = com.glasslauncher.R.string.tagline_koi_pond,
+        blurDp = 12f, tintAlpha = 0.16f, specularAlpha = 0.52f, dimAlpha = 0.12f,
+        font = LauncherFont.OUTFIT, clockStyle = ClockStyle.RUNWAY,
+        accentColor = Color(0xFFFFAC77), surfaceTintColor = Color(0xFF093631),
+        artwork = PresetArtwork.KOI_POND,
+        iconFilter = IconFilterStyle.PASTEL_SOFT, iconShape = IconShapeStyle.CLOVER,
+        homeLayoutStyle = HomeLayoutStyle.LIST,
+        clockAlignment = HomeAlignment.LEFT, clockSizeScale = 1.16f,
+        mediaPlayerStyle = MediaPlayerStyle.MINIMAL
+    ),
+    LookPreset(
+        name = "Orbital Dawn",
+        taglineRes = com.glasslauncher.R.string.tagline_orbital_dawn,
+        blurDp = 14f, tintAlpha = 0.17f, specularAlpha = 0.55f, dimAlpha = 0.13f,
+        font = LauncherFont.SPACE_GROTESK, clockStyle = ClockStyle.ORBIT,
+        accentColor = Color(0xFFFFC1AA), surfaceTintColor = Color(0xFF20173B),
+        artwork = PresetArtwork.ORBITAL_DAWN,
+        iconFilter = IconFilterStyle.HOLO_PRISM, iconShape = IconShapeStyle.OCTAGON,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER, clockSizeScale = 1.24f,
+        mediaPlayerStyle = MediaPlayerStyle.MINIMAL_WAVE
+    ),
+    LookPreset(
+        name = "Sakura Tram",
+        taglineRes = com.glasslauncher.R.string.tagline_sakura_tram,
+        blurDp = 16f, tintAlpha = 0.18f, specularAlpha = 0.58f, dimAlpha = 0.14f,
+        font = LauncherFont.PLUS_JAKARTA, clockStyle = ClockStyle.FLIP,
+        accentColor = Color(0xFFFFAAC2), surfaceTintColor = Color(0xFF331831),
+        artwork = PresetArtwork.SAKURA_TRAM,
+        iconFilter = IconFilterStyle.ROSE_QUARTZ, iconShape = IconShapeStyle.TICKET,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.RIGHT, clockSizeScale = 1.05f,
+        mediaPlayerStyle = MediaPlayerStyle.TAPE_DECK
+    ),
+    LookPreset(
+        name = "Signal Peak",
+        taglineRes = com.glasslauncher.R.string.tagline_signal_peak,
+        blurDp = 18f, tintAlpha = 0.19f, specularAlpha = 0.61f, dimAlpha = 0.15f,
+        font = LauncherFont.JETBRAINS_MONO, clockStyle = ClockStyle.MATRIX,
+        accentColor = Color(0xFFFFA670), surfaceTintColor = Color(0xFF221627),
+        artwork = PresetArtwork.SIGNAL_PEAK,
+        iconFilter = IconFilterStyle.PHOSPHOR_CRT, iconShape = IconShapeStyle.OCTAGON,
+        homeLayoutStyle = HomeLayoutStyle.TEXT_ONLY,
+        clockAlignment = HomeAlignment.LEFT, clockSizeScale = 1.20f,
+        mediaPlayerStyle = MediaPlayerStyle.COMPACT_PILL
+    ),
+    LookPreset(
+        name = "Deco Nocturne",
+        taglineRes = com.glasslauncher.R.string.tagline_deco_nocturne,
+        blurDp = 20f, tintAlpha = 0.20f, specularAlpha = 0.64f, dimAlpha = 0.16f,
+        font = LauncherFont.INTER, clockStyle = ClockStyle.CLASSIC_SERIF,
+        accentColor = Color(0xFFF4CD86), surfaceTintColor = Color(0xFF0B2827),
+        artwork = PresetArtwork.DECO_NOCTURNE,
+        iconFilter = IconFilterStyle.TINTED, iconShape = IconShapeStyle.ARCH,
+        homeLayoutStyle = HomeLayoutStyle.TWO_COLUMN,
+        clockAlignment = HomeAlignment.CENTER, clockSizeScale = 1.34f,
+        mediaPlayerStyle = MediaPlayerStyle.MINIMAL
+    ),
+    LookPreset(
+        name = "Citrus Press",
+        taglineRes = com.glasslauncher.R.string.tagline_citrus_press,
+        blurDp = 22f, tintAlpha = 0.21f, specularAlpha = 0.67f, dimAlpha = 0.17f,
+        font = LauncherFont.SORA, clockStyle = ClockStyle.FLIP,
+        accentColor = Color(0xFFFFD45C), surfaceTintColor = Color(0xFF103023),
+        artwork = PresetArtwork.CITRUS_PRESS,
+        iconFilter = IconFilterStyle.STICKER, iconShape = IconShapeStyle.CLOVER,
+        homeLayoutStyle = HomeLayoutStyle.ICON_DOCK,
+        clockAlignment = HomeAlignment.CENTER, clockSizeScale = 1.18f,
+        mediaPlayerStyle = MediaPlayerStyle.VINYL_STRIP
+    ),
     LookPreset(
         name = "Crystal Pebble",
         taglineRes = com.glasslauncher.R.string.tagline_crystal_pebble,
@@ -1275,6 +1372,12 @@ fun DrawScope.drawPresetWallpaper(artwork: PresetArtwork, accent: Color = Color(
     val h = size.height
     if (w < 1f || h < 1f) return
     when (artwork) {
+        PresetArtwork.KOI_POND -> koiPond()
+        PresetArtwork.ORBITAL_DAWN -> orbitalDawn()
+        PresetArtwork.SAKURA_TRAM -> sakuraTram()
+        PresetArtwork.SIGNAL_PEAK -> signalPeak()
+        PresetArtwork.DECO_NOCTURNE -> decoNocturne()
+        PresetArtwork.CITRUS_PRESS -> citrusPress()
         PresetArtwork.SOLAR_DRIFT -> {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF170E30), Color(0xFF902E57), Color(0xFF240D32))))
             val sun = Offset(w * 0.5f, h * 0.39f)

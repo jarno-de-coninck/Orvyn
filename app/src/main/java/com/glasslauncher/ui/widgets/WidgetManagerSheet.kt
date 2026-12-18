@@ -226,14 +226,8 @@ fun WidgetManagerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(
-                        WidgetType.BUILT_IN_MEDIA to stringResource(R.string.wm_card_media),
-                        WidgetType.BUILT_IN_AGENDA to stringResource(R.string.wm_card_up_next),
-                        WidgetType.BUILT_IN_WEATHER to stringResource(R.string.weather_title),
-                        WidgetType.BUILT_IN_BATTERY to stringResource(R.string.wm_card_battery),
-                        WidgetType.BUILT_IN_NOTE to stringResource(R.string.wm_card_note),
-                        WidgetType.BUILT_IN_FOCUS to stringResource(R.string.wm_card_focus)
-                    ).forEach { (type, title) ->
+                    widgetNames.forEach { (type, res) ->
+                        val title = stringResource(res)
                         val added = stackedWidgets.any { it.type == type }
                         Box(
                             modifier = Modifier

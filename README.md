@@ -18,13 +18,23 @@
   <b>Orvyn</b> is a calm, one-handed Android launcher built around frosted glass, your own wallpaper, and fast thumb gestures. No ads, no accounts, no bloat.
 </p>
 
-## 40 Built-In Themes
+## 46 Built-In Themes
+
+<p align="center">
+  <img src="docs/images/koi-pond.png" alt="Koi Pond with the Runway clock and clover icons" width="31%" />
+  <img src="docs/images/orbital-dawn.png" alt="Orbital Dawn with the Orbit clock and octagon icons" width="31%" />
+  <img src="docs/images/sakura-tram.png" alt="Sakura Tram with the Flip clock and ticket icons" width="31%" />
+</p>
 
 Every theme pairs its own wallpaper, clock style, font, palette, and icon look. In Live Studio, open Themes and turn off "Use theme wallpaper" to keep your photo or live wallpaper.
 
 To share a look, open **Settings > Themes** and tap the share icon on a saved theme. Send the JSON file through Android’s share menu. The recipient can choose **Import theme** to preview it before applying it. Photos, wallpaper files, external icon packs, app lists and gestures stay on your device.
 
-Three of the new looks pair a clock with artwork drawn on your device.
+**Live Studio > Themes > Illustrated** includes Koi Pond, Orbital Dawn, Sakura Tram, Signal Peak, Deco Nocturne and Citrus Press. Pick a whole theme or borrow just its clock, icons, glass, layout, font or media player. When applying the wallpaper, choose Home, Lock screen, both or neither.
+
+Use **Glass > Custom colors** to set separate accent and glass colors with RGB sliders or a hex code. **Widget stack** lets you preview, add and reorder cards. Tap the world clocks on Home to cycle between city groups. The full-screen button shows your actual Home screen, including animated wallpapers. Tap anywhere to return.
+
+Three more looks pair a clock with artwork drawn on your device.
 
 - **Solar Drift** pairs an outline clock with a sunset over plum dunes.
 - **Jade Contours** puts a monospaced clock above mint contour lines and two columns of apps.
@@ -53,14 +63,15 @@ Most Android launchers either clutter your screen with pages of icons or strip a
 - **Quick app menu**: long-press any app on Home or in the drawer to pin, add to a folder, rename in place, pick a custom icon photo, hide, or uninstall.
 
 ### Themes, Clock & Icons
-- **40 built-in themes & wallpapers**: every theme has its own wallpaper, clock font, palette, and icon look. Preview every theme, clock, icon style, shape, and font as a grid of live mini Home screens using your real apps. Save your own looks (with their wallpaper) anytime.
+- **46 built-in themes & wallpapers**: every theme has its own wallpaper, clock font, palette, and icon look. Preview every theme, clock, icon style, shape, and font as a grid of live mini Home screens using your real apps. Save your own looks (with their wallpaper) anytime.
 - **Your wallpaper, your colors**: Orvyn uses your native Android wallpaper and can automatically adapt its accent and glass tint from it. Includes a pinch-to-zoom wallpaper crop editor (Home, Lock, or Both) and one-tap wallpaper history.
-- **Depth-Effect & Bold Clock**: choose from 9 clock styles (`Minimal`, `Bold`, `Stacked`, `Mono`, `Serif`, `Split`, `Neon`, `Outline`, `Words`), toggle **Bold clock** on any style, or enable **Depth effect** to tuck the clock behind your wallpaper's foreground subject on-device.
-- **Icon engine**: 10 shapes (`Pebble`, `Squircle`, `Circle`, `Rounded`, `Square`, `Teardrop`, `Hexagon`, `Diamond`, `Leaf`, `Flower`) and 15 built-in styles (`Frosted Glass`, `Sticker`, `Glyph Only`, `Tinted Glass`, `Duotone`, `Outline`, `Keycap`, `Cyber Neon`, `Pocket LCD`, `CRT`, `Paper`, `Rose Quartz`, `Aurora`, `Carbon`, `Original`), plus third-party icon packs.
+- **Depth-Effect & Bold Clock**: choose from 13 clock styles (`Orbit`, `Flip`, `Dot matrix`, `Runway`, `Minimal`, `Bold`, `Stacked`, `Mono`, `Serif`, `Split`, `Neon`, `Outline`, `Words`), toggle **Bold clock** on any style, or enable **Depth effect** to tuck the clock behind your wallpaper's foreground subject on-device.
+- **Icon engine** supports 14 shapes, 26 styles and third-party icon packs. Try Arch, Ticket, Clover or Octagon.
 
 ### Weather, Calendar & Media
 - **Day-grouped Calendar popup**: upcoming events over the next 7 days grouped under tappable day headers, with live "Now" highlights for ongoing events, locations, and a `+` quick-add button.
 - **Calm Weather popup**: 24-hour and 7-day forecast using Open-Meteo, powered by approximate location (~1 km, stays accurate on a VPN) or any fixed city/postcode you pick.
+- **Seven music players** include Minimal with just album art and playback buttons, and Minimal Wave with a seekable waveform.
 - **Floating vinyl media player & widget stack**: spinning album art with hold-and-drag scrubbing, AGSL dissolve transitions on track changes, and stackable Android widgets in matching glass cards.
 
 ### Fast Search Drawer

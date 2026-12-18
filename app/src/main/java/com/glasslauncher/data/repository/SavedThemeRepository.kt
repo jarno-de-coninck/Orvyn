@@ -248,24 +248,25 @@ class SavedThemeRepository @Inject constructor(
         theme
     }
 
-    suspend fun applySavedTheme(theme: SavedTheme) = withContext(Dispatchers.IO) {
+    suspend fun applySavedTheme(theme: SavedTheme, home: Boolean, lock: Boolean): Boolean = withContext(Dispatchers.IO) {
         val current = settingsDataStore.settingsFlow.first()
         val merged = theme.visualSettings(current)
         settingsDataStore.applySettings(merged)
         iconPackManager.loadIconPack(merged.iconPackPackage)
 
-        val wp = theme.wallpaperPath ?: return@withContext
+        if (!home && !lock) return@withContext true
+        val wp = theme.wallpaperPath ?: return@withContext true
         val bitmap = when {
             wp.startsWith("__THEME__:") -> {
                 val art = PresetArtwork.entries.find { it.name == wp.removePrefix("__THEME__:") }
-                    ?: return@withContext
+                    ?: return@withContext false
                 PresetWallpaperRenderer.render(context, art)
             }
-            File(wp).isFile -> BitmapFactory.decodeFile(wp) ?: return@withContext
-            else -> return@withContext
+            File(wp).isFile -> BitmapFactory.decodeFile(wp) ?: return@withContext false
+            else -> return@withContext false
         }
         try {
-            wallpaperRepository.applyBitmap(bitmap, home = true, lock = false)
+            wallpaperRepository.applyBitmap(bitmap, home, lock)
         } finally {
             bitmap.recycle()
         }
