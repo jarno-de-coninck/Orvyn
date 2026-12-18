@@ -1,6 +1,5 @@
 package com.glasslauncher.data.repository
 
-import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import com.glasslauncher.data.local.SettingsDataStore
@@ -52,6 +51,12 @@ data class SavedTheme(
     val clockStyle: String = ClockStyle.MINIMAL_LIGHT.name,
     val clockSizeScale: Float = 1.0f,
     val use24HourClock: Boolean = true,
+    val depthClockEnabled: Boolean? = null,
+    val showDateInHeader: Boolean? = null,
+    val clockTopPaddingDp: Int? = null,
+    val widgetGapDp: Int? = null,
+    val homeTopSpacerDp: Int? = null,
+    val widgetStackHeightDp: Int? = null,
     val clockBold: Boolean = false,
     val clockAlignment: String = HomeAlignment.LEFT.name,
     val dateStyle: String = DateStyle.SHORT.name,
@@ -120,6 +125,17 @@ internal fun SavedTheme.toVisualSnapshot(): LauncherSettingsSnapshot = LauncherS
     paletteIsDark = paletteIsDark
 )
 
+// Older themes omitted these fields. Keep the current layout when importing one.
+internal fun SavedTheme.visualSettings(base: LauncherSettings): LauncherSettings =
+    toVisualSnapshot().applyTo(base, visualOnly = true).copy(
+        depthClockEnabled = depthClockEnabled ?: base.depthClockEnabled,
+        showDateInHeader = showDateInHeader ?: base.showDateInHeader,
+        clockTopPaddingDp = clockTopPaddingDp ?: base.clockTopPaddingDp,
+        widgetGapDp = widgetGapDp ?: base.widgetGapDp,
+        homeTopSpacerDp = homeTopSpacerDp ?: base.homeTopSpacerDp,
+        widgetStackHeightDp = widgetStackHeightDp ?: base.widgetStackHeightDp,
+    )
+
 private val savedThemesJson = Json { ignoreUnknownKeys = true; prettyPrint = true }
 
 internal fun encodeSavedThemes(list: List<SavedTheme>): String = savedThemesJson.encodeToString(list)
@@ -131,6 +147,7 @@ internal fun decodeSavedThemes(raw: String): List<SavedTheme> =
 class SavedThemeRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settingsDataStore: SettingsDataStore,
+    private val wallpaperRepository: WallpaperRepository,
     private val iconPackManager: IconPackManager
 ) {
     private val dir: File get() = File(context.filesDir, "saved_themes").apply { mkdirs() }
@@ -178,6 +195,12 @@ class SavedThemeRepository @Inject constructor(
         }
 
         val theme = SavedTheme(
+            depthClockEnabled = settings.depthClockEnabled,
+            showDateInHeader = settings.showDateInHeader,
+            clockTopPaddingDp = settings.clockTopPaddingDp,
+            widgetGapDp = settings.widgetGapDp,
+            homeTopSpacerDp = settings.homeTopSpacerDp,
+            widgetStackHeightDp = settings.widgetStackHeightDp,
             id = id,
             name = cleanName,
             createdAt = System.currentTimeMillis(),
@@ -221,56 +244,82 @@ class SavedThemeRepository @Inject constructor(
             paletteIsDark = settings.palette.isDarkWallpaper
         )
 
-        val updated = listOf(theme) + _savedThemes.value
-        persistIndex(updated)
-        _savedThemes.value = updated
+        addTheme(theme)
         theme
     }
 
     suspend fun applySavedTheme(theme: SavedTheme) = withContext(Dispatchers.IO) {
         val current = settingsDataStore.settingsFlow.first()
-        val merged = theme.toVisualSnapshot().applyTo(current, visualOnly = true)
+        val merged = theme.visualSettings(current)
         settingsDataStore.applySettings(merged)
         iconPackManager.loadIconPack(merged.iconPackPackage)
 
-        // Applying a saved theme is an explicit choice: set its wallpaper as the Android wallpaper
-        val wp = theme.wallpaperPath
-        when {
-            wp != null && wp.startsWith("__THEME__:") -> {
-                val art = runCatching { PresetArtwork.valueOf(wp.removePrefix("__THEME__:")) }.getOrNull()
-                if (art != null) {
-                    PresetWallpaperRenderer.applyThemeAsSystemWallpaper(context, art)
-                }
+        val wp = theme.wallpaperPath ?: return@withContext
+        val bitmap = when {
+            wp.startsWith("__THEME__:") -> {
+                val art = PresetArtwork.entries.find { it.name == wp.removePrefix("__THEME__:") }
+                    ?: return@withContext
+                PresetWallpaperRenderer.render(context, art)
             }
-            wp != null && wp != "__STOCK__" && File(wp).exists() -> {
-                runCatching {
-                    val bmp = BitmapFactory.decodeFile(wp)
-                    if (bmp != null) {
-                        try {
-                            WallpaperManager.getInstance(context)
-                                .setBitmap(bmp, null, true, WallpaperManager.FLAG_SYSTEM)
-                        } finally {
-                            bmp.recycle()
-                        }
-                    }
-                }
-            }
+            File(wp).isFile -> BitmapFactory.decodeFile(wp) ?: return@withContext
+            else -> return@withContext
+        }
+        try {
+            wallpaperRepository.applyBitmap(bitmap, home = true, lock = false)
+        } finally {
+            bitmap.recycle()
         }
     }
 
+    suspend fun importTheme(uri: android.net.Uri) = withContext(Dispatchers.IO) {
+        val raw = requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+            val buffer = ByteArray(MAX_THEME_BYTES + 1)
+            var size = 0
+            while (size < buffer.size) {
+                val count = input.read(buffer, size, buffer.size - size)
+                if (count < 0) break
+                size += count
+            }
+            require(size <= MAX_THEME_BYTES)
+            buffer.decodeToString(0, size)
+        }
+        val theme = parseSharedTheme(raw)
+        addTheme(theme)
+    }
+
+    @Synchronized
+    private fun addTheme(theme: SavedTheme) {
+        val updated = listOf(theme) + _savedThemes.value
+        persistIndex(updated)
+        _savedThemes.value = updated
+    }
+
     suspend fun deleteSavedTheme(id: String) = withContext(Dispatchers.IO) {
-        val target = _savedThemes.value.firstOrNull { it.id == id }
+        removeTheme(id)
+    }
+
+    @Synchronized
+    private fun removeTheme(id: String) {
+        val target = _savedThemes.value.firstOrNull { it.id == id } ?: return
         val updated = _savedThemes.value.filterNot { it.id == id }
         persistIndex(updated)
         _savedThemes.value = updated
         // Delete copied wallpaper file if it belongs to saved_themes
-        val wp = target?.wallpaperPath
+        val wp = target.wallpaperPath
         if (wp != null && wp.startsWith(dir.absolutePath)) {
             runCatching { File(wp).delete() }
         }
     }
 
     private fun persistIndex(list: List<SavedTheme>) {
-        runCatching { indexFile.writeText(encodeSavedThemes(list)) }
+        val index = android.util.AtomicFile(indexFile)
+        val output = index.startWrite()
+        try {
+            output.write(encodeSavedThemes(list).toByteArray())
+            index.finishWrite(output)
+        } catch (e: Exception) {
+            index.failWrite(output)
+            throw e
+        }
     }
 }

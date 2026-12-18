@@ -350,6 +350,10 @@ fun HomeScreen(
         if (uri != null) viewModel.exportBackup(uri)
     }
 
+    val importThemeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importTheme(uri)
+    }
+
     val importBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -1415,6 +1419,8 @@ fun HomeScreen(
                     },
                     onOpenWidgetManager = { isWidgetManagerOpen = true },
                     onRestoreFavorites = viewModel::restoreDefaultFavorites,
+                    onShareTheme = viewModel::shareTheme,
+                    onImportTheme = { importThemeLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onExportBackup = { exportBackupLauncher.launch("orvyn-backup.json") },
                     onImportBackup = { importBackupLauncher.launch(arrayOf("application/json")) },
                     onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,

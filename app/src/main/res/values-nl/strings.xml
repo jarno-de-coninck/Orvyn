@@ -587,4 +587,9 @@
     <string name="tagline_solar_drift">Abrikozenzon · Paarse duinen</string>
     <string name="tagline_jade_contours">Mintgroene hoogtelijnen</string>
     <string name="tagline_lunar_tide">Indigozee bij maanlicht</string>
+    <string name="theme_import">Thema importeren</string>
+    <string name="theme_share_info">Alleen stijl, zonder foto’s of pictogrampakketten</string>
+    <string name="theme_share">%1$s delen</string>
+    <string name="theme_imported">Thema toegevoegd</string>
+    <string name="theme_transfer_error">Thema lezen of delen mislukt</string>
 </resources>

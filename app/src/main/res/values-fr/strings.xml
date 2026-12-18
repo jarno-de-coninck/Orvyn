@@ -587,4 +587,9 @@
     <string name="tagline_solar_drift">Soleil abricot · Dunes pourpres</string>
     <string name="tagline_jade_contours">Courbes de niveau menthe</string>
     <string name="tagline_lunar_tide">Mer indigo au clair de lune</string>
+    <string name="theme_import">Importer un thème</string>
+    <string name="theme_share_info">Style seul, sans photos ni packs d’icônes</string>
+    <string name="theme_share">Partager %1$s</string>
+    <string name="theme_imported">Thème ajouté</string>
+    <string name="theme_transfer_error">Impossible de lire ou partager ce thème</string>
 </resources>

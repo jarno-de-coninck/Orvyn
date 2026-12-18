@@ -4,6 +4,7 @@ import com.glasslauncher.ui.settings.applyTo
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
+import com.glasslauncher.data.repository.shareJson
 import android.content.pm.ShortcutInfo
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -864,13 +865,46 @@ class HomeViewModel @Inject constructor(
         runCatching { context.startActivity(intent) }
     }
 
+    fun shareTheme(theme: com.glasslauncher.data.repository.SavedTheme) {
+        viewModelScope.launch {
+            runCatching {
+                val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val dir = java.io.File(context.cacheDir, "shared_themes").apply { mkdirs() }
+                    val file = java.io.File(dir, "orvyn-${java.util.UUID.randomUUID()}.json")
+                    file.writeText(theme.shareJson())
+                    androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                }
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = android.content.ClipData.newRawUri("Orvyn", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure { themeMessage(com.glasslauncher.R.string.theme_transfer_error) }
+        }
+    }
+
+    fun importTheme(uri: Uri) {
+        viewModelScope.launch {
+            runCatching { savedThemeRepository.importTheme(uri) }
+                .onSuccess { themeMessage(com.glasslauncher.R.string.theme_imported) }
+                .onFailure { themeMessage(com.glasslauncher.R.string.theme_transfer_error) }
+        }
+    }
+
+    private fun themeMessage(message: Int) {
+        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     fun saveCurrentTheme(name: String) {
         viewModelScope.launch {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 wallpaperRepository.refreshActiveWallpaperState()
             }
             val latestHomeWallpaper = wallpaperRepository.activeHomeWallpaperFile.value
-            savedThemeRepository.saveCurrentTheme(name, uiState.value.settings, latestHomeWallpaper)
+            runCatching { savedThemeRepository.saveCurrentTheme(name, uiState.value.settings, latestHomeWallpaper) }
+                .onFailure { themeMessage(com.glasslauncher.R.string.theme_transfer_error) }
         }
     }
 
@@ -883,7 +917,8 @@ class HomeViewModel @Inject constructor(
 
     fun deleteSavedTheme(id: String) {
         viewModelScope.launch {
-            savedThemeRepository.deleteSavedTheme(id)
+            runCatching { savedThemeRepository.deleteSavedTheme(id) }
+                .onFailure { themeMessage(com.glasslauncher.R.string.theme_transfer_error) }
         }
     }
 

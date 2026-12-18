@@ -106,6 +106,8 @@ import com.glasslauncher.data.model.MediaPlayerStyle
 import com.glasslauncher.data.model.SwipeDownAction
 import com.glasslauncher.data.model.WeatherPosition
 import com.glasslauncher.data.repository.SavedTheme
+import com.glasslauncher.data.repository.visualSettings
+import androidx.compose.material.icons.rounded.Share
 import com.glasslauncher.data.repository.UpdateInfo
 import com.glasslauncher.system.LoadedAppIcon
 import com.glasslauncher.ui.glass.LiquidGlassSurface
@@ -166,6 +168,8 @@ fun LauncherSettingsSheet(
     activeHomeWallpaperFile: java.io.File? = null,
     onApplyWallpaperHistory: (com.glasslauncher.data.repository.WallpaperHistoryItem) -> Unit,
     onDeleteWallpaperHistory: (com.glasslauncher.data.repository.WallpaperHistoryItem) -> Unit,
+    onShareTheme: (SavedTheme) -> Unit,
+    onImportTheme: () -> Unit,
     onSaveTheme: (String) -> Unit,
     onApplySavedTheme: (SavedTheme) -> Unit,
     onDeleteSavedTheme: (String) -> Unit,
@@ -522,10 +526,16 @@ fun LauncherSettingsSheet(
                                             Text(stringResource(R.string.themes_save_current), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                                         }
                                     }
+                                    ValueRow(
+                                        title = stringResource(R.string.theme_import),
+                                        value = stringResource(R.string.theme_share_info),
+                                        accent = accent,
+                                        onClick = onImportTheme
+                                    )
                                     savedThemes.chunked(2).forEach { rowThemes ->
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             rowThemes.forEach { theme ->
-                                                val themeSettings = savedThemeAsSettings(settings, theme)
+                                                val themeSettings = theme.visualSettings(settings)
                                                 val art = theme.wallpaperPath
                                                     ?.takeIf { it.startsWith("__THEME__:") }
                                                     ?.let { runCatching { PresetArtwork.valueOf(it.removePrefix("__THEME__:")) }.getOrNull() }
@@ -537,6 +547,13 @@ fun LauncherSettingsSheet(
                                                     onClick = { onApplySavedTheme(theme) },
                                                     modifier = Modifier.weight(1f),
                                                     overlay = {
+                                                        Icon(
+                                                            Icons.Rounded.Share, stringResource(R.string.theme_share, theme.name),
+                                                            tint = Color.White,
+                                                            modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
+                                                                .size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                                                                .clickable { onShareTheme(theme) }.padding(9.dp)
+                                                        )
                                                         Box(
                                                             modifier = Modifier
                                                                 .align(Alignment.TopEnd)
@@ -1669,28 +1686,6 @@ private fun presetAsSettings(base: LauncherSettings, preset: LookPreset): Launch
         accentArgb = preset.accentColor.toArgb().toLong() and 0xFFFFFFFFL,
         tintArgb = preset.surfaceTintColor.toArgb().toLong() and 0xFFFFFFFFL
     )
-)
-
-/** A saved theme applied on top of your current settings, for previews. */
-private fun savedThemeAsSettings(base: LauncherSettings, theme: SavedTheme): LauncherSettings = base.copy(
-    font = runCatching { LauncherFont.valueOf(theme.font) }.getOrDefault(base.font),
-    clockStyle = runCatching { ClockStyle.valueOf(theme.clockStyle) }.getOrDefault(base.clockStyle),
-    clockBold = theme.clockBold,
-    clockAlignment = runCatching { HomeAlignment.valueOf(theme.clockAlignment) }.getOrDefault(base.clockAlignment),
-    homeAlignment = runCatching { HomeAlignment.valueOf(theme.homeAlignment) }.getOrDefault(base.homeAlignment),
-    homeLayoutStyle = runCatching { com.glasslauncher.data.model.HomeLayoutStyle.valueOf(theme.homeLayoutStyle) }.getOrDefault(base.homeLayoutStyle),
-    mediaPlayerStyle = runCatching { MediaPlayerStyle.valueOf(theme.mediaPlayerStyle) }.getOrDefault(base.mediaPlayerStyle),
-    mediaCardBackground = theme.mediaCardBackground,
-    dateStyle = runCatching { com.glasslauncher.data.model.DateStyle.valueOf(theme.dateStyle) }.getOrDefault(base.dateStyle),
-    iconFilterStyle = runCatching { IconFilterStyle.valueOf(theme.iconFilterStyle) }.getOrDefault(base.iconFilterStyle),
-    iconShape = runCatching { IconShapeStyle.valueOf(theme.iconShape) }.getOrDefault(base.iconShape),
-    iconPackPackage = theme.iconPackPackage,
-    iconSizeDp = theme.iconSizeDp,
-    appListSpacingDp = theme.appListSpacingDp,
-    showAppLabels = theme.showAppLabels,
-    use24HourClock = theme.use24HourClock,
-    clockSizeScale = theme.clockSizeScale,
-    palette = base.palette.copy(accentArgb = theme.paletteAccentArgb, tintArgb = theme.paletteTintArgb)
 )
 
 /** A saved theme's wallpaper: its built-in art, its saved photo, or a color wash if it has none. */

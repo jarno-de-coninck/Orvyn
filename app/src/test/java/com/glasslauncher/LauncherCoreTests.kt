@@ -21,6 +21,9 @@ import com.glasslauncher.data.model.MediaPlayerStyle
 import com.glasslauncher.data.model.applyTo
 import com.glasslauncher.data.repository.BackupFavoriteDto
 import com.glasslauncher.data.repository.SavedTheme
+import com.glasslauncher.data.repository.parseSharedTheme
+import com.glasslauncher.data.repository.shareJson
+import com.glasslauncher.data.repository.visualSettings
 import com.glasslauncher.data.repository.createBackupDto
 import com.glasslauncher.data.repository.decodeBackup
 import com.glasslauncher.data.repository.decodeSavedThemes
@@ -712,6 +715,47 @@ class LauncherCoreTests {
         assertEquals(ClockStyle.NEON_GLOW, restored.clockStyle)
         assertEquals("Ghent", restored.weatherCityName)
         assertEquals("com.example.cam", restored.swipeLeftPackage)
+    }
+
+    @Test
+    fun `theme sharing excludes local files and preserves layout without changing gestures`() {
+        val theme = SavedTheme(
+            id = "private-id", name = "Coast", createdAt = 123L,
+            wallpaperPath = "/photos/private.webp", iconPackPackage = "private.pack",
+            clockTopPaddingDp = 60, widgetGapDp = 32, homeTopSpacerDp = 20,
+            widgetStackHeightDp = 120, showDateInHeader = false, depthClockEnabled = true
+        )
+        val raw = theme.shareJson()
+        assertFalse(raw.contains("private"))
+        val imported = parseSharedTheme(raw)
+        assertTrue(imported.id != theme.id)
+        assertTrue(imported.id != parseSharedTheme(raw).id)
+        val current = LauncherSettings(swipeRightPackage = "my.app")
+        val restored = imported.visualSettings(current)
+        assertEquals(60, restored.clockTopPaddingDp)
+        assertEquals(32, restored.widgetGapDp)
+        assertEquals(20, restored.homeTopSpacerDp)
+        assertEquals(120, restored.widgetStackHeightDp)
+        assertFalse(restored.showDateInHeader)
+        assertTrue(restored.depthClockEnabled)
+        assertEquals("my.app", restored.swipeRightPackage)
+        val legacy = SavedTheme("old", "Old", 0L).visualSettings(restored)
+        assertTrue(legacy.depthClockEnabled)
+        assertEquals(60, legacy.clockTopPaddingDp)
+    }
+
+    @Test
+    fun `invalid theme files cannot inject paths or unsafe dimensions`() {
+        val theme = SavedTheme("id", "Sea", 0L)
+        val raw = theme.shareJson()
+        for (invalid in listOf(
+            raw.replace("\"theme\":{", "\"theme\":{\"wallpaperPath\":\"/fake\","),
+            theme.copy(iconSizeDp = -1).shareJson(),
+            raw.replace("Version\":1", "Version\":2"),
+            encodeSavedThemes(listOf(theme)), "x".repeat(17000)
+        )) {
+            assertTrue(runCatching { parseSharedTheme(invalid) }.isFailure)
+        }
     }
 
     @Test

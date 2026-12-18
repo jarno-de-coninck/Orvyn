@@ -22,6 +22,8 @@
 
 Every theme pairs its own wallpaper, clock style, font, palette, and icon look. In Live Studio, open Themes and turn off "Use theme wallpaper" to keep your photo or live wallpaper.
 
+To share a look, open **Settings > Themes** and tap the share icon on a saved theme. Send the JSON file through Android’s share menu. The recipient can choose **Import theme** to preview it before applying it. Photos, wallpaper files, external icon packs, app lists and gestures stay on your device.
+
 Three of the new looks pair a clock with artwork drawn on your device.
 
 - **Solar Drift** pairs an outline clock with a sunset over plum dunes.

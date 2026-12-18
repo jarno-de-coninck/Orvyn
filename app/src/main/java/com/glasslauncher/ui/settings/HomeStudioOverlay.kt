@@ -115,9 +115,8 @@ import com.glasslauncher.data.model.IconShapeStyle
 import com.glasslauncher.data.model.LauncherFont
 import com.glasslauncher.data.model.LauncherSettings
 import com.glasslauncher.data.model.MediaPlayerStyle
-import com.glasslauncher.data.model.applyTo
 import com.glasslauncher.data.repository.SavedTheme
-import com.glasslauncher.data.repository.toVisualSnapshot
+import com.glasslauncher.data.repository.visualSettings
 import com.glasslauncher.system.LoadedAppIcon
 import com.glasslauncher.ui.home.ClockFace
 import com.glasslauncher.ui.home.SquircleAppIcon
@@ -683,7 +682,7 @@ fun HomeStudioOverlay(
                                                 items(savedThemes, key = { it.id }) { saved ->
                                                     val savedAccent = Color(saved.paletteAccentArgb)
                                                     val savedPreviewSettings = remember(settings, saved) {
-                                                        saved.toVisualSnapshot().applyTo(settings, visualOnly = true)
+                                                        saved.visualSettings(settings)
                                                     }
                                                     val savedArt = remember(saved.wallpaperPath) {
                                                         saved.wallpaperPath?.takeIf { it.startsWith("__THEME__:") }

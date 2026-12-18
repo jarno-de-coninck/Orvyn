@@ -588,4 +588,9 @@
     <string name="tagline_solar_drift">Apricot sun · Plum dunes</string>
     <string name="tagline_jade_contours">Mint contour lines</string>
     <string name="tagline_lunar_tide">Moonlit indigo sea</string>
+    <string name="theme_import">Import theme</string>
+    <string name="theme_share_info">Style only, no photos or icon packs</string>
+    <string name="theme_share">Share %1$s</string>
+    <string name="theme_imported">Theme added to your collection</string>
+    <string name="theme_transfer_error">Could not read or share this theme</string>
 </resources>

@@ -587,4 +587,9 @@
     <string name="tagline_solar_drift">Abendsonne · Violette Dünen</string>
     <string name="tagline_jade_contours">Mintgrüne Höhenlinien</string>
     <string name="tagline_lunar_tide">Indigoblaues Meer im Mondlicht</string>
+    <string name="theme_import">Design importieren</string>
+    <string name="theme_share_info">Nur Stil, ohne Fotos oder Symbolpakete</string>
+    <string name="theme_share">%1$s teilen</string>
+    <string name="theme_imported">Design hinzugefügt</string>
+    <string name="theme_transfer_error">Design konnte nicht gelesen oder geteilt werden</string>
 </resources>

@@ -3,6 +3,9 @@
 All notable changes to Orvyn Launcher are documented here.
 
 ## v1.4.9
+- Share saved themes as JSON files and import them from Settings > Themes. Shared files exclude wallpapers and external icon packs.
+- Saved themes now remember spacing, widget height, date visibility and depth clock settings. Older themes keep your current values for missing settings.
+- Restoring a saved wallpaper now updates wallpaper history and the depth effect.
 - Added Solar Drift, Jade Contours and Lunar Tide. Live Studio now lets you keep your wallpaper when applying a built-in theme.
 - Fixed overlapping theme selections in Live Studio and matched the Dot Grid wallpaper glow to its preview.
 - **Live Customize Studio (Orvyn Liquid Glass)**: A dedicated full-screen customizer (tap the live preview card or **Live Studio** in Settings) styled in Orvyn's frosted Liquid Glass, pinning a true 1:1 scaled interactive preview of your real Home screen directly over your live Android wallpaper while you edit Layout, live Spacing & Padding (clock top padding, widget gap, apps gap, row spacing, and 1-tap reset), Clock, Icons, Font, Glass, Media, and a lazy-loaded filterable 2-column Themes grid (with live Saved Theme previews and a dedicated Save button) below.
