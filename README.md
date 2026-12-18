@@ -18,6 +18,8 @@
   <b>Orvyn</b> is a calm, one-handed Android launcher built around frosted glass, your own wallpaper, and fast thumb gestures. No ads, no accounts, no bloat.
 </p>
 
+[Install](#install) · [Living wallpapers](#living-wallpapers) · [Live Studio](#live-studio) · [Permissions and privacy](#permissions--privacy) · [Changelog](CHANGELOG.md)
+
 ## 46 Built-In Themes
 
 <p align="center">
@@ -32,7 +34,17 @@ To share a look, open **Settings > Themes** and tap the share icon on a saved th
 
 The **Illustrated** category includes Koi Pond, Orbital Dawn, Sakura Tram, Signal Peak, Deco Nocturne and Citrus Press. Pick a whole theme or borrow just its clock, icons, glass, layout, font or media player. When applying the wallpaper, choose Home, Lock screen, both or neither.
 
-In **Live Studio > Look > Themes**, open the category menu and pick **Living**. The play badge marks Koi Pond, Orbital Dawn, Sakura Tram and Signal Peak. Apply one to Home, then enable **Look > Motion > Animate on Home**. If you applied the artwork before this update, apply it again so Orvyn can identify it. Motion pauses in Battery Saver and only runs inside Orvyn. The lock screen keeps a still image.
+### Living wallpapers
+
+The play badge means a wallpaper supports animation. **Koi Pond** also responds to touch. Tap an empty spot on Home to make ripples. Orbital Dawn, Sakura Tram and Signal Peak animate on their own.
+
+1. Hold an empty spot on Home and open **Live Studio > Look > Themes**.
+2. Choose **Living** from the category menu. Leave **Use theme wallpaper** on and apply a theme to **Home**.
+3. Open **Look > Motion**, turn on **Animate on Home**, then tap **Done**.
+
+**Still seeing a static image?** Check that Battery Saver is off. If you set the wallpaper before this update, reapply it from Orvyn so the launcher can identify it. Motion runs inside Orvyn. The lock screen always shows a still image.
+
+### Live Studio
 
 - Expand **Look > Glass > Custom colors** to edit the accent or glass tint. Drag a slider to preview changes and release to save, or enter a six-digit hex code.
 - Open **Home > Spaces** to switch between Personal, Work, Gaming and Sleep. Each starts as a copy of your current Home. Switching saves the layout, favorites and built-in cards. Android widgets stay shared. You can also restore each space’s built-in Home wallpaper.
@@ -84,7 +96,7 @@ Most Android launchers either clutter your screen with pages of icons or strip a
 
 ### Languages, Backups & Updates
 - **4 languages**: English, Nederlands, Français, and Deutsch (follows your phone language or pick one inside **Settings > Backup & About > Language**).
-- **Full JSON Backup & Restore**: export and restore all visual, layout, gesture, weather location, favorite, and hidden-app settings in one file.
+- **JSON backups** include the active Home layout, visual settings, gestures, weather location, favorites and hidden apps. Other Spaces stay on this device. Keep backups private and use **Share theme** to send someone your look.
 - **In-app GitHub updates**: checks GitHub Releases in the background and installs signed updates directly from inside Settings.
 
 ## Install
@@ -95,10 +107,16 @@ Most Android launchers either clutter your screen with pages of icons or strip a
 
 ## Permissions & privacy
 
-Everything stays local on your device. No analytics, no accounts, and no tracking servers.
+Orvyn stores your layout on your device. It has no accounts or analytics. Some features use the internet.
 
-- **Query all packages**: required for any Android launcher to list installed apps and icon packs.
-- **Internet**: used only for optional features (Open-Meteo weather, Google Suggest, Frankfurter currency rates, Wikipedia cards, and GitHub Releases update checks).
+- **Weather** sends city searches and forecast coordinates to Open-Meteo. If you have no fixed city and device location is unavailable, Orvyn can use ipwho.is to estimate your city from your IP address.
+- **Online search** can send unmatched queries to Google Suggest, Wikipedia or DuckDuckGo. Currency conversions send the amount and currency codes to Frankfurter.
+- **Update checks** contact GitHub Releases to find the latest version.
+
+### Android permissions
+
+- **Query all packages** lets Orvyn list installed apps and icon packs.
+- **Internet** lets Orvyn contact the services listed above.
 - **Calendar** *(optional)*: reads upcoming events and locations from Android's local CalendarProvider.
 - **Contacts** *(optional)*: searches local contacts in the app drawer.
 - **Location** *(optional)*: approximate location only (~1 km) for local weather. Set a fixed city instead and location is never read.
@@ -113,7 +131,7 @@ Requires JDK 17 and Android SDK 34.
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
-The signed release APK is written to `app/build/outputs/apk/release/app-release.apk`.
+The release APK is written to `app/build/outputs/apk/release/app-release.apk`. Without a release signing configuration, Gradle uses your local debug key. Android requires the same signing key to update an existing installation.
 
 ## Notes
 
