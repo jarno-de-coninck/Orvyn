@@ -10,18 +10,18 @@
   Android 13+ · 5.2 MB · <a href="https://github.com/jarno-de-coninck/Orvyn/releases/tag/v1.4.8">Release notes</a> · <a href="#install">Install guide</a>
 </p>
 
-Orvyn keeps your pinned apps within thumb reach. Swipe up to search or swipe right to peek at a notification. Choose a glass finish that picks up the colors in your wallpaper.
+<p align="center">
+  <a href="#living-wallpapers">Motion</a> · <a href="#live-studio">Live Studio</a> · <a href="docs/THEMES.md">46 palettes</a> · <a href="docs/GUIDE.md">Gestures &amp; FAQ</a> · <a href="#permissions--privacy">Privacy</a> · <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-> **v1.4.9 is in development.** The banner, recordings and Live Studio screenshots below show the upcoming version. The download above installs v1.4.8.
+Orvyn keeps your pinned apps within thumb reach. Swipe up to search, swipe right to peek at a notification, or hold an app to change its name and icon.
 
-[Gestures](docs/GUIDE.md#gestures) · [FAQ](docs/GUIDE.md#faq) · [Roadmap](docs/ROADMAP.md) · [Privacy](#permissions--privacy) · [Changelog](CHANGELOG.md)
+> **Preview of v1.4.9** · This version is still in development. The images on this page show the preview. The download installs the stable v1.4.8 release.
 
 ## Living wallpapers
 
 <p align="center">
-  <img src="docs/images/koi-ripples.gif" width="31%" alt="Koi Pond. Two fish swim past ripples created by taps on Home." />
-  <img src="docs/images/orbital-drift.gif" width="31%" alt="Orbital Dawn. A small moon drifts beneath a ringed planet." />
-  <img src="docs/images/sakura-petals.gif" width="31%" alt="Sakura Tram. Pink petals fall past a tram at sunset." />
+  <img src="docs/images/living-gallery.gif" width="100%" alt="Koi Pond ripples when tapped, a moon orbits in Orbital Dawn, and petals fall in Sakura Tram." />
 </p>
 
 Tap the water in **Koi Pond** to send ripples across Home. Watch the moon drift in **Orbital Dawn** or petals fall in **Sakura Tram**. A fourth scene, **Signal Peak**, brings a flock of birds to the mountains.
@@ -42,9 +42,7 @@ The play badge marks animated wallpapers. Only Koi Pond responds to taps.
 ## Live Studio
 
 <p align="center">
-  <img src="docs/images/studio-layout.png" width="31%" alt="Home layout picker showing the Orbital Dawn icon dock" />
-  <img src="docs/images/studio-themes.png" width="31%" alt="Theme browser with a live Koi Pond preview" />
-  <img src="docs/images/studio-colors.png" width="31%" alt="Custom accent color sliders on Sakura Tram" />
+  <img src="docs/images/studio-gallery.png" width="100%" alt="Live Studio with Koi Pond themes, Orbital Dawn layout options and Sakura Tram RGB sliders." />
 </p>
 
 Hold an empty spot on Home and open **Live Studio**. Start with one of **46 themes** or borrow just the clock, icons, glass, layout, font or music player. Turn off **Use theme wallpaper** to keep your photo.
@@ -53,17 +51,27 @@ Hold an empty spot on Home and open **Live Studio**. Start with one of **46 them
 - Open **Home > Spaces** to switch between Personal, Work, Gaming and Sleep. Each starts as a copy of your current Home. Switching saves the layout, favorites and built-in cards. Android widgets stay shared. You can also restore each space’s built-in Home wallpaper.
 - Open **Widgets > Widget stack** to pin a card above the clock and arrange the stack below it. Tap World clocks on Home to cycle between city groups.
 
-[See the motion controls](docs/images/studio-motion.png) · [Browse the theme gallery](docs/images/themes-gallery.png)
+[Open full-size controls](docs/GUIDE.md#live-studio-controls)
 
-### Share a theme
-
-Open **Settings > Themes** and tap the share icon on a saved theme. Your friend can choose **Import theme** to preview the JSON file. Photos, wallpaper files, external icon packs, app lists and gestures stay on your device.
-
-## Daily Tools & Popups
+## Find your colors
 
 <p align="center">
-  <img src="docs/images/showcase-v148.png" alt="Orvyn Launcher Real Screenshots" width="100%" />
+  <a href="docs/THEMES.md"><img src="docs/images/themes-gallery.png" width="100%" alt="Signal Peak with a dot matrix clock, Deco Nocturne with a serif clock, and Citrus Press with a flip clock." /></a>
 </p>
+
+Try the warm orange from Signal Peak against the dark green glass from Deco Nocturne. [Browse all 46 palettes](docs/THEMES.md) for the exact hex codes.
+
+**Share your look** by opening **Settings > Themes** and tapping the share icon on a saved theme. Your friend can preview the JSON file with **Import theme**. Photos, wallpaper files, external icon packs, app lists and gestures stay on your device.
+
+## Everyday shortcuts
+
+<p align="center">
+  <img src="docs/images/daily-gallery.png" width="100%" alt="The Chrome app menu, hourly weather forecast and a calculation in drawer search." />
+</p>
+
+Hold an app to pin or hide it. Tap the weather to see the next 24 hours. Swipe up and enter `48*16` to get an instant answer in the app drawer.
+
+[Gesture guide](docs/GUIDE.md#gestures) · [Common questions](docs/GUIDE.md#faq) · [Roadmap](docs/ROADMAP.md)
 
 ## Install
 

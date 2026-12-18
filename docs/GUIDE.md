@@ -15,6 +15,15 @@
 
 Left and right swipes can run your shortcuts when a folder or notification doesn't use the gesture. Check your gesture settings if a swipe does something different.
 
+## Live Studio controls
+
+Open a full-size screenshot to see where each control lives.
+
+- **Home** · [Layout](images/studio-layout.png)
+- **Look** · [Themes](images/studio-themes.png) · [Motion](images/studio-motion.png) · [Glass and RGB](images/studio-colors.png)
+
+[Theme colors](THEMES.md) · [Koi Pond recording](images/koi-ripples.gif) · [Orbital Dawn recording](images/orbital-drift.gif) · [Sakura Tram recording](images/sakura-petals.gif)
+
 ## FAQ
 
 ### Does the play badge mean I can interact with the wallpaper?
