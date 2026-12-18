@@ -1,42 +1,35 @@
 <p align="center">
-  <img src="docs/images/banner-v149.png" alt="Orvyn Launcher" width="100%" />
+  <img src="docs/images/orvyn-preview.png" width="100%" alt="Orvyn, a one-handed Android launcher. Preview of Orbital Dawn, Koi Pond and Sakura Tram." />
 </p>
 
 <p align="center">
-  <a href="https://github.com/jarno-de-coninck/Orvyn/releases/latest">
-    <img src="https://img.shields.io/github/v/release/jarno-de-coninck/Orvyn?style=flat-square&color=38bdf8&label=release" alt="Latest Release" />
-  </a>
-  <img src="https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-22c55e?style=flat-square" alt="Android 13+" />
-  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square" alt="Kotlin Jetpack Compose" />
-  <img src="https://img.shields.io/badge/Languages-EN%20%7C%20NL%20%7C%20FR%20%7C%20DE-f59e0b?style=flat-square" alt="4 Languages" />
-  <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/jarno-de-coninck/Orvyn?style=flat-square&color=64748b" alt="MIT License" />
-  </a>
+  <a href="https://github.com/jarno-de-coninck/Orvyn/releases/download/v1.4.8/Orvyn-v1.4.8.apk"><img src="docs/images/download.svg" width="292" alt="Download the stable Orvyn v1.4.8 APK" /></a>
 </p>
 
 <p align="center">
-  <b>Orvyn</b> is a calm, one-handed Android launcher built around frosted glass, your own wallpaper, and fast thumb gestures. No ads, no accounts, no bloat.
+  Android 13+ · 5.2 MB · <a href="https://github.com/jarno-de-coninck/Orvyn/releases/tag/v1.4.8">Release notes</a> · <a href="#install">Install guide</a>
 </p>
 
-[Install](#install) · [Gestures](docs/GUIDE.md#gestures) · [FAQ](docs/GUIDE.md#faq) · [Roadmap](docs/ROADMAP.md) · [Living wallpapers](#living-wallpapers) · [Live Studio](#live-studio) · [Permissions and privacy](#permissions--privacy) · [Changelog](CHANGELOG.md)
+Orvyn keeps your pinned apps within thumb reach. Swipe up to search or swipe right to peek at a notification. Choose a glass finish that picks up the colors in your wallpaper.
 
-## 46 Built-In Themes
+> **v1.4.9 is in development.** The banner, recordings and Live Studio screenshots below show the upcoming version. The download above installs v1.4.8.
+
+[Gestures](docs/GUIDE.md#gestures) · [FAQ](docs/GUIDE.md#faq) · [Roadmap](docs/ROADMAP.md) · [Privacy](#permissions--privacy) · [Changelog](CHANGELOG.md)
+
+## Living wallpapers
 
 <p align="center">
-  <img src="docs/images/koi-pond.png" alt="Koi Pond with the Runway clock and clover icons" width="31%" />
-  <img src="docs/images/orbital-dawn.png" alt="Orbital Dawn with the Orbit clock and octagon icons" width="31%" />
-  <img src="docs/images/sakura-tram.png" alt="Sakura Tram with the Flip clock and ticket icons" width="31%" />
+  <img src="docs/images/koi-ripples.gif" width="31%" alt="Koi Pond. Two fish swim past ripples created by taps on Home." />
+  <img src="docs/images/orbital-drift.gif" width="31%" alt="Orbital Dawn. A small moon drifts beneath a ringed planet." />
+  <img src="docs/images/sakura-petals.gif" width="31%" alt="Sakura Tram. Pink petals fall past a tram at sunset." />
 </p>
 
-Every theme pairs its own wallpaper, clock style, font, palette, and icon look. Open **Live Studio > Look > Themes** and turn off "Use theme wallpaper" to keep your photo or live wallpaper.
+Tap the water in **Koi Pond** to send ripples across Home. Watch the moon drift in **Orbital Dawn** or petals fall in **Sakura Tram**. A fourth scene, **Signal Peak**, brings a flock of birds to the mountains.
 
-To share a look, open **Settings > Themes** and tap the share icon on a saved theme. Send the JSON file through Android’s share menu. The recipient can choose **Import theme** to preview it before applying it. Photos, wallpaper files, external icon packs, app lists and gestures stay on your device.
+<details>
+<summary>How to turn on motion in the preview build</summary>
 
-The **Illustrated** category includes Koi Pond, Orbital Dawn, Sakura Tram, Signal Peak, Deco Nocturne and Citrus Press. Pick a whole theme or borrow just its clock, icons, glass, layout, font or media player. When applying the wallpaper, choose Home, Lock screen, both or neither.
-
-### Living wallpapers
-
-The play badge means a wallpaper supports animation. **Koi Pond** also responds to touch. Tap an empty spot on Home to make ripples. Orbital Dawn, Sakura Tram and Signal Peak animate on their own.
+The play badge marks animated wallpapers. Only Koi Pond responds to taps.
 
 1. Hold an empty spot on Home and open **Live Studio > Look > Themes**.
 2. Choose **Living** from the category menu. Leave **Use theme wallpaper** on and apply a theme to **Home**.
@@ -44,21 +37,27 @@ The play badge means a wallpaper supports animation. **Koi Pond** also responds 
 
 **Still seeing a static image?** Check that Battery Saver is off. If you set the wallpaper before this update, reapply it from Orvyn so the launcher can identify it. Motion runs inside Orvyn. The lock screen always shows a still image.
 
-### Live Studio
+</details>
+
+## Live Studio
+
+<p align="center">
+  <img src="docs/images/studio-layout.png" width="31%" alt="Home layout picker showing the Orbital Dawn icon dock" />
+  <img src="docs/images/studio-themes.png" width="31%" alt="Theme browser with a live Koi Pond preview" />
+  <img src="docs/images/studio-colors.png" width="31%" alt="Custom accent color sliders on Sakura Tram" />
+</p>
+
+Hold an empty spot on Home and open **Live Studio**. Start with one of **46 themes** or borrow just the clock, icons, glass, layout, font or music player. Turn off **Use theme wallpaper** to keep your photo.
 
 - Expand **Look > Glass > Custom colors** to edit the accent or glass tint. Drag a slider to preview changes and release to save, or enter a six-digit hex code.
 - Open **Home > Spaces** to switch between Personal, Work, Gaming and Sleep. Each starts as a copy of your current Home. Switching saves the layout, favorites and built-in cards. Android widgets stay shared. You can also restore each space’s built-in Home wallpaper.
 - Open **Widgets > Widget stack** to pin a card above the clock and arrange the stack below it. Tap World clocks on Home to cycle between city groups.
 
-Three more looks pair a clock with artwork drawn on your device.
+[See the motion controls](docs/images/studio-motion.png) · [Browse the theme gallery](docs/images/themes-gallery.png)
 
-- **Solar Drift** pairs an outline clock with a sunset over plum dunes.
-- **Jade Contours** puts a monospaced clock above mint contour lines and two columns of apps.
-- **Lunar Tide** pairs a serif clock with moonlight on an indigo sea.
+### Share a theme
 
-<p align="center">
-  <img src="docs/images/themes-gallery.png" alt="Orvyn Launcher Themes Gallery" width="100%" />
-</p>
+Open **Settings > Themes** and tap the share icon on a saved theme. Your friend can choose **Import theme** to preview the JSON file. Photos, wallpaper files, external icon packs, app lists and gestures stay on your device.
 
 ## Daily Tools & Popups
 
@@ -66,9 +65,23 @@ Three more looks pair a clock with artwork drawn on your device.
   <img src="docs/images/showcase-v148.png" alt="Orvyn Launcher Real Screenshots" width="100%" />
 </p>
 
-## Why Orvyn
+## Install
 
-Most Android launchers either clutter your screen with pages of icons or strip away everything useful. Orvyn keeps your daily apps, calendar, weather, and music within easy thumb reach on one clean screen, while letting you customize every detail visually with live mini Home previews before you pick it.
+1. Download [Orvyn v1.4.8](https://github.com/jarno-de-coninck/Orvyn/releases/download/v1.4.8/Orvyn-v1.4.8.apk) on a phone running Android 13 or later.
+2. Open the APK and follow the Android installation prompts.
+3. Open Orvyn and choose it as your default Home app. You can switch back in Android’s default app settings.
+
+<details>
+<summary>Verify the v1.4.8 APK with SHA-256</summary>
+
+```text
+8cd5450ffaafb4fe1993cdde4980f7c5bfe1d3b28846a1928efaff32c7ad2780
+```
+
+</details>
+
+<details>
+<summary>Explore all features in the v1.4.9 development branch</summary>
 
 ## Highlights
 
@@ -99,11 +112,7 @@ Most Android launchers either clutter your screen with pages of icons or strip a
 - **JSON backups** include the active Home layout, visual settings, gestures, weather location, favorites and hidden apps. Other Spaces stay on this device. Keep backups private and use **Share theme** to send someone your look.
 - **In-app GitHub updates**: checks GitHub Releases in the background and installs signed updates directly from inside Settings.
 
-## Install
-
-1. Download the latest `Orvyn-v*.apk` from [Releases](https://github.com/jarno-de-coninck/Orvyn/releases/latest).
-2. Install the APK on any Android 13+ (API 33+) device.
-3. Set **Orvyn** as your default Home app and walk through the quick setup guide.
+</details>
 
 ## Permissions & privacy
 
@@ -132,10 +141,6 @@ Requires JDK 17 and Android SDK 34.
 ```
 
 The release APK is written to `app/build/outputs/apk/release/app-release.apk`. Without a release signing configuration, Gradle uses your local debug key. Android requires the same signing key to update an existing installation.
-
-## Notes
-
-Built as a personal project using Kotlin, Jetpack Compose, and AI-assisted development tools, with all design decisions, on-device testing, and releases managed directly on Android 14 hardware.
 
 ## License
 
