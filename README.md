@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jarno-de-coninck/Orvyn/releases/download/v1.4.8/Orvyn-v1.4.8.apk"><img src="docs/images/download.svg" width="292" alt="Download the stable Orvyn v1.4.8 APK" /></a>
+  <a href="https://github.com/jarno-de-coninck/Orvyn/releases/download/v1.4.9/Orvyn-v1.4.9.apk"><img src="docs/images/download.svg" width="292" alt="Download Orvyn v1.4.9 APK" /></a>
 </p>
 
 <p align="center">
-  Android 13+ · 5.2 MB · <a href="https://github.com/jarno-de-coninck/Orvyn/releases/tag/v1.4.8">Release notes</a> · <a href="#install">Install guide</a>
+  Android 13+ · 5.3 MB · <a href="https://github.com/jarno-de-coninck/Orvyn/releases/tag/v1.4.9">Release notes</a> · <a href="#install">Install guide</a>
 </p>
 
 <p align="center">
@@ -15,8 +15,6 @@
 </p>
 
 Orvyn keeps your pinned apps within thumb reach. Swipe up to search, swipe right to peek at a notification, or hold an app to change its name and icon.
-
-> **Preview of v1.4.9** · This version is still in development. The images on this page show the preview. The download installs the stable v1.4.8 release.
 
 ## Living wallpapers
 
@@ -27,7 +25,7 @@ Orvyn keeps your pinned apps within thumb reach. Swipe up to search, swipe right
 Tap the water in **Koi Pond** to send ripples across Home. Watch the moon drift in **Orbital Dawn** or petals fall in **Sakura Tram**. A fourth scene, **Signal Peak**, brings a flock of birds to the mountains.
 
 <details>
-<summary>How to turn on motion in the preview build</summary>
+<summary>How to turn on motion</summary>
 
 The play badge marks animated wallpapers. Only Koi Pond responds to taps.
 
@@ -75,21 +73,21 @@ Hold an app to pin or hide it. Tap the weather to see the next 24 hours. Swipe u
 
 ## Install
 
-1. Download [Orvyn v1.4.8](https://github.com/jarno-de-coninck/Orvyn/releases/download/v1.4.8/Orvyn-v1.4.8.apk) on a phone running Android 13 or later.
+1. Download [Orvyn v1.4.9](https://github.com/jarno-de-coninck/Orvyn/releases/download/v1.4.9/Orvyn-v1.4.9.apk) on a phone running Android 13 or later.
 2. Open the APK and follow the Android installation prompts.
 3. Open Orvyn and choose it as your default Home app. You can switch back in Android’s default app settings.
 
 <details>
-<summary>Verify the v1.4.8 APK with SHA-256</summary>
+<summary>Verify the v1.4.9 APK with SHA-256</summary>
 
 ```text
-8cd5450ffaafb4fe1993cdde4980f7c5bfe1d3b28846a1928efaff32c7ad2780
+72b0d1595cf6509959eedcc2a2a51f0279ceb3f13207957e8f64d0f0d04d60dd
 ```
 
 </details>
 
 <details>
-<summary>Explore all features in the v1.4.9 development branch</summary>
+<summary>Explore all features in v1.4.9</summary>
 
 ## Highlights
 
