@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/orvyn-preview.png" width="100%" alt="Orvyn, a one-handed Android launcher. Preview of Orbital Dawn, Koi Pond and Sakura Tram." />
+  <img src="docs/images/orvyn-preview.png" width="100%" alt="Orvyn, a one-handed Android launcher. Orbital Dawn, Koi Pond and Sakura Tram." />
 </p>
 
 <p align="center">

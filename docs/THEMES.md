@@ -1,6 +1,6 @@
 # Orvyn theme palettes
 
-The v1.4.9 preview includes 46 presets. Each circle shows the accent on top of the glass tint. On Home, the wallpaper and glass opacity also affect the final color.
+Orvyn v1.4.9 includes 46 presets. Each circle shows the accent on top of the glass tint. On Home, the wallpaper and glass opacity also affect the final color.
 
 [Jump to hex codes](#hex-codes) · [Back to Orvyn](../README.md)
 
