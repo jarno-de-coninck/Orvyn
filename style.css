@@ -23,7 +23,7 @@ nav{gap:clamp(16px,3vw,44px);font-size:16px}
 h1,h2,h3,p{margin:0}
 h1,h2{font-weight:540;line-height:1.04;letter-spacing:-.059em}
 h1{font-size:clamp(50px,6.6vw,88px);margin:29px 0}
-em{font-family:Georgia,'Times New Roman',serif;color:var(--highlight);font-weight:400;letter-spacing:-.055em;font-size:1.105em}
+em{color:var(--highlight);font:inherit;letter-spacing:inherit}
 p{color:var(--soft);max-width:45ch;text-wrap:pretty}
 .intro>p:not(.fine){font-size:clamp(18px,1.63vw,22px);max-width:39ch}
 .actions{margin:36px 0 16px;gap:23px}
@@ -83,3 +83,21 @@ header{padding:15px 0}.brand{font-size:23px;gap:7px}.brand img{width:34px;height
 }
 @media(max-width:420px){header nav a:first-child{display:none}.actions{gap:12px}.primary{padding:16px}.primary svg{width:19px}.motion{min-width:42px;min-height:42px}}
 @media(prefers-reduced-motion:reduce){.primary:hover{transform:none}.primary{transition:none}}
+
+/* The phone and the site share a backdrop that responds to the selected theme. */
+:root{--base:#071123;--soft:#d9e3f2;--fg:#f8fbff;--highlight:#a3f6e5}
+body{background:transparent}
+#sky{background:radial-gradient(ellipse at 74% 52%,color-mix(in srgb,var(--glow) 63%,transparent),transparent 60%),linear-gradient(90deg,#06112a59,transparent)}
+header.wrap{margin-top:20px;padding:12px 24px;border-radius:48px}
+.chooser{border-radius:50px;padding:7px;gap:8px}
+.chooser button{background:#ffffff0c}
+.chooser button:hover{background:#ffffff26}
+.primary{box-shadow:inset 0 2px 2px #ffffffb0,0 8px 26px #0002,inset 0 -3px 6px #0001}
+.steps article{padding:10px 10px 24px}
+.steps article img{border-radius:16px}
+.steps article div{padding:0 12px}
+.guide details{padding:0 20px;margin:0 0 12px}
+.guide summary{font-size:18px}
+#support{padding:20px 28px;margin-bottom:32px}
+@media(max-width:730px){header.wrap{padding:9px 13px}header nav{gap:12px;font-size:13px}.chooser>div{min-width:122px}.chooser strong{font-size:19px}}
+@media(max-width:410px){header nav a:last-child{display:none}.brand{font-size:20px}}

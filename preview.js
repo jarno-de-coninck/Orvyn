@@ -1,5 +1,5 @@
 const themes = [
-  ['Koi Pond', 'koi-ripples', '#106862', '#ffad91'],
+  ['Koi Pond', 'koi-ripples', '#106862', '#a3f6e5'],
   ['Orbital Dawn', 'orbital-drift', '#563772', '#dfc0ff'],
   ['Sakura Tram', 'sakura-petals', '#713953', '#ffb2cc']
 ]
@@ -13,6 +13,8 @@ let playing = !reduced.matches && !navigator.connection?.saveData
 let inView = true
 
 function sync() {
+  document.body.toggleAttribute("data-still", !playing || !inView)
+  document.dispatchEvent(new Event("orvyn-motion"))
   if (playing && inView && !document.hidden) {
     if (!video.src) video.src = 'media/' + themes[index][1] + '.mp4'
     video.play().catch(error => {

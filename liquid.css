@@ -1,0 +1,10 @@
+/* Shared with Orvyn Studio. A light tint over the wallpaper with a bright upper rim. */
+:is(header.wrap,.chooser,.motion,.steps article,.guide details,#support,main article,#quick a,header input[type=search]){
+ border:1px solid #ffffff26;
+ background:linear-gradient(137deg,#ffffff22,transparent 37%,#0a0d142e 80%,#a1dcff13),#0b172b55;
+ -webkit-backdrop-filter:blur(12px) saturate(145%);
+ backdrop-filter:blur(12px) saturate(145%);
+ box-shadow:inset 1px 1px 1px #ffffff77,inset -1px -1px 1px #ffffff24,inset 0 0 14px #cbdcff0d,0 16px 40px #03071325;
+}
+:is(main article,.steps article,.guide details,#support){border-radius:24px}
+@supports not (backdrop-filter:blur(1px)){:is(main article,.steps article,.guide details,header.wrap,.chooser,#quick a){background:#112134ed}}
